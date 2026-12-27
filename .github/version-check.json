@@ -1,0 +1,55 @@
+{
+  "ranAt": "2026-12-27T04:07:23.786Z",
+  "run": "https://github.com/erikchvac-byte/Gma/actions/runs/52054449600",
+  "checks": [
+    {
+      "id": "scraper-now",
+      "label": "The deal scraper as it runs now",
+      "live": true,
+      "ok": true,
+      "versions": "Playwright 1.60.0, Ubuntu 24.04"
+    },
+    {
+      "id": "scraper-new-ubuntu",
+      "label": "The deal scraper on GitHub's newest Ubuntu",
+      "live": false,
+      "ok": false,
+      "versions": "Playwright 1.60.0, Ubuntu 26.04"
+    },
+    {
+      "id": "scraper-new-packages",
+      "label": "The deal scraper with the newest packages and browser",
+      "live": false,
+      "ok": true,
+      "versions": "Playwright 1.66.1, Ubuntu 24.04"
+    },
+    {
+      "id": "scraper-new-both",
+      "label": "The deal scraper with both of those",
+      "live": false,
+      "ok": true,
+      "versions": "Playwright 1.66.1, Ubuntu 26.04"
+    },
+    {
+      "id": "site-now",
+      "label": "The website as it runs now",
+      "live": true,
+      "ok": true,
+      "versions": "Node 22.23.5"
+    },
+    {
+      "id": "site-new-packages",
+      "label": "The website with the newest packages",
+      "live": false,
+      "ok": true,
+      "versions": "Node 22.23.5"
+    },
+    {
+      "id": "site-new-node",
+      "label": "The website on the newest long-term Node",
+      "live": false,
+      "ok": false,
+      "versions": "Node 26.13.1"
+    }
+  ]
+}
