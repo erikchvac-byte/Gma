@@ -19,9 +19,8 @@
   accrual silently stalled once nobody ran it by hand (the 2026-07 outage). It is staggered BEFORE
   the Weedmaps feeder (03:30) and the derive runner (04:00) so derivation sees the fresh menu.
 
-  PREREQ (one-time, separate -- see runbook step 3): the vendored scraper-svc Python deps must be
-  installed for the stealth browser:
-    cd "$HOME\Dev\Happy-dutchie-ingest\scraper-svc"; pip install -r requirements.txt; python -m playwright install chromium
+  PREREQ (one-time, separate -- see runbook step 3): the scraper's own Python environment at
+  ~\GmaS-data\scraper-venv, with the vendored scraper-svc deps and Chromium (ADR-120).
 
 .NOTES
   Verify after setup:  pwsh -NoProfile -File scripts/scrape-dutchie-local.ps1

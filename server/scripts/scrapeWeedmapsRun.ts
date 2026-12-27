@@ -89,6 +89,11 @@ export async function runWeedmapsScrape(
 
   if (records.length > 0) {
     await persist(records, now)
+  } else {
+    // One empty menu is soft; every menu empty is a dead source (ADR-120). It must not exit 0:
+    // from August to December 2026 each night collected nothing and was logged as a success.
+    ok = false
+    console.error('[weedmapsRun] no store returned a single product')
   }
 
   return { ok, results, recordsWritten: records.length }

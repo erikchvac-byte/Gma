@@ -92,11 +92,22 @@ describe('runWeedmapsScrape (throttled commit-back, Phase 2)', () => {
     expect(out.results.bad).toBe('error')
   })
 
-  it('an empty menu is soft (0), not an error', async () => {
-    const registry = { 'store-a': async () => [] }
-    const out = await runWeedmapsScrape({ stores: ['store-a'], registry, productsPath, now: 'T1', sleepFn: noWait })
+  it('one empty menu is soft (0), not an error', async () => {
+    const registry = { 'store-a': async () => [], 'store-b': async () => [raw()] }
+    const out = await runWeedmapsScrape({
+      stores: ['store-a', 'store-b'], registry, productsPath, now: '2026-06-29T00:00:00.000Z', sleepFn: noWait,
+    })
     expect(out.ok).toBe(true)
-    expect(out.results).toEqual({ 'store-a': 0 })
+    expect(out.results).toEqual({ 'store-a': 0, 'store-b': 1 })
+  })
+
+  it('every menu empty is a failed run, so a dead source is not logged as a success (ADR-120)', async () => {
+    const registry = { 'store-a': async () => [], 'store-b': async () => [] }
+    const out = await runWeedmapsScrape({
+      stores: ['store-a', 'store-b'], registry, productsPath, now: 'T1', sleepFn: noWait,
+    })
+    expect(out.ok).toBe(false)
+    expect(out.results).toEqual({ 'store-a': 0, 'store-b': 0 })
     expect(out.recordsWritten).toBe(0)
   })
 

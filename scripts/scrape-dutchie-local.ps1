@@ -12,7 +12,11 @@
   PRODUCTS_DB_PATH set so its main() appends straight into the DB. Nothing is committed; the small
   DERIVED facts are produced + pushed separately by derive-facts-local.ps1.
 
-  PREREQ (one-time, in scraper-svc): pip install -r requirements.txt ; python -m playwright install chromium
+  PREREQ (one-time): the scraper's own Python environment, OUTSIDE the worktree and apart from the
+  machine's shared Python, where another program's install can remove or change its packages (ADR-120):
+    & "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe" -m venv "$HOME\GmaS-data\scraper-venv"
+    & "$HOME\GmaS-data\scraper-venv\Scripts\python.exe" -m pip install -r "$HOME\Dev\Happy-dutchie-ingest\scraper-svc\requirements.txt"
+    & "$HOME\GmaS-data\scraper-venv\Scripts\python.exe" -m playwright install chromium
 
   It operates ONLY inside the worktree (default ~\Dev\Happy-dutchie-ingest), never your main checkout.
 
@@ -24,6 +28,8 @@
 param(
     [string]$WorktreePath = (Join-Path $HOME 'Dev\Happy-dutchie-ingest'),
     [string]$DbPath = (Join-Path $HOME 'GmaS-data\products.db'),
+    # The scraper's own Python (see PREREQ). Falls back to the python on PATH when it does not exist.
+    [string]$ScraperPython = (Join-Path $HOME 'GmaS-data\scraper-venv\Scripts\python.exe'),
     [int]$Port = 8000,
     [int]$StaleLockMinutes = 60
 )
@@ -56,7 +62,12 @@ if (-not (Test-Path $logDir)) { New-Item -ItemType Directory -Path $logDir | Out
 $dbDir = Split-Path -Parent $DbPath
 if (-not (Test-Path $dbDir)) { New-Item -ItemType Directory -Path $dbDir | Out-Null }
 
-foreach ($cmd in 'git', 'node', 'npx', 'python') {
+if (-not (Test-Path $ScraperPython)) {
+    Write-Log "WARN: no scraper environment at '$ScraperPython' -- using the python on PATH"
+    $ScraperPython = 'python'
+}
+
+foreach ($cmd in 'git', 'node', 'npx', $ScraperPython) {
     if (-not (Get-Command $cmd -ErrorAction SilentlyContinue)) {
         Write-Log "ERROR: '$cmd' is not on PATH for this run -- aborting (check the Scheduled Task's PATH)"
         exit 1
@@ -88,8 +99,14 @@ try {
     git -C $WorktreePath reset --hard origin/master
     if ($LASTEXITCODE -ne 0) { Write-Log "ERROR: reset to origin/master failed (exit $LASTEXITCODE)"; exit 1 }
 
-    # 2. Boot the scraper service (background) and wait for /health.
-    $uvicorn = Start-Process -FilePath 'python' `
+    # 2. Boot the scraper service (background) and wait for /health. Check its packages first, so a
+    #    missing one stops the run with a line that says so. (No quotes inside -c: PS 5.1 drops them.)
+    & $ScraperPython -c 'import playwright, playwright_stealth, uvicorn, fastapi, curl_cffi, cloudscraper'
+    if ($LASTEXITCODE -ne 0) {
+        Write-Log "ERROR: '$ScraperPython' lacks packages the scraper needs -- see PREREQ at the top of this script. Aborting."
+        exit 1
+    }
+    $uvicorn = Start-Process -FilePath $ScraperPython `
         -ArgumentList @('-m', 'uvicorn', 'api.server:app', '--host', '127.0.0.1', '--port', "$Port") `
         -WorkingDirectory $scraperDir -PassThru -NoNewWindow -RedirectStandardError $uvicornErr -RedirectStandardOutput $uvicornLog
     $healthy = $false
@@ -115,9 +132,19 @@ try {
     try {
         $env:PRODUCTS_DB_PATH = $DbPath
         $env:SCRAPER_URL = "http://127.0.0.1:$Port/scrape"
-        npx tsx scripts/scrapeProductsRun.ts
-        $scrapeExit = $LASTEXITCODE
+        # Keep the scraper's own per-store lines in the log (ADR-120): without them a run that
+        # collects nothing looks the same as a good one. PS 5.1 + EAP=Stop turns redirected native
+        # stderr into a terminating error, so EAP is relaxed around this one call.
+        $prevEap = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try {
+            $output = & npx tsx scripts/scrapeProductsRun.ts 2>&1 | ForEach-Object { $_.ToString() }
+            $scrapeExit = $LASTEXITCODE
+        } finally {
+            $ErrorActionPreference = $prevEap
+        }
     } finally { Pop-Location }
+    $output | Where-Object { $_ -match '^\[' } | ForEach-Object { Write-Log $_ }
     Write-Log "scrape exit code: $scrapeExit"
     if ($scrapeExit -eq 0) {
         Write-Log 'dutchie accrual appended to products.db'

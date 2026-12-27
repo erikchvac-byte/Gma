@@ -34,11 +34,13 @@ fresh accrual/derivation pauses.
    ```
    (If `products.json` is already gone from your checkout, import from the backup under
    `~/GmaS-data/backups/`.) The importer asserts record + observation counts match the source exactly.
-3. Dutchie prereqs (one-time, in the worktree's `scraper-svc`):
+3. Dutchie prereqs (one-time): the scraper's own Python environment, next to the DB. It is kept
+   apart from the machine's shared Python, where another program's install can remove or change
+   these packages (ADR-120). Re-run the last two lines when `requirements.txt` changes:
    ```powershell
-   cd "$HOME\Dev\Happy-dutchie-ingest\scraper-svc"
-   pip install -r requirements.txt
-   python -m playwright install chromium
+   & "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe" -m venv "$HOME\GmaS-data\scraper-venv"
+   & "$HOME\GmaS-data\scraper-venv\Scripts\python.exe" -m pip install -r "$HOME\Dev\Happy-dutchie-ingest\scraper-svc\requirements.txt"
+   & "$HOME\GmaS-data\scraper-venv\Scripts\python.exe" -m playwright install chromium
    ```
 
 ## Nightly flow (run in this order)

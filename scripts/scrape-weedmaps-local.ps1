@@ -90,9 +90,19 @@ try {
     Push-Location $serverDir
     try {
         $env:PRODUCTS_DB_PATH = $DbPath
-        npx tsx scripts/scrapeWeedmapsRun.ts
-        $scrapeExit = $LASTEXITCODE
+        # Keep the scraper's own per-store lines in the log (ADR-120): without them a run that
+        # collects nothing looks the same as a good one. PS 5.1 + EAP=Stop turns redirected native
+        # stderr into a terminating error, so EAP is relaxed around this one call.
+        $prevEap = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try {
+            $output = & npx tsx scripts/scrapeWeedmapsRun.ts 2>&1 | ForEach-Object { $_.ToString() }
+            $scrapeExit = $LASTEXITCODE
+        } finally {
+            $ErrorActionPreference = $prevEap
+        }
     } finally { Pop-Location }
+    $output | Where-Object { $_ -match '^\[' } | ForEach-Object { Write-Log $_ }
     Write-Log "scrape exit code: $scrapeExit"
     if ($scrapeExit -eq 0) {
         Write-Log 'weedmaps accrual appended to products.db'
