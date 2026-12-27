@@ -1,10 +1,10 @@
 # Baseline: how gmaslist.com works today
 
-Written December 26, 2026, from the code, the data files, the live site and the logs on Q. It replaces the June overview.
+Written December 26, 2026, from the code, the data files, the live site and the logs on Q. Price counts added December 27. It replaces the June overview.
 
-- **Live version:** commit `27711e3`, published December 26 at 8:05 PM Pacific.
-- **On top of it:** the removals and document fixes in ADR-123 (section 6), and four store pages taken down in ADR-124 (section 3).
-- **Price counts:** the counts in section 4 wait for the 3:00 AM calculation on December 27. Until then the table shows the live counts and a preview.
+- **Live version:** commit `a4693b7`, published December 26 at 8:43 PM Pacific. It includes the removals and document fixes in ADR-123 (section 6) and the four store pages taken down in ADR-124 (section 3).
+- **On top of it:** the corrected addresses of Kush21 Everett and Hangar 420 Machias (ADR-125), and the price page fixes of ADR-126 (section 4).
+- **Price counts:** final, from the 3:00 AM calculation on December 27 (section 4).
 
 ## 1. The short version
 
@@ -50,26 +50,26 @@ Addresses that only programs use:
 
 ## 3. Stores
 
-Deals as shown on the live site at 8:03 PM, products from the 6:43 PM collection, both December 26. In total 18,770 products.
+Deals as shown on the live site at 8:03 PM on December 26. Products from the 2:00 AM collection on December 27, in total 18,783.
 
 | Store | Deals | Products | Note |
 |---|---|---|---|
 | Kush21 Everett | 3 | 2,116 | |
-| The Joint, Everett | 1 | 9 | Very low. It listed far more before October. Check again after the night run. |
+| The Joint, Everett | 1 | 9 | Very low. The same number in both collections, so not a one-time failure. It listed far more before October. See section 4. |
 | Lidz Cannabis, Everett North | 3 | 1,097 | Was KushMart North. The code still uses the name `kushmart-north`. |
 | Local Roots, Everett (128th) | 8 | 2,000 | |
-| Hangar 420, Machias | 1 | 1,554 | In Snohomish. The code still uses the name `hangar-420-everett`. |
-| Hangar 420 West | 1 | 1,559 | |
+| Hangar 420, Machias | 1 | 1,554 | In Snohomish. The code still uses the name `hangar-420-everett`. Its 45% sale is not in our prices, see section 4 |
+| Hangar 420 West | 1 | 1,563 | Same |
 | Happy Time, Mount Vernon | 2 | 626 | Deals come from its own site |
-| CannaZone, Old Hwy 99 | 1 | 1,614 | |
-| Sweet Relief, Mount Vernon | 1 | 120 | Collected, but in no price comparison in the preview |
-| Evolve, Bellingham | 1 | 43 | Very low. Check again after the night run. |
-| CannaZone, Bellingham | 2 | 2,290 | |
-| 2020 Solutions, North Bellingham | 6 | 2,246 | |
-| 2020 Solutions, Pacific Highway | 3 | 2,480 | See the price question in section 4 |
+| CannaZone, Old Hwy 99 | 1 | 1,614 | Its 50% sale is not in our prices, see section 4 |
+| Sweet Relief, Mount Vernon | 1 | 120 | Collected, but in no price comparison |
+| Evolve, Bellingham | 1 | 43 | Very low. The same number in both collections. See section 4. |
+| CannaZone, Bellingham | 2 | 2,290 | Its 30% sale is not in our prices, see section 4 |
+| 2020 Solutions, North Bellingham | 6 | 2,248 | |
+| 2020 Solutions, Pacific Highway | 3 | 2,487 | 20% below its North store, see section 4 |
 | Starbuds, Bellingham | 1 | 1,016 | Deals come from its own site |
 
-**Taken off the site (4).** Erik decided this on December 26. Their pages answer "not found", and no page, sitemap or store count includes them. One exception: nine price pages name Jet Cannabis or Salish Coast until the next price calculation.
+**Taken off the site (4).** Erik decided this on December 26. Their pages answer "not found", and no page, sitemap or store count includes them. Since the calculation on December 27, no price page names them either.
 
 | Store | Why it can't be read |
 |---|---|
@@ -86,30 +86,51 @@ No deals between about 11 PM and 8 AM is normal. The menus hide them while the s
 
 ## 4. Price counts
 
-**Waiting:** the final counts come from the 3:00 AM calculation on December 27.
+These are the counts to compare with from now on. They come from the 3:00 AM calculation on December 27, which used the 2:00 AM prices of the same night. The live pages show the same numbers.
 
-The live counts were calculated on December 26 at 3:00 AM from October 13 prices, although the pages say December 26. The preview was calculated on Q at 8:07 PM on December 26 from that evening's prices and was not published.
+| | Before (October prices) | Evening preview (December 26, 6:43 PM prices) | **Baseline (December 27, 2:00 AM prices)** |
+|---|---|---|---|
+| Products compared between stores | 1,318 | 1,361 | **1,362** |
+| Stores in the comparisons | 15 | 12 | **12** |
+| Vaporizers: compared / average gap | 603 / 18% | 588 / 21% | **590 / 24%** |
+| Flower: compared / average gap | 356 / 13% | 327 / 23% | **326 / 27%** |
+| Pre-rolls: compared / average gap | 192 / 19% | 236 / 14% | **236 / 17%** |
+| Concentrate: compared / average gap | 167 / 9% | 210 / 25% | **210 / 26%** |
+| Stores with prices: Everett / Bellingham / Mount Vernon | 12 / 5 / 6 | 5 / 5 / 2 | **5 / 5 / 2** |
+| Lowest prices listed by area | 1,595 | 1,591 | **1,592** |
+| Real price drops shown | 0 | 0 | **0** |
 
-| | Live now (October prices) | Preview (December 26 prices) |
+Stores most often cheapest, December 27:
+
+| Store | Cheapest on | Of its compared products |
 |---|---|---|
-| Products compared between stores | 1,318 | 1,361 |
-| Stores in the comparisons | 15 | 12 |
-| Vaporizers: compared / average gap | 603 / 18% | 588 / 21% |
-| Flower: compared / average gap | 356 / 13% | 327 / 23% |
-| Pre-rolls: compared / average gap | 192 / 19% | 236 / 14% |
-| Concentrate: compared / average gap | 167 / 9% | 210 / 25% |
-| Stores with prices: Everett / Bellingham / Mount Vernon | 12 / 5 / 6 | 5 / 5 / 2 |
-| Lowest prices listed by area | 1,595 | 1,591 |
-| Real price drops shown | 0 | 0 |
+| 2020 Solutions, Pacific Highway | 597 | 624 |
+| CannaZone, Bellingham | 114 | 147 |
+| Local Roots, Everett (128th) | 109 | 190 |
+| Kush21 Everett | 88 | 166 |
+| Lidz Cannabis, Everett North | 52 | 139 |
 
-The store counts fall because the old ones included stores that no longer give prices.
+The store counts fell because the old ones included stores that no longer give prices.
 
-**What looks wrong or needs a second look:**
+**What looked wrong, and what ADR-126 changed.**
 
-1. **2020 Solutions, Pacific Highway.** It is exactly 20% cheaper than its North Bellingham store on 575 of 602 shared products. In October 487 of 509 had the same price in both. Its listed deals don't explain it, and the cause is not known. It puts that store first in "most often cheapest" (586 of 623) and fills much of the widest-gaps list.
-2. **The Joint (9 products) and Evolve (43)** are low.
-3. **"Drawn from … product listings"** on `/compare` and `/price-index` counts every product ever seen (58,180 in the preview), not today's 18,770.
-4. **Price drops stay empty for about a week.** A drop needs 7 days of prices within 30 days, and the gap from October 13 to December 26 broke that.
+1. **Store-wide sales at four stores are missing from the prices.** These sales are switched off at night, when the prices are collected. The site then shows the full price all day.
+
+   | Store | Sale in the evening | Price at 2:00 AM against 6:43 PM |
+   |---|---|---|
+   | CannaZone, Old Hwy 99 | 50% off | Double, on all 130 products checked |
+   | CannaZone, Bellingham | 30% off | 43% higher, on all 127 |
+   | Hangar 420, Machias | 45% off | 82% higher, on 330 of 350 |
+   | Hangar 420 West | 45% off | 82% higher, on 332 of 364 |
+
+   Example: Phat Panda OG Chem, 28 g, at CannaZone Old Hwy 99 was $100 in the evening. The site shows $200, and it is the widest gap on the price index. The four stores are in 540 of the 1,362 comparisons. In 163 of them another store is named cheapest than with the evening prices.
+
+   ADR-126: the price pages now name the stores whose posted store-wide sale is not in the prices, and say when the prices were checked. The prices themselves are still the night prices. Only collecting during opening hours changes that, which is Erik's decision.
+2. **2020 Solutions, Pacific Highway, is still 20% cheaper than its North Bellingham store,** on 576 of 603 shared products, evening and night alike. This looks real and not like a mistake in the calculation. On products compared in October too, North went up by 25% (155 of 175) and Pacific Highway stayed the same (146 of 171). So both had 20% off in October, and only Pacific Highway still has it. This is worked out from the prices and not confirmed with the store.
+3. **The Mount Vernon pages promise more than they show.** They say each product is sold at two or more Mount Vernon stores. That is true for 1 of the 162 products listed. The others are at one Mount Vernon store and at stores elsewhere. The same happens less often elsewhere: 182 of 792 products on the Bellingham pages and 80 of 638 on the Everett pages are at only one store in that area. ADR-126: each area page now says how many of its products two or more of its stores sell.
+4. **The Joint (9 products) and Evolve (43)** are still low. Days when only the first screen of a menu was read go back to July (105 to 122 products instead of about 2,000 and 1,171), so this is most likely on our side: the walk through the numbered menu pages added nothing. ADR-126 changes how the walk starts and logs whether it worked. Check both counts after the first night with that version.
+5. **"Drawn from 53,660 product listings"** on `/compare` and `/price-index` counts every product ever seen, not today's 18,783. ADR-126: only current listings are counted, from the first calculation with that version.
+6. **Price drops stay empty for about a week.** A drop needs 7 days of prices within 30 days, and the gap from October 13 to December 26 broke that.
 
 ## 5. What runs, and when
 
@@ -173,7 +194,7 @@ Each task opens a warning window on Q when one failed (ADR-122).
 |---|---|
 | Prices, anywhere | None. Prices more than one day behind the newest are left out. |
 | "Drawn from … product listings" | The total still counts old Weedmaps products |
-| Area pages, until the next calculation | Store counts for Everett (12) and Mount Vernon (6) still include such stores |
+| Area pages | None since December 27. The store counts are now 5 for Everett and 2 for Mount Vernon. |
 | `brand-store-matrix`, `extraction-health` | Nothing. No page shows these files. |
 
 The data is from about August 1 and earlier.

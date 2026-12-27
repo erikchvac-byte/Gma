@@ -31,6 +31,15 @@ class InterceptedPayload(BaseModel):
     data: Any
 
 
+class MenuWalk(BaseModel):
+    """What the numbered-page walk added, so a caller can tell a whole menu from the few
+    products a store's front page happens to show (ADR-126)."""
+    templates: int = 0             # usable page requests the page made on its own
+    narrowed_by: list[str] = []    # filters the chosen one carried
+    pages: int = 0
+    products: int = 0
+
+
 class ScrapeResponse(BaseModel):
     request_url: str
     tier_used: str
@@ -39,6 +48,7 @@ class ScrapeResponse(BaseModel):
     intercepted: list[InterceptedPayload] = []
     raw_html: Optional[str] = None
     error: Optional[str] = None
+    menu_walk: Optional[MenuWalk] = None    # only for a request with `paginate`
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 

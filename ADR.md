@@ -1267,6 +1267,26 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 **Consequences**: Hangar 420 Machias stays in the Everett area (8.8 miles from the nearest store there; the limit is 10). Kushman's is not on the site; adding it is Erik's decision.
 **Testing**: Server and client tests, full root build, and the store pages of the built site.
 
+### ADR-126: The price pages say only what the collected prices support
+**Status**: Accepted (2026-12-27)
+**Date**: 2026-12-27
+**Context**: The new baseline (`docs/baseline.md`, section 4) compared the prices of December 26, 6:43 PM with those of December 27, 2:00 AM and found four things wrong.
+**Findings**:
+1. CannaZone Old Hwy 99 (50%), CannaZone Bellingham (30%), Hangar 420 Machias and Hangar 420 West (45%) turn their store-wide sale off when they close. The nightly collection therefore gets full prices, and the site shows them all day. The hourly deals in `data.json` do show the sales from about 8 AM to 11 PM.
+2. The area pages said that each product is sold at two or more stores of the area. The products come from the statewide comparisons, so the second store can be anywhere in Washington.
+3. "Drawn from N product listings" and the exclusion counts ran over every product ever collected.
+4. The Joint (9 products) and Evolve (43) had days with 105 to 122 products since July, which is what the first menu screen alone gives, between days with about 2,000 and 1,171. Other stores stay level. So on those days the walk through the numbered pages (ADR-089) added nothing. The walk copies one of the page's own menu requests. It took the first one it knew how to judge, one second after the first request of any kind, and it knew three filters that narrow a request. That this is where it failed is inferred from the code and the counts. The log on Q was not read.
+**Decision**:
+1. A price page names the stores whose posted store-wide sale is not in the prices it shows, links to their pages, and says when the prices were checked (`storeSaleNote.ts`). It needs both sides: a store-wide deal active now, and fewer than half of the store's current products with a sale price when collected (`salePricedShare`, new in `disparities.json`). No price is calculated from a percentage, and no percentage appears on a price page.
+2. Leaving the four stores out of the comparisons was rejected: 1,362 comparisons would become 843, and Mount Vernon would keep 10 products of 162.
+3. Area pages say how many of their products two or more of the area's stores sell.
+4. Counts on the pages cover current listings only (`current`, new in `disparities.json`). Without that field the sentence is left out.
+5. "Prices are shelf prices, not discounts" was wrong, because a sale price on a store's menu is used. The pages now say where the price comes from.
+6. The menu walk waits up to 10 seconds, only listening, for a menu request that nothing narrows. It treats a filter it does not know as narrowing, asks for the first category with and without it, and uses the bigger menu. If the chosen request returns nothing, it tries the second one. That is at most two extra requests for a store, and none for a store that works. The log on Q gets one `[menuWalk]` line per store.
+**Not changed**: When and how often Dutchie is collected. Collecting once during opening hours instead of at 2 AM would put the sales into the prices. That is Erik's decision.
+**Consequences**: The note, the counts and the menu walk need the first night run after publishing. Until then the pages show no note and no listing count. Evening visitors keep seeing the night prices of the four stores, with the note.
+**Testing**: Server, client and collector tests, full root build, and the pages of the server with the sales of December 26 switched on. The menu walk was not tried against Dutchie.
+
 ---
 
 ## Technical Constraints

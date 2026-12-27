@@ -209,7 +209,18 @@ describe('hook section (biggest same-product gaps)', () => {
     expect(text).toContain('Cheap Store — cheapest on 12 of its 20 compared products')
     // real accounting numbers from the envelopes
     expect(text).toContain('1331 same-product comparisons across 16 licensed Washington stores')
-    expect(text).toContain('drawn from 500 product listings')
+    // 500 is every product ever seen, so it may not be quoted (ADR-126)
+    expect(text).not.toContain('product listings')
+    const env = fixtureDisparities()
+    env.data.current = {
+      records: 120,
+      nonComparableCategoryCount: 30,
+      excludedFlagCount: 4,
+      unmatchedCount: 6,
+    }
+    expect(visibleText(renderPriceIndexHtml(env, fixtureRollups()))).toContain(
+      'drawn from 120 current product listings',
+    )
   })
 })
 

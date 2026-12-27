@@ -29,7 +29,9 @@ import {
   renderTopCheapest,
   freshnessSentence,
   arePricesStale,
+  PRICE_BASIS,
 } from '../utils/ssrPage.js'
+import { salesMissingFromPrices, saleNoteHtml, type StoreSale } from '../utils/storeSaleNote.js'
 import { buildApiData } from '../utils/buildApiData.js'
 import {
   buildRegions,
@@ -98,6 +100,7 @@ export function renderIndexHtml(
   rollupsEnv: DerivedEnvelope<DisparityRollupsReport>,
   disparitiesEnv: DerivedEnvelope<MatchReport> = EMPTY_DISPARITIES_ENVELOPE,
   names: StoreNames = NO_STORE_NAMES,
+  sales: StoreSale[] = [],
 ): string {
   const canonical = `${BASE_URL}/compare`
   const asOf = dataAsOf(rollupsEnv)
@@ -154,15 +157,14 @@ export function renderIndexHtml(
 
     // Real exclusion counts (Inspectability, AC3) — sourced from the disparities
     // envelope's own accounting, not described qualitatively.
-    const d = disparitiesEnv.data
-    const totalRecords = typeof d?.totalRecords === 'number' ? d.totalRecords : 0
-    const nonComparable =
-      typeof d?.nonComparableCategoryCount === 'number' ? d.nonComparableCategoryCount : 0
-    const flagged = typeof d?.excludedFlagCount === 'number' ? d.excludedFlagCount : 0
-    const unmatched = typeof d?.unmatchedCount === 'number' ? d.unmatchedCount : 0
+    // Only the current-listing counts may be quoted (ADR-126); without them, say nothing.
+    const current = disparitiesEnv.data?.current
+    const excluded = current
+      ? ` Excluded from comparison: ${current.nonComparableCategoryCount} non-comparable (no product weight to compare), ${current.excludedFlagCount} flagged by data quality, ${current.unmatchedCount} unmatched.`
+      : ''
 
     body = `      <h1>${escapeHtml(INDEX_DATASET_NAME)}</h1>
-      <p class="lede">${escapeHtml(INDEX_DATASET_DESCRIPTION)}</p>
+      <p class="lede">${escapeHtml(INDEX_DATASET_DESCRIPTION)}</p>${saleNoteHtml(sales, byStore.map((s) => s.dispensaryId), asOf)}
 
       <h2>Compare by category</h2>
       <ul>
@@ -174,7 +176,7 @@ ${categoryList}
 ${topCheapest}
       </ul>
 
-      <p class="accounting">Based on ${totalDisparities} same-product comparisons across ${storeCount} licensed Washington stores, drawn from ${totalRecords} product listings. A product is compared only when two or more stores carry the same item at the same weight. Excluded from comparison: ${nonComparable} non-comparable (different category or weight), ${flagged} flagged by data quality, ${unmatched} unmatched.${freshnessSentence(asOf, arePricesStale(asOf))}</p>`
+      <p class="accounting">Based on ${totalDisparities} same-product comparisons across ${storeCount} licensed Washington stores${current ? `, drawn from ${current.records} current product listings` : ''}. A product is compared only when two or more stores carry the same item at the same weight.${excluded}${freshnessSentence(asOf, arePricesStale(asOf))}</p>`
   }
 
   return page({
@@ -190,6 +192,7 @@ export function renderCategoryHtml(
   category: string,
   disparitiesEnv: DerivedEnvelope<MatchReport>,
   names: StoreNames = NO_STORE_NAMES,
+  sales: StoreSale[] = [],
 ): string {
   const slug = categorySlug(category)
   const canonical = `${BASE_URL}/compare/${slug}`
@@ -247,11 +250,11 @@ export function renderCategoryHtml(
         : ''
 
     body = `      <h1>${escapeHtml(name)}</h1>
-      <p class="lede">${escapeHtml(description)}</p>
+      <p class="lede">${escapeHtml(description)}</p>${saleNoteHtml(sales, rows.flatMap((d) => d.storesCarrying.map((s) => s.dispensaryId)), asOf)}
       <ul>
 ${items}
       </ul>
-      <p class="accounting">${rows.length} same-product comparisons.${capNote} Each row is the same product at the same weight sold at two or more stores; prices are shelf prices, not discounts.${freshnessSentence(asOf, arePricesStale(asOf))} Verify in store.</p>`
+      <p class="accounting">${rows.length} same-product comparisons.${capNote} Each row is the same product at the same weight sold at two or more stores; prices ${PRICE_BASIS}.${freshnessSentence(asOf, arePricesStale(asOf))} Verify in store.</p>`
   }
 
   return page({
@@ -294,13 +297,21 @@ export function readRegions(): {
   regions: Region[]
   generatedAt: string
   nameById: Map<string, string>
+  // whole-store sales on right now that the collected prices leave out (ADR-126)
+  sales: StoreSale[]
 } {
   const env = readRegionalPriceFloor()
   const cityById = new Map<string, string | null>()
   const nameById = new Map<string, string>()
   const statusById = new Map<string, string>()
+  let sales: StoreSale[] = []
   try {
-    for (const d of buildApiData().dispensaries) {
+    const { dispensaries } = buildApiData()
+    sales = salesMissingFromPrices(
+      dispensaries,
+      readDerived<MatchReport>(DISPARITIES_PATH, EMPTY_DISPARITIES_ENVELOPE).data?.salePricedShare,
+    )
+    for (const d of dispensaries) {
       cityById.set(d.id, parseCity(d.address))
       if (typeof d.name === 'string' && d.name.length > 0) nameById.set(d.id, d.name)
       if (typeof d.status === 'string') statusById.set(d.id, d.status)
@@ -313,6 +324,7 @@ export function readRegions(): {
     // when the prices were last observed (ADR-119), not when the floors were computed
     generatedAt: dataAsOf(env),
     nameById,
+    sales,
   }
 }
 
@@ -365,8 +377,34 @@ function regionDatasetJsonLd(opts: {
   return ld
 }
 
+// How many of an area's products can be compared inside the area. Every product here is sold at
+// two or more WASHINGTON stores, which need not be in this area (ADR-126).
+function areaOverlapSentence(floors: RegionalFloor[], region: Region): string {
+  const total = floors.length
+  const inArea = floors.filter((f) => f.storeCountInCluster >= 2).length
+  const label = escapeHtml(region.label)
+  if (inArea === total) {
+    return `Each of these ${total} products is sold at two or more ${label}-area stores.`
+  }
+  if (inArea === 0) {
+    return (
+      `None of these ${total} products is sold at two or more ${label}-area stores. ` +
+      `Each is at one store here, and is compared with stores elsewhere in Washington.`
+    )
+  }
+  return (
+    `${inArea} of these ${total} products ${inArea === 1 ? 'is' : 'are'} sold at two or more ` +
+    `${label}-area stores. The rest are at one store here, and are compared with stores ` +
+    `elsewhere in Washington.`
+  )
+}
+
 // GET /compare/<region> — region landing: coverage + links to each category page.
-export function renderRegionIndexHtml(region: Region, generatedAt: string): string {
+export function renderRegionIndexHtml(
+  region: Region,
+  generatedAt: string,
+  sales: StoreSale[] = [],
+): string {
   const canonical = `${BASE_URL}/compare/${region.slug}`
   const name = `Cheapest cannabis prices in the ${region.label}, WA area`
   const description =
@@ -402,7 +440,7 @@ export function renderRegionIndexHtml(region: Region, generatedAt: string): stri
       .map(
         (c) =>
           `        <li><a href="/compare/${c.slug}/${region.slug}">Cheapest ${escapeHtml(c.category)} in ${escapeHtml(region.label)}</a> — ` +
-          `${c.floorCount} same-product price${c.floorCount === 1 ? '' : 's'} compared</li>`,
+          `${c.floorCount} product${c.floorCount === 1 ? '' : 's'}</li>`,
       )
       .join('\n')
 
@@ -415,13 +453,14 @@ export function renderRegionIndexHtml(region: Region, generatedAt: string): stri
     const asOfSentence = freshnessSentence(generatedAt, allStale)
     body = `      <h1>${escapeHtml(name)}</h1>
       <p class="lede">${escapeHtml(description)}</p>
+      <p>${areaOverlapSentence(region.floors, region)}</p>${saleNoteHtml(sales, region.memberDispensaryIds, generatedAt)}
 
       <h2>Compare by category</h2>
       <ul>
 ${catList}
       </ul>
 
-      <p class="accounting">${coverage}${nickname ? ` ${nickname}` : ''} Based on the lowest observed shelf price for each product carried by ${region.storeCount} licensed ${escapeHtml(region.label)}-area stores.${asOfSentence} Prices are shelf prices, not discounts, and can change without notice. Verify in store.</p>`
+      <p class="accounting">${coverage}${nickname ? ` ${nickname}` : ''} Based on the lowest observed shelf price at ${region.storeCount} licensed ${escapeHtml(region.label)}-area stores for each product that at least two Washington stores carry.${asOfSentence} Prices ${PRICE_BASIS}, and can change without notice. Verify in store.</p>`
   }
 
   return page({
@@ -440,6 +479,7 @@ export function renderRegionCategoryHtml(
   category: string,
   generatedAt: string,
   nameById: Map<string, string>,
+  sales: StoreSale[] = [],
 ): string {
   const catSlug = slugify(category)
   const canonical = `${BASE_URL}/compare/${catSlug}/${region.slug}`
@@ -448,8 +488,9 @@ export function renderRegionCategoryHtml(
   // <category> is $X" (that would be a Gate-1 category leaderboard). Each row is a
   // same-product min.
   const description =
-    `The lowest observed shelf price on each ${category.toLowerCase()} product carried by two or ` +
-    `more licensed retailers in the ${region.label}, Washington area. Same-product prices only, ` +
+    `The lowest observed shelf price in the ${region.label}, Washington area on each ` +
+    `${category.toLowerCase()} product that can be compared between licensed Washington retailers. ` +
+    `Same-product prices only, ` +
     `not a category ranking — decide which deal is worth the drive.`
 
   const jsonLd = regionDatasetJsonLd({
@@ -498,10 +539,11 @@ export function renderRegionCategoryHtml(
 
     body = `      <h1>${escapeHtml(name)}</h1>
       <p class="lede">${escapeHtml(description)}</p>
+      <p>${areaOverlapSentence(all, region)}</p>${saleNoteHtml(sales, region.memberDispensaryIds, generatedAt)}
       <ul>
 ${items}
       </ul>
-      <p class="accounting">${all.length} same-product ${escapeHtml(category.toLowerCase())} comparison${all.length === 1 ? '' : 's'} across ${region.storeCount} licensed ${escapeHtml(region.label)}-area stores.${coverage}${nickname ? ` ${nickname}` : ''}${capNote} Each row is the lowest observed shelf price for that exact product and weight among the area stores that carry it — a per-product low, not a discount or a category ranking.${asOfSentence} Verify in store.</p>`
+      <p class="accounting">${all.length} ${escapeHtml(category.toLowerCase())} product${all.length === 1 ? '' : 's'} from ${region.storeCount} licensed ${escapeHtml(region.label)}-area stores.${coverage}${nickname ? ` ${nickname}` : ''}${capNote} Each row is the lowest observed shelf price for that exact product and weight among the area stores that carry it — a per-product low, not a category ranking. Prices ${PRICE_BASIS}.${asOfSentence} Verify in store.</p>`
   }
 
   return page({
@@ -522,8 +564,9 @@ export function compareIndexRoute(_req: Request, res: Response) {
     EMPTY_DISPARITY_ROLLUPS_ENVELOPE,
   )
   const disparities = readDerived<MatchReport>(DISPARITIES_PATH, EMPTY_DISPARITIES_ENVELOPE)
+  const { nameById, sales } = readRegions()
   res.set('Cache-Control', 'public, max-age=3600')
-  res.type('html').send(renderIndexHtml(rollups, disparities, readRegions().nameById))
+  res.type('html').send(renderIndexHtml(rollups, disparities, nameById, sales))
 }
 
 // GET /compare/:category — per-category same-product cross-store comparisons.
@@ -547,8 +590,9 @@ export function compareCategoryRoute(req: Request, res: Response) {
   }
 
   const disparities = readDerived<MatchReport>(DISPARITIES_PATH, EMPTY_DISPARITIES_ENVELOPE)
+  const { nameById, sales } = readRegions()
   res.set('Cache-Control', 'public, max-age=3600')
-  res.type('html').send(renderCategoryHtml(match, disparities, readRegions().nameById))
+  res.type('html').send(renderCategoryHtml(match, disparities, nameById, sales))
 }
 
 // GET /compare/:category — single-segment dispatcher. The one path segment is
@@ -559,11 +603,11 @@ export function compareCategoryRoute(req: Request, res: Response) {
 // route pattern.
 export function compareSegmentRoute(req: Request, res: Response) {
   const slug = String(req.params.category ?? '').toLowerCase()
-  const { regions, generatedAt } = readRegions()
+  const { regions, generatedAt, sales } = readRegions()
   const region = findRegion(regions, slug)
   if (region) {
     res.set('Cache-Control', 'public, max-age=3600')
-    res.type('html').send(renderRegionIndexHtml(region, generatedAt))
+    res.type('html').send(renderRegionIndexHtml(region, generatedAt, sales))
     return
   }
   compareCategoryRoute(req, res)
@@ -575,7 +619,7 @@ export function compareSegmentRoute(req: Request, res: Response) {
 export function compareCategoryRegionRoute(req: Request, res: Response) {
   const regionSlug = String(req.params.region ?? '').toLowerCase()
   const catSlug = String(req.params.category ?? '').toLowerCase()
-  const { regions, generatedAt, nameById } = readRegions()
+  const { regions, generatedAt, nameById, sales } = readRegions()
 
   const region = findRegion(regions, regionSlug)
   const category = region?.categories.find((c) => c.slug === catSlug)?.category
@@ -587,5 +631,5 @@ export function compareCategoryRegionRoute(req: Request, res: Response) {
   }
 
   res.set('Cache-Control', 'public, max-age=3600')
-  res.type('html').send(renderRegionCategoryHtml(region, category, generatedAt, nameById))
+  res.type('html').send(renderRegionCategoryHtml(region, category, generatedAt, nameById, sales))
 }

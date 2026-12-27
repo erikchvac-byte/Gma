@@ -154,6 +154,19 @@ export interface MatchReport {
   placedRecords: number
   // records excluded by gate 6 because their latest observation is stale (see header)
   staleRecords: number
+  // ADR-126: the counters above run over every product EVER collected. These cover only products
+  // still on a menu (gate 6 fresh), which is what a page may call today's listings. Optional:
+  // artifacts derived before ADR-126 lack both fields.
+  current?: CurrentListings
+  // Per store, the share of its current products that carried a sale price when collected.
+  salePricedShare?: Record<string, number>
+}
+
+export interface CurrentListings {
+  records: number
+  nonComparableCategoryCount: number
+  excludedFlagCount: number
+  unmatchedCount: number
 }
 
 export interface MatchReportOptions {
@@ -192,35 +205,57 @@ export function buildMatchReport(file: ProductsFile, opts: MatchReportOptions = 
   const maxLagDays = Number.isFinite(rawLag) ? Math.max(0, Math.trunc(rawLag)) : FRESHNESS_MAX_LAG_DAYS
   const staleThreshold = anchor === null ? null : subtractDaysUTC(anchor, maxLagDays)
 
+  const isFresh = (observedAt: string): boolean => {
+    if (staleThreshold === null) return true
+    const day = observedDay(observedAt)
+    return day !== null && day >= staleThreshold
+  }
+  const current: CurrentListings = {
+    records: 0,
+    nonComparableCategoryCount: 0,
+    excludedFlagCount: 0,
+    unmatchedCount: 0,
+  }
+  const salePriced = new Map<string, { onSale: number; total: number }>()
+
   for (const rec of records) {
+    const last = rec.history.at(-1)
+    const fresh = last !== undefined && isFresh(last.observedAt)
+    if (fresh) {
+      current.records++
+      const tally = salePriced.get(rec.dispensaryId) ?? { onSale: 0, total: 0 }
+      tally.total++
+      if (last.options.some((o) => o.specialPrice !== null)) tally.onSale++
+      salePriced.set(rec.dispensaryId, tally)
+    }
     // Gate 5: no honest weight axis for this category (see header). Checked first —
     // it is a scope statement about the category, not a data-quality defect.
     if (!WEIGHT_BASED_CATEGORIES.has(rec.category)) {
       nonComparableCategoryCount++
+      if (fresh) current.nonComparableCategoryCount++
       continue
     }
     // Gate 1: drop records whose weight is flagged untrustworthy.
     if (rec.flags.some((f) => EXCLUDED_FLAGS.has(f))) {
       excludedFlagCount++
+      if (fresh) current.excludedFlagCount++
       continue
     }
     const mk = deriveMatchKey(rec)
     if ('unmatched' in mk) {
       unmatchedCount++
+      if (fresh) current.unmatchedCount++
       continue
     }
-    const latest = rec.history.at(-1)
+    const latest = last
     if (!latest) continue
 
     // Gate 6 (freshness): drop a record whose latest observation is stale relative to the
     // dataset's freshest scrape (see header). An unparseable observedAt cannot be proven fresh,
     // so it is treated as stale. Excluded and counted, never silent.
-    if (staleThreshold !== null) {
-      const day = observedDay(latest.observedAt)
-      if (day === null || day < staleThreshold) {
-        staleRecords++
-        continue
-      }
+    if (!fresh) {
+      staleRecords++
+      continue
     }
 
     let placed = false
@@ -294,6 +329,10 @@ export function buildMatchReport(file: ProductsFile, opts: MatchReportOptions = 
     nonComparableCategoryCount,
     placedRecords,
     staleRecords,
+    current,
+    salePricedShare: Object.fromEntries(
+      [...salePriced].map(([id, t]) => [id, r2(t.onSale / t.total)]),
+    ),
   }
 }
 

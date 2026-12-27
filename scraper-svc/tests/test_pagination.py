@@ -10,10 +10,10 @@ from urllib.parse import parse_qs, urlencode, urlparse
 
 import pytest
 
-from api.server import _find_filtered_products_template
 from scraper.interceptor import (
     NetworkInterceptor,
     count_products,
+    rank_templates,
     read_total_pages,
     rewrite_filtered_products_url,
 )
@@ -90,7 +90,11 @@ def test_rewrite_clears_pinned_scoping_filters():
     assert pf["dispensaryId"] == "disp-1"  # non-scoping keys untouched
 
 
-# --- template selection (api.server) ----------------------------------------
+# --- template selection ----------------------------------------
+
+def _best(captured, pattern="FilteredProducts"):
+    return next(iter(rank_templates(captured, pattern)), None)
+
 
 def _capture(url):
     return {"url": url, "status": 200, "data": None}
@@ -99,19 +103,19 @@ def _capture(url):
 def test_template_finder_prefers_unconstrained_over_earlier_pinned():
     pinned = _template_url(extra_filter={"productIds": ["a", "b", "c"]})
     clean = _template_url(category="Vaporizers")
-    picked = _find_filtered_products_template([_capture(pinned), _capture(clean)], "FilteredProducts")
+    picked = _best([_capture(pinned), _capture(clean)], "FilteredProducts")
     assert picked == clean  # capture ORDER must not win over constraint-freedom
 
 
 def test_template_finder_falls_back_to_pinned_when_no_unconstrained_exists():
     # The rewrite clears the pins, so a pinned template is usable as last resort.
     pinned = _template_url(extra_filter={"productIds": ["a"]})
-    assert _find_filtered_products_template([_capture(pinned)], "FilteredProducts") == pinned
+    assert _best([_capture(pinned)], "FilteredProducts") == pinned
 
 
 def test_template_finder_treats_empty_scoping_keys_as_unconstrained():
     clean = _template_url(extra_filter={"productIds": [], "subcategories": [], "strainTypes": []})
-    assert _find_filtered_products_template([_capture(clean)], "FilteredProducts") == clean
+    assert _best([_capture(clean)], "FilteredProducts") == clean
 
 
 def test_template_finder_rejects_unusable_candidates():
@@ -123,8 +127,8 @@ def test_template_finder_rejects_unusable_candidates():
     non_dict_pf = "https://dutchie.com/api-0/graphql?operationName=FilteredProducts&variables=" + \
         json.dumps({"productsFilter": "x", "page": 0}).replace(" ", "")
     captures = [_capture(u) for u in (other_op, bad_json, no_page, non_dict_pf)]
-    assert _find_filtered_products_template(captures, "FilteredProducts") is None
-    assert _find_filtered_products_template([], None) is None
+    assert _best(captures, "FilteredProducts") is None
+    assert _best([]) is None
 
 
 def test_read_total_pages():
@@ -250,3 +254,121 @@ async def test_walk_blind_mode_stops_after_two_consecutive_failures():
     ])
     assert page.fetched == [("Flower", 0), ("Flower", 1), ("Flower", 2)]
     assert len(interceptor._captured) == 1  # page 0 only
+
+
+# --- templates narrowed by a filter we don't know (ADR-126) ------------------
+
+def _filter_of(url):
+    return json.loads(parse_qs(urlparse(url).query)["variables"][0])["productsFilter"]
+
+
+def test_template_finder_ranks_an_unknown_filter_as_narrowed():
+    carousel = _template_url(extra_filter={"brandId": "b-1"})
+    clean = _template_url(category="Vaporizers", extra_filter={"brandId": None, "weights": []})
+    assert rank_templates([_capture(carousel), _capture(clean)], "FilteredProducts") == [clean, carousel]
+
+
+def test_real_capture_is_narrowed_only_by_its_product_ids():
+    # The committed live capture: none of its other filters may count as narrowing.
+    import pathlib
+    from scraper.interceptor import scoping_filter_names, template_filter
+
+    root = pathlib.Path(__file__).resolve().parents[2]
+    text = (root / "server/scrapers/__fixtures__/dutchie-products.json").read_text(encoding="utf-8")
+    urls = []
+
+    def walk(node):
+        if isinstance(node, dict):
+            if isinstance(node.get("url"), str) and "FilteredProducts" in node["url"]:
+                urls.append(node["url"])
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    walk(json.loads(text))
+    filters = [f for f in map(template_filter, urls) if f is not None]
+    assert filters
+    assert {name for f in filters for name in scoping_filter_names(f)} <= {"productIds"}
+
+
+def test_rewrite_drops_unknown_filters_only_when_asked():
+    url = _template_url(extra_filter={"brandId": "b-1", "Status": "Active", "preOrderType": None})
+    assert _filter_of(rewrite_filtered_products_url(url, "Flower", 0, 100))["brandId"] == "b-1"
+    dropped = _filter_of(rewrite_filtered_products_url(url, "Flower", 0, 100, drop_unknown_filters=True))
+    assert "brandId" not in dropped
+    assert dropped["Status"] == "Active" and dropped["preOrderType"] is None
+
+
+class FilterPage:
+    """Answers each fetch from its productsFilter, and records what was asked."""
+
+    def __init__(self, answer):
+        self._answer = answer
+        self.asked = []
+
+    async def evaluate(self, expression, arg=None):
+        pf = _filter_of(arg)
+        self.asked.append(pf)
+        n = self._answer(pf)
+        return {"status": 200, "data": _body([{"_id": str(i)} for i in range(n)], total_pages=1)}
+
+
+async def test_walk_uses_the_bigger_menu_when_a_filter_is_unknown():
+    page = FilterPage(lambda pf: 3 if "brandId" in pf else 80)
+    added = await NetworkInterceptor(page).paginate_filtered_products(  # type: ignore[arg-type]
+        _template_url(extra_filter={"brandId": "b-1"}), ["Flower", "Edible"], page_pause_ms=0
+    )
+    assert ["brandId" in pf for pf in page.asked] == [False, True, False]  # compared once
+    assert added == {"pages": 2, "products": 160}
+
+
+async def test_walk_keeps_an_unknown_filter_the_menu_needs():
+    page = FilterPage(lambda pf: 80 if "menuId" in pf else 0)
+    added = await NetworkInterceptor(page).paginate_filtered_products(  # type: ignore[arg-type]
+        _template_url(extra_filter={"menuId": "m-1"}), ["Flower", "Edible"], page_pause_ms=0
+    )
+    assert ["menuId" in pf for pf in page.asked] == [False, True, True]
+    assert added["products"] == 160
+
+
+async def test_walk_tries_the_second_template_only_when_the_first_returns_nothing():
+    fallback = _template_url(dispensary_id="disp-2")
+    page = FilterPage(lambda pf: 50 if pf["dispensaryId"] == "disp-2" else 0)
+    added = await NetworkInterceptor(page).paginate_filtered_products(  # type: ignore[arg-type]
+        _template_url(), ["Flower", "Edible"], page_pause_ms=0, fallback_url=fallback
+    )
+    assert [pf["dispensaryId"] for pf in page.asked] == ["disp-1", "disp-2", "disp-2"]
+    assert added["products"] == 100
+
+    page = FilterPage(lambda pf: 50)
+    await NetworkInterceptor(page).paginate_filtered_products(  # type: ignore[arg-type]
+        _template_url(), ["Flower"], page_pause_ms=0, fallback_url=fallback
+    )
+    assert len(page.asked) == 1  # a working template asks for nothing extra
+
+
+async def test_wait_for_template_returns_the_plain_menu_request_when_it_arrives_late():
+    import asyncio
+
+    interceptor = NetworkInterceptor(FakePage([]))  # type: ignore[arg-type]
+    carousel = _template_url(extra_filter={"productIds": ["a"]})
+    clean = _template_url()
+    interceptor._captured.append(_capture(carousel))
+
+    async def later():
+        await asyncio.sleep(0.05)
+        interceptor._captured.append(_capture(clean))
+
+    task = asyncio.create_task(later())
+    assert await interceptor.wait_for_template("FilteredProducts", timeout_ms=3000) == [clean, carousel]
+    await task
+
+
+async def test_wait_for_template_gives_up_with_what_it_has():
+    interceptor = NetworkInterceptor(FakePage([]))  # type: ignore[arg-type]
+    assert await interceptor.wait_for_template("FilteredProducts", timeout_ms=0) == []
+    carousel = _template_url(extra_filter={"productIds": ["a"]})
+    interceptor._captured.append(_capture(carousel))
+    assert await interceptor.wait_for_template("FilteredProducts", timeout_ms=0) == [carousel]

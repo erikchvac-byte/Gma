@@ -203,6 +203,7 @@ export function deriveFacts(opts: DeriveOptions = {}): DeriveOutcome {
     ],
     {
       totalRecords: report.totalRecords,
+      currentRecords: report.current?.records ?? 0,
       placedRecords: report.placedRecords,
       staleRecords: report.staleRecords,
       disparityCount: report.disparities.length,

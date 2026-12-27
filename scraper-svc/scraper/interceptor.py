@@ -18,13 +18,63 @@ from playwright.async_api import Page, Response
 # (the embed API 403s any non-browser client), see paginate_filtered_products.
 # ---------------------------------------------------------------------------
 
+# productsFilter keys known to narrow a request to part of a menu. An unconstrained
+# category listing carries them as [] (the live-proven shape).
+KNOWN_SCOPING_KEYS = ("productIds", "subcategories", "strainTypes")
+
+# productsFilter keys that describe the menu itself and never narrow it to a hand-picked
+# part. The list is the real capture in server/scrapers/__fixtures__/dutchie-products.json.
+MENU_FILTER_KEYS = frozenset({
+    "dispensaryId", "pricingType", "Status", "types", "useCache", "isDefaultSort",
+    "sortBy", "sortDirection", "bypassOnlineThresholds", "isKioskMenu",
+    "removeProductsBelowOptionThresholds", "platformType", "preOrderType",
+})
+
+
+def scoping_filter_names(products_filter: dict) -> list[str]:
+    """Names of the filters that may narrow this request to part of the menu: a known
+    scoping key with a value, or any key we don't know that carries one (ADR-126)."""
+    return sorted(
+        key for key, value in products_filter.items() if key not in MENU_FILTER_KEYS and value
+    )
+
+
+def template_filter(url: str) -> Optional[dict]:
+    """The productsFilter of a captured FilteredProducts URL that can serve as a page-walk
+    template (its variables parse and carry `page` and a productsFilter), else None."""
+    try:
+        variables = json.loads(parse_qs(urlparse(url).query)["variables"][0])
+    except (KeyError, IndexError, ValueError, TypeError):
+        return None
+    if not isinstance(variables, dict) or "page" not in variables:
+        return None
+    pf = variables.get("productsFilter")
+    return pf if isinstance(pf, dict) else None
+
+
+def rank_templates(captured: list[dict], pattern: str) -> list[str]:
+    """Usable page-walk templates among the captures, least narrowed first. Capture order
+    is a network race, so it only breaks ties."""
+    usable: dict[str, int] = {}
+    for entry in captured:
+        url = entry.get("url", "")
+        if url in usable or not re.search(pattern, url):
+            continue
+        pf = template_filter(url)
+        if pf is not None:
+            usable[url] = len(scoping_filter_names(pf))
+    return sorted(usable, key=lambda u: usable[u])  # sorted() is stable
+
+
 def rewrite_filtered_products_url(
-    template_url: str, category: str, page: int, per_page: int
+    template_url: str, category: str, page: int, per_page: int, drop_unknown_filters: bool = False
 ) -> str:
     """Return the template URL with variables.page / .perPage / .productsFilter.types
     rewritten for one (category, page). Preserves every other variable (dispensaryId,
-    persisted-query hash in `extensions`, etc.) verbatim. Raises on a malformed
-    template so the caller can skip pagination rather than fetch a bad URL."""
+    persisted-query hash in `extensions`, etc.) verbatim, except that
+    drop_unknown_filters also removes any filter we don't know that carries a value.
+    Raises on a malformed template so the caller can skip pagination rather than fetch a
+    bad URL."""
     parts = urlparse(template_url)
     query = parse_qs(parts.query, keep_blank_values=True)
     variables = json.loads(query["variables"][0])
@@ -38,9 +88,12 @@ def rewrite_filtered_products_url(
         # kushmart-north fixture) — walking such a template would silently collapse
         # every page of every category to that ~25-product subset. Unconstrained
         # category listings carry these keys as [] (the live-proven shape).
-        for key in ("productIds", "subcategories", "strainTypes"):
+        for key in KNOWN_SCOPING_KEYS:
             if key in pf:
                 pf[key] = []
+        if drop_unknown_filters:
+            for key in scoping_filter_names(pf):
+                del pf[key]
     # Re-serialize only the variables param; leave operationName + extensions intact.
     new_query = {k: v[0] for k, v in query.items()}
     new_query["variables"] = json.dumps(variables, separators=(",", ":"))
@@ -170,6 +223,20 @@ class NetworkInterceptor:
 
         return list(self._captured)
 
+    async def wait_for_template(self, pattern: str, timeout_ms: int = 10000) -> list[str]:
+        """Usable page-walk templates, least narrowed first. navigate_and_collect returns a
+        second after the FIRST FilteredProducts response, which on some stores is a homepage
+        carousel, so keep listening until the page itself asks for the plain menu. Only
+        listens: it sends no request of its own (ADR-126)."""
+        deadline = asyncio.get_running_loop().time() + timeout_ms / 1000
+        while True:
+            templates = rank_templates(self._captured, pattern)
+            if templates and not scoping_filter_names(template_filter(templates[0]) or {}):
+                return templates
+            if asyncio.get_running_loop().time() >= deadline:
+                return templates
+            await asyncio.sleep(0.25)
+
     async def paginate_filtered_products(
         self,
         template_url: str,
@@ -177,7 +244,8 @@ class NetworkInterceptor:
         per_page: int = 100,
         max_pages: int = 40,
         page_pause_ms: int = 200,
-    ) -> None:
+        fallback_url: Optional[str] = None,
+    ) -> dict[str, int]:
         """
         Walk the Dutchie FilteredProducts numbered pages for each category and append
         every response to self._captured (same {url,status,data} shape as intercepts,
@@ -192,17 +260,48 @@ class NetworkInterceptor:
         regression to page-0-only coverage is visible in the run logs. Runs as
         same-origin in-page fetches because the embed API 403s non-browser clients;
         the browser session is already cleared.
+
+        A template carrying a filter we don't know is asked both ways, with that filter and
+        without it, and the walk uses whichever shows the bigger menu. fallback_url is asked
+        only when the template returns nothing. Both happen once, on the first category, so
+        a store costs at most two extra requests (ADR-126). Returns how many pages and
+        products the walk added.
         """
         # The walk's own fetches match the passive listener's pattern — detach it so
         # every page isn't captured twice (see detach()). Page-0 nav captures are
         # already in self._captured; from here the walk owns all appends.
         self.detach()
-        for category in types:
-            page0 = await self._fetch_page(template_url, category, 0, per_page)
+        added = {"pages": 0, "products": 0}
+
+        def keep(result: dict) -> None:
+            self._captured.append(result)
+            added["pages"] += 1
+            added["products"] += count_products(result["data"])
+
+        def size(result: Optional[dict]) -> tuple[int, int]:
+            if result is None:
+                return (0, 0)
+            return (read_total_pages(result["data"]) or 0, count_products(result["data"]))
+
+        form = (template_url, True)
+        unknown = set(scoping_filter_names(template_filter(template_url) or {})) - set(KNOWN_SCOPING_KEYS)
+
+        for index, category in enumerate(types):
+            page0 = await self._fetch_page(form, category, 0, per_page)
+            if index == 0:
+                others = [(template_url, False)] if unknown else []
+                if fallback_url and fallback_url != template_url:
+                    others.append((fallback_url, True))
+                for other in others:
+                    if other[0] != template_url and size(page0)[1] > 0:
+                        break  # the template works, so its stand-in isn't needed
+                    candidate = await self._fetch_page(other, category, 0, per_page)
+                    if size(candidate) > size(page0):
+                        page0, form = candidate, other
             if page0 is None:
                 print(f"[paginate] {category}: page 0 unreadable — category skipped")
                 continue  # fail-soft: category contributes nothing
-            self._captured.append(page0)
+            keep(page0)
 
             total_pages = read_total_pages(page0["data"])
             if total_pages is not None and total_pages > max_pages:
@@ -216,7 +315,7 @@ class NetworkInterceptor:
                 elif page >= max_pages:
                     break  # safety cap when total is unknown
 
-                result = await self._fetch_page(template_url, category, page, per_page)
+                result = await self._fetch_page(form, category, page, per_page)
                 if result is None:
                     # Transient page failure: with a known total, keep going (a gap is
                     # better than truncating the category); walking blind, tolerate a
@@ -232,20 +331,21 @@ class NetworkInterceptor:
                     continue
 
                 consecutive_failures = 0
-                self._captured.append(result)
+                keep(result)
                 # Empty-page terminator only matters when we're walking blind.
                 if total_pages is None and count_products(result["data"]) == 0:
                     break
                 page += 1
                 await asyncio.sleep(page_pause_ms / 1000)
+        return added
 
     async def _fetch_page(
-        self, template_url: str, category: str, page: int, per_page: int
+        self, form: tuple[str, bool], category: str, page: int, per_page: int
     ) -> Optional[dict]:
         """Same-origin in-page GET for one (category, page). Returns a captured-shaped
         dict on HTTP 200 with a JSON body, else None. Never raises."""
         try:
-            url = rewrite_filtered_products_url(template_url, category, page, per_page)
+            url = rewrite_filtered_products_url(form[0], category, page, per_page, form[1])
         except Exception:
             return None
         try:

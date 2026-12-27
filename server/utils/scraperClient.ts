@@ -47,6 +47,8 @@ export interface ScrapeResponse {
   raw_html: string | null
   error: string | null
   timestamp: string
+  // what the numbered-page walk added; only for a request with `paginate` (ADR-126)
+  menu_walk?: { templates: number; narrowed_by: string[]; pages: number; products: number } | null
 }
 
 // Detailed variant exposing whether the service call itself SUCCEEDED (ADR-083).
@@ -71,6 +73,15 @@ export async function postScrapeDetailed(
     const res = await axios.post<ScrapeResponse>(url, req, { timeout: clientTimeoutMs(req) })
     const body = res.data
     if (body?.success === true && Array.isArray(body.intercepted)) {
+      // Without the walk only a store's front page is captured, which looks like a small menu
+      // and nothing else. The '[' prefix is what the nightly script keeps in its log.
+      const walk = body.menu_walk
+      if (walk) {
+        console.log(
+          `[menuWalk] ${req.url}: ${walk.pages === 0 ? 'MENU NOT READ, front page only' : `${walk.pages} pages, ${walk.products} products`}` +
+            ` (menu requests seen: ${walk.templates}, narrowed by: ${walk.narrowed_by.join(', ') || 'nothing'})`,
+        )
+      }
       return { ok: true, intercepted: body.intercepted }
     }
     console.error('[scraperClient] unsuccessful scrape', body?.error ?? body)

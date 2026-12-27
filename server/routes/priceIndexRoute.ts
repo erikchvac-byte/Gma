@@ -25,7 +25,9 @@ import {
   renderTopCheapest,
   freshnessSentence,
   arePricesStale,
+  PRICE_BASIS,
 } from '../utils/ssrPage.js'
+import { saleNoteHtml, type StoreSale } from '../utils/storeSaleNote.js'
 import { AGE_NOTICE } from '../utils/renderShellBody.js'
 
 // WA Cannabis Price Index — the flagship citable asset (price-index-phase-1a).
@@ -157,6 +159,7 @@ export function renderPriceIndexHtml(
   rollupsEnv: DerivedEnvelope<DisparityRollupsReport> = EMPTY_DISPARITY_ROLLUPS_ENVELOPE,
   regionLinks: { slug: string; label: string }[] = [],
   names: StoreNames = NO_STORE_NAMES,
+  sales: StoreSale[] = [],
 ): string {
   // Whole-file freshness (readiness #4, corrected by ADR-119): disparities.json has no
   // per-row stale flag, so this is one age check on when its prices were last OBSERVED.
@@ -280,8 +283,8 @@ ${faqSectionHtml()}`
       if (!totalDisparities) totalDisparities = renderable
     }
 
-    const d = disparitiesEnv.data
-    const totalRecords = typeof d?.totalRecords === 'number' ? d.totalRecords : 0
+    // Only the current-listing count may be quoted (ADR-126); without it, say nothing.
+    const current = disparitiesEnv.data?.current
 
     // Lead the prose with the most DRAMATIC multiple (readiness #3 — "lead with the ×
     // so the copy matches the PRFAQ hook"), not the top-by-$ row: live, the biggest $
@@ -338,7 +341,7 @@ ${regionItems}
 
     body = `      <h1>${escapeHtml(PRICE_INDEX_NAME)}</h1>
       <p class="lede">${escapeHtml(PRICE_INDEX_DESCRIPTION)}</p>
-      <p>${hookLede}</p>
+      <p>${hookLede}</p>${saleNoteHtml(sales, byStore.map((s) => s.dispensaryId), asOf)}
 
       <h2>Biggest same-product price gaps ${stale ? 'when last checked' : 'right now'}</h2>
       <ul>
@@ -351,7 +354,7 @@ ${faqSectionHtml()}
 
       <p>${escapeHtml(AGE_NOTICE)}</p>
 
-      <p class="accounting">Based on ${totalDisparities} same-product comparisons across ${storeCount} licensed Washington stores, drawn from ${totalRecords} product listings. A product is compared only when two or more stores carry the same item at the same weight; prices are shelf prices, not discounts.${freshnessSentence(asOf, stale)} Verify in store.</p>`
+      <p class="accounting">Based on ${totalDisparities} same-product comparisons across ${storeCount} licensed Washington stores${current ? `, drawn from ${current.records} current product listings` : ''}. A product is compared only when two or more stores carry the same item at the same weight; prices ${PRICE_BASIS}.${freshnessSentence(asOf, stale)} Verify in store.</p>`
   }
 
   return page({
@@ -376,8 +379,8 @@ export function priceIndexRoute(_req: Request, res: Response) {
   // Region hubs for the "Compare by area" funnel. readRegions() is itself fail-soft
   // (returns [] regions on any read failure) — the same direct call compareSegmentRoute
   // makes, so no extra try/catch is warranted here (review #10).
-  const { regions, nameById } = readRegions()
+  const { regions, nameById, sales } = readRegions()
   const regionLinks = regions.map((r) => ({ slug: r.slug, label: r.label }))
   res.set('Cache-Control', 'public, max-age=3600')
-  res.type('html').send(renderPriceIndexHtml(disparities, rollups, regionLinks, nameById))
+  res.type('html').send(renderPriceIndexHtml(disparities, rollups, regionLinks, nameById, sales))
 }

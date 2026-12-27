@@ -93,7 +93,7 @@ describe('renderRegionCategoryHtml (the long-tail answer page)', () => {
     const text = visibleText(html)
     // The honest framing must be present...
     expect(text).toContain('Same-product prices only, not a category ranking')
-    expect(text).toContain('a per-product low, not a discount or a category ranking')
+    expect(text).toContain('a per-product low, not a category ranking')
     // ...and the dishonest single-number category claim must NOT be.
     expect(text).not.toMatch(/the cheapest concentrate is \$/i)
   })
@@ -248,5 +248,50 @@ describe('old prices (ADR-119)', () => {
     const page = visibleText(renderRegionCategoryHtml(region, 'Concentrate', GENERATED_AT, new Map()))
     expect(page).toContain('Prices last observed as of July 28, 2026; freshness currently unverified.')
     expect(visibleText(renderRegionIndexHtml(region, GENERATED_AT))).toContain('freshness currently unverified')
+  })
+})
+
+describe('what an area page says about its own stores (ADR-126)', () => {
+  const page = (floors: RegionalFloor[]) => {
+    const region = bellingham({ floors, categories: [{ category: 'Concentrate', slug: 'concentrate', floorCount: floors.length }] })
+    return [
+      visibleText(renderRegionCategoryHtml(region, 'Concentrate', GENERATED_AT, new Map())),
+      visibleText(renderRegionIndexHtml(region, GENERATED_AT)),
+    ]
+  }
+
+  it('counts only the products that two or more area stores sell', () => {
+    for (const text of page([
+      floor({ matchKey: 'a', storeCountInCluster: 2 }),
+      floor({ matchKey: 'b' }),
+      floor({ matchKey: 'c' }),
+    ])) {
+      expect(text).toContain('1 of these 3 products is sold at two or more Bellingham-area stores.')
+      expect(text).toContain('The rest are at one store here')
+    }
+  })
+
+  it('says so when no product, or every product, is sold at two area stores', () => {
+    for (const text of page([floor(), floor()])) {
+      expect(text).toContain('None of these 2 products is sold at two or more Bellingham-area stores.')
+    }
+    for (const text of page([floor({ storeCountInCluster: 2 }), floor({ storeCountInCluster: 3 })])) {
+      expect(text).toContain('Each of these 2 products is sold at two or more Bellingham-area stores.')
+    }
+  })
+
+  it('names an area store whose sale is missing from the prices, and no store from elsewhere', () => {
+    const sales = [
+      { dispensaryId: 'star-buds-bellingham', storeName: 'Star Buds & Co' },
+      { dispensaryId: 'far-away', storeName: 'Far Away' },
+    ]
+    for (const html of [
+      renderRegionCategoryHtml(bellingham(), 'Concentrate', GENERATED_AT, new Map(), sales),
+      renderRegionIndexHtml(bellingham(), GENERATED_AT, sales),
+    ]) {
+      expect(html).toContain('<a href="/store/star-buds-bellingham">Star Buds &amp; Co</a>')
+      expect(html).not.toContain('Far Away')
+      expect(visibleText(html)).toContain('last checked July 28, 2026 at 4:00 AM')
+    }
   })
 })

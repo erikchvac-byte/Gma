@@ -1,16 +1,13 @@
 import asyncio
-import json
-import re
 import time
-from typing import Any, Optional
-from urllib.parse import parse_qs, urlparse
+from typing import Optional
 
 from fastapi import FastAPI, HTTPException
 
 from scraper.browser import BrowserManager
 from scraper.fetcher import cloudflare_fetch, tls_fetch
-from scraper.interceptor import NetworkInterceptor
-from scraper.models import InterceptedPayload, ScrapeRequest, ScrapeResponse
+from scraper.interceptor import NetworkInterceptor, scoping_filter_names, template_filter
+from scraper.models import InterceptedPayload, MenuWalk, ScrapeRequest, ScrapeResponse
 
 app = FastAPI(title="Scraper API", version="1.0.0", description="Stealth browser scraping service")
 
@@ -127,27 +124,34 @@ async def _run_browser(request: ScrapeRequest, start: float) -> ScrapeResponse:
 
                 # Opt-in: walk the Dutchie numbered menu in-page off a captured
                 # FilteredProducts template, appending every page to the capture set.
+                walk: Optional[MenuWalk] = None
                 if request.paginate and request.paginate.types:
-                    template = _find_filtered_products_template(
-                        captured, request.wait_for_pattern
+                    templates = await interceptor.wait_for_template(
+                        request.wait_for_pattern or "FilteredProducts"
                     )
-                    if template:
+                    walk = MenuWalk(templates=len(templates))
+                    if templates:
+                        template = templates[0]
+                        walk.narrowed_by = scoping_filter_names(template_filter(template) or {})
                         # Defense-in-depth: the walk is fail-soft by construction
                         # (every page path returns None instead of raising), but an
                         # unexpected raise must degrade to the page-0 capture we
                         # already hold, never to a 502 that discards it.
                         try:
-                            await interceptor.paginate_filtered_products(
+                            added = await interceptor.paginate_filtered_products(
                                 template,
                                 request.paginate.types,
                                 per_page=request.paginate.per_page,
                                 max_pages=request.paginate.max_pages,
+                                fallback_url=templates[1] if len(templates) > 1 else None,
                             )
+                            walk.pages = added["pages"]
+                            walk.products = added["products"]
                         except Exception as exc:
                             print(f"[paginate] walk failed unexpectedly ({exc!r}) — returning captures collected so far")
-                        captured = list(interceptor._captured)
                     else:
                         print("[paginate] no usable FilteredProducts template captured — walk skipped, page-0 capture only")
+                    captured = list(interceptor._captured)
 
                 html = await page.content() if not captured else None
 
@@ -158,45 +162,10 @@ async def _run_browser(request: ScrapeRequest, start: float) -> ScrapeResponse:
                     duration_ms=_elapsed(start),
                     intercepted=[InterceptedPayload(**p) for p in captured],
                     raw_html=html,
+                    menu_walk=walk,
                 )
     except Exception as exc:
         raise HTTPException(status_code=502, detail=str(exc))
-
-
-def _find_filtered_products_template(
-    captured: list[dict], wait_for_pattern: Optional[str]
-) -> Optional[str]:
-    """Pick a captured FilteredProducts GET URL usable as a pagination template:
-    one whose `variables` parse and carry a dict `productsFilter` and a `page`. The
-    page-walk rewrites those, preserving the persisted-query hash + dispensaryId.
-
-    PREFERS a template whose scoping filters (productIds / subcategories /
-    strainTypes) are already unconstrained: homepage carousels can be pinned to
-    explicit productIds (live-confirmed in the committed kushmart-north fixture),
-    and capture order is a network race — first-match selection of a pinned
-    template would silently collapse the whole walk to that ~25-product subset.
-    Falls back to a pinned template only when no unconstrained one was captured
-    (the rewrite clears the scoping keys defensively)."""
-    pattern = wait_for_pattern or "FilteredProducts"
-    fallback: Optional[str] = None
-    for entry in captured:
-        url = entry.get("url", "")
-        if not re.search(pattern, url):
-            continue
-        try:
-            variables = json.loads(parse_qs(urlparse(url).query)["variables"][0])
-        except (KeyError, IndexError, ValueError, TypeError):
-            continue
-        if not isinstance(variables, dict) or "page" not in variables:
-            continue
-        pf = variables.get("productsFilter")
-        if not isinstance(pf, dict):
-            continue
-        if all(not pf.get(key) for key in ("productIds", "subcategories", "strainTypes")):
-            return url  # unconstrained — ideal template
-        if fallback is None:
-            fallback = url
-    return fallback
 
 
 def _elapsed(start: float) -> float:

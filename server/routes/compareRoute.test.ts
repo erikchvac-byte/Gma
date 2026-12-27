@@ -149,9 +149,26 @@ describe('honesty contract', () => {
   })
 
   it('surfaces real numeric exclusion counts on the index (Inspectability, AC3)', async () => {
-    const text = visibleText((await request(app).get('/compare')).text)
-    expect(text).toMatch(/\d+ non-comparable/)
-    expect(text).toMatch(/\d+ product listings/)
+    const env: DerivedEnvelope<MatchReport> = JSON.parse(readFileSync(DISPARITIES_PATH, 'utf-8'))
+    const rollups = JSON.parse(
+      readFileSync(path.join(path.dirname(DISPARITIES_PATH), 'disparity-rollups.json'), 'utf-8'),
+    )
+    env.data.current = {
+      records: 18783,
+      nonComparableCategoryCount: 3100,
+      excludedFlagCount: 210,
+      unmatchedCount: 45,
+    }
+    const text = visibleText(renderIndexHtml(rollups, env))
+    expect(text).toContain('drawn from 18783 current product listings')
+    expect(text).toContain('3100 non-comparable')
+    expect(text).toContain('210 flagged by data quality, 45 unmatched')
+
+    // Without them, the counts of every product ever seen must not stand in (ADR-126).
+    delete env.data.current
+    const without = visibleText(renderIndexHtml(rollups, env))
+    expect(without).not.toContain('product listings')
+    expect(without).not.toContain('Excluded from comparison')
   })
 
   // A tie (all stores at one price) must NOT name a single store as both cheapest

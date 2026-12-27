@@ -232,6 +232,23 @@ export function arePricesStale(asOf: string, now: Date = new Date()): boolean {
   return Number.isFinite(t) && t > 0 && now.getTime() - t > PRICES_STALE_AFTER_MS
 }
 
+// What a price on these pages is (ADR-126): specialPrice ?? basePrice from the store's menu,
+// so a sale price shown at collection time IS included.
+export const PRICE_BASIS =
+  "are from each store's online menu when it was last checked, including any sale prices it showed then"
+
+// "Month D, YYYY at H:MM AM" in Pacific, '' when there is no real date.
+export function asOfTimePhrase(at: string): string {
+  const day = asOfPhrase(at)
+  if (!day) return ''
+  const time = new Date(at).toLocaleTimeString('en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: 'America/Los_Angeles',
+  })
+  return `${day} at ${time}`
+}
+
 // "as of Month D, YYYY" in Pacific (the app's TZ). Empty string on the epoch
 // sentinel (never-derived) so no page ever prints a false 1970 date.
 export function asOfPhrase(generatedAt: string): string {

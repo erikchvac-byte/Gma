@@ -102,6 +102,24 @@ describe('postScrapeDetailed (ADR-083 success signal)', () => {
     await expect(postScrapeDetailed(req)).resolves.toEqual({ ok: true, intercepted: [] })
   })
 
+  it('says in the log whether a store\'s numbered pages were read (ADR-126)', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const walk = { templates: 2, narrowed_by: [], pages: 21, products: 2000 }
+    mockedPost.mockResolvedValueOnce({ data: { success: true, intercepted, menu_walk: walk } })
+    await postScrapeDetailed(req)
+    expect(log).toHaveBeenLastCalledWith(expect.stringMatching(/^\[menuWalk\] .*21 pages, 2000 products/))
+
+    mockedPost.mockResolvedValueOnce({
+      data: { success: true, intercepted, menu_walk: { ...walk, pages: 0, products: 0, narrowed_by: ['brandId'] } },
+    })
+    await postScrapeDetailed(req)
+    expect(log).toHaveBeenLastCalledWith(expect.stringMatching(/MENU NOT READ.*narrowed by: brandId/))
+
+    mockedPost.mockResolvedValueOnce({ data: { success: true, intercepted } })
+    await postScrapeDetailed(req)
+    expect(log).toHaveBeenCalledTimes(2) // the deals scrape has no walk and logs nothing
+  })
+
   it('ok:false when the service reports success:false', async () => {
     mockedPost.mockResolvedValueOnce({ data: { success: false, intercepted: [], error: 'boom' } })
     await expect(postScrapeDetailed(req)).resolves.toEqual({ ok: false, intercepted: [] })

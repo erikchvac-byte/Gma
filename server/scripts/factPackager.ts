@@ -360,7 +360,7 @@ export function renderCopy(fact: CitableFact, channel?: string): string {
     lines.push('')
     lines.push(
       `Caveat: Same product at the same weight — a per-product low across ${fact.storeCount} stores, ` +
-        `not a discount or a category ranking. Prices are shelf prices, not discounts. Verify in store.`,
+        `not a discount or a category ranking. Prices are from each store’s online menu when it was last checked. Verify in store.`,
     )
   } else if (fact.kind === 'regional-floor') {
     lines.push(
@@ -370,7 +370,7 @@ export function renderCopy(fact: CitableFact, channel?: string): string {
     lines.push('')
     lines.push(
       `Caveat: Same product at the same weight — a per-product low, not a discount or a category ` +
-        `ranking. Prices are shelf prices, not discounts. Verify in store.`,
+        `ranking. Prices are from each store’s online menu when it was last checked. Verify in store.`,
     )
   } else {
     lines.push(

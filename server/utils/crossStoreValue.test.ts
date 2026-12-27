@@ -422,3 +422,40 @@ describe('buildMatchReport — freshness gate (Gate 6)', () => {
     expect(report.disparities[0].lowPrice).toBe(10)
   })
 })
+
+describe('buildMatchReport — current listings and sale prices (ADR-126)', () => {
+  const at = (id: string, store: string, day: string, over: Partial<ProductRecord> = {}, specialPrice: number | null = null) =>
+    rec({
+      productId: id,
+      dispensaryId: store,
+      ...over,
+      history: [{ observedAt: `${day}T10:00:00.000Z`, special: specialPrice !== null, options: [opt({ specialPrice })] }],
+    })
+
+  const f = file(
+    at('now-1', 'store-a', '2026-12-27', {}, 5),
+    at('now-2', 'store-a', '2026-12-27'),
+    at('now-3', 'store-b', '2026-12-27'),
+    at('edible', 'store-b', '2026-12-27', { category: 'Edible' }),
+    at('flagged', 'store-b', '2026-12-27', { flags: ['weight-mismatch'] }),
+    at('gone', 'store-a', '2026-09-01', {}, 5),
+    at('gone-edible', 'store-c', '2026-09-01', { category: 'Edible' }),
+  )
+  const report = buildMatchReport(f, { freshnessAnchor: '2026-12-27' })
+
+  it('counts only the products still on a menu', () => {
+    expect(report.totalRecords).toBe(7)
+    expect(report.current).toEqual({
+      records: 5,
+      nonComparableCategoryCount: 1,
+      excludedFlagCount: 1,
+      unmatchedCount: 0,
+    })
+    expect(report.nonComparableCategoryCount).toBe(2) // the all-time counters are unchanged
+    expect(report.staleRecords).toBe(1)
+  })
+
+  it('gives the share of each store\'s current products that carried a sale price', () => {
+    expect(report.salePricedShare).toEqual({ 'store-a': 0.5, 'store-b': 0 })
+  })
+})
