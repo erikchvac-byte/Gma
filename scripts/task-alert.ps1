@@ -92,11 +92,21 @@ function Get-LastRunLines($task) {
     return @($lines | Select-Object -Skip $start)
 }
 
+# A refusal by a paid service says most ("invalid x-api-key", "exceeded your current quota"). Else the
+# runner's own last ERROR/WARN/ALERT line, else the last line that speaks of an error at all.
 function Get-Reason($lines) {
-    $line = $lines | Where-Object { $_ -cmatch 'ERROR|WARN|ALERT' } | Select-Object -Last 1
-    if (-not $line) { return '' }
-    $text = ($line -replace '^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\s+', '') -replace '^(ERROR|WARN):\s*', ''
-    if ($text.Length -gt 220) { $text = $text.Substring(0, 220) + '...' }
+    $refused = @($lines | ForEach-Object {
+        if ($_ -match '(\w+ API \d{3}): .*?"message":\s*"([^"]+)') { "$($Matches[1]): $($Matches[2])" }
+    } | Select-Object -Unique)
+    if ($refused) {
+        $text = $refused -join ' / '
+    } else {
+        $line = $lines | Where-Object { $_ -cmatch 'ERROR|WARN|ALERT' } | Select-Object -Last 1
+        if (-not $line) { $line = $lines | Where-Object { $_ -match '\b(error|failed|exception)\b' -and $_ -notmatch '\b0 (error|failed)' } | Select-Object -Last 1 }
+        if (-not $line) { return '' }
+        $text = ($line -replace '^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\s+', '') -replace '^(ERROR|WARN):\s*', ''
+    }
+    if ($text.Length -gt 300) { $text = $text.Substring(0, 300) + '...' }
     return $text
 }
 

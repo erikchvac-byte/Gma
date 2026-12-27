@@ -111,6 +111,19 @@ describe.skipIf(!hasShell)('task-alert.ps1', { timeout: 60_000 }, () => {
     expect(found.text).toContain('GmaS Something New failed')
   })
 
+  it('names the refusal of a paid service, once each', () => {
+    // From the citation monitor's log of December 21, 2026, which the first version read as "no reason".
+    const anthropic = `! "Where?" - Anthropic API 401: {"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"},"request_id":"req_1"}`
+    const perplexity = `! "Where?" - Perplexity API 401: {"error":{"message":"You exceeded your current quota, add credits.","type":"insufficient_quota","code":401}}`
+    log('GmaS-data/citation-runs/citation-20260102.log', [
+      '=== AI-citation monitor start (server: x; dry=False) ===',
+      anthropic, anthropic, 'perplexity: cited in 0/8, 8 error(s)', perplexity, perplexity,
+      'run exit code: 0', 'OK', '=== AI-citation monitor end ===',
+    ])
+    const found = list([{ name: 'GmaS AI Citation Monitor', lastRun: at('05:00:00'), result: 1, weekly: true }])
+    expect(found.text).toContain('Its log says: Anthropic API 401: invalid x-api-key / Perplexity API 401: You exceeded your current quota, add credits.')
+  })
+
   it('does not warn about Weedmaps refusing, but mentions it beside another failure', () => {
     log(WEEDMAPS_LOG, ['=== weedmaps residential ingest start (x) ===', REFUSED, '[weedmapsRun] no store returned a single product', 'WARN: scrape reported errors'])
     expect(list([weedmapsFailed]).keys).toEqual([])
