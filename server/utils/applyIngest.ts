@@ -10,10 +10,9 @@ import type { IngestEntry, IngestResult } from '../types/index.js'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const DEFAULT_DATA_PATH = path.join(__dirname, '../data/data.json')
 
-// Push-ingest counterpart to runScrapers (ADR-034 Goal A): applies externally
-// scraped deals pushed via POST /api/ingest into data.json. Mirrors runScrapers'
-// per-dispensary last-known-good semantics — empty/invalid input never overwrites
-// good data (the source is only flagged stale) — with ONE exception (ADR-083): an
+// Push-ingest (ADR-034 Goal A): applies externally scraped deals pushed via POST
+// /api/ingest into data.json. Per-dispensary last-known-good semantics — empty/invalid
+// input never overwrites good data (the source is only flagged stale) — with ONE exception (ADR-083): an
 // entry carrying `confirmedEmpty: true` is positive evidence the store legitimately
 // has zero specials, so its deals are CLEARED and freshness advances instead of
 // freezing stale forever. Only updates EXISTING dispensaries, matched by id via
@@ -38,7 +37,7 @@ export async function applyIngest(
         continue
       }
 
-      // normalize at the ingestion chokepoint (same guard runScrapers uses) so
+      // normalize at the ingestion chokepoint so
       // junk never reaches data.json or filterActiveDeals
       const deals = normalizeDeals(entry.deals)
       if (deals.length > 0) {
@@ -58,7 +57,7 @@ export async function applyIngest(
         accepted++
       } else {
         // never overwrite good data with empty/invalid: deals + lastFetchedAt
-        // intentionally untouched, source flagged stale (mirrors runScrapers)
+        // intentionally untouched, source flagged stale
         dispensary.stale = true
         results[entry.dispensaryId] = 'stale'
       }

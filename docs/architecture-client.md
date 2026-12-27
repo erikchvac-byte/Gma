@@ -1,10 +1,10 @@
 # Architecture — Client (`client/`)
 
-> Part type: **web** (React SPA). Quick Scan, 2026-06-21.
+> Part type: **web** (React SPA). Quick Scan, 2026-06-21; corrected 2026-12-26 (ADR-123).
 
 ## Executive summary
 
-A single-page React 19 app that fetches the deal feed from `GET /api/data`, computes **true cost** (sticker + round-trip gas), and renders deals ranked cheapest-first, grouped by store. Entry is gated behind a mandatory 21+ age gate; legal warnings are rendered from a single constants module. Theming is done entirely with CSS custom properties (current theme: Daylight, ADR-042).
+A single-page React 19 app that fetches the deal feed from `GET /api/data`, adds distance and round-trip gas cost, and renders one card per store, nearest first (ADR-039). Entry is gated behind a mandatory 21+ age gate; legal warnings are rendered from a single constants module. Theming is done entirely with CSS custom properties (current theme: Daylight, ADR-042).
 
 ## Technology stack
 
@@ -37,11 +37,11 @@ Composition root (`src/App.tsx`):
 
 ## Data flow
 
-1. `useDeals()` fetches `/api/data` once on mount (AbortController-cancellable), validates the response shape, and drops malformed dispensary records via `normalizeDispensaries` before they reach render (also strips non-finite `lat`/`lng` while keeping the store, ADR-057).
+1. `useDeals()` uses the feed the server injected into the page, or fetches `/api/data` once on mount (AbortController-cancellable), validates the response shape, and drops malformed dispensary records via `normalizeDispensaries` before they reach render (also strips non-finite `lat`/`lng` while keeping the store, ADR-057).
 2. `DealFeed` applies `applyUserDistance` (haversine × 1.3 from the user's location, ADR-057) to set each store's `distanceMiles`, resolves the user's MPG (from `useVehicleMpg`) and the meta gas price, computes per-deal gas cost via `utils/gasCost.roundTripGasCost`, sorts/groups, and renders. No location → no distance/gas; no vehicle → no gas (distance still shows).
 3. `DealCard` shows the discount, distance pill, gas line, (deferred) happy-hour badge, and — when present — a "real price drop" strip (`ValueDropStrip`, ADR-088) fed by `useValueDrops` from the engine's derived facts.
 
-True-cost math lives in `utils/gasCost.ts`:
+Gas-cost math lives in `utils/gasCost.ts`:
 
 ```
 driveCost = distanceMiles * 2 * (gasPrice / mpg)   // null unless all inputs finite & > 0

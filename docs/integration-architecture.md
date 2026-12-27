@@ -1,6 +1,6 @@
 # Integration Architecture — gmas list (Happy)
 
-> How the parts communicate. Quick Scan, 2026-06-21. See ADR-034 for the push-ingest decision.
+> How the parts communicate. Quick Scan, 2026-06-21; corrected 2026-12-26 (ADR-123). See ADR-034 for the push-ingest decision.
 
 ## Topology
 
@@ -25,7 +25,15 @@
                                           └──────────────────────────────┘
 ```
 
-The Python scraper runs **only inside the Actions job** — it is not a long-lived service the Render app talks to. Render never calls the scraper in the current (ADR-034) topology.
+The picture above is the **deals** path. **Prices** take a second path that does not touch the live server (ADR-077):
+
+```
+Erik's PC, nightly:  Dutchie + Weedmaps menus ──▶ products.db (only on this PC)
+                     products.db ── deriveFactsRun.ts ──▶ server/data/derived/*.json
+                     commit + push to master ──▶ Render redeploys with the new files
+```
+
+The Python scraper runs inside the Actions job (deals) and inside the nightly Dutchie task on Erik's PC (prices). It is not a long-lived service, and Render never calls it.
 
 ## Integration points
 
@@ -39,11 +47,11 @@ The Python scraper runs **only inside the Actions job** — it is not a long-liv
 
 ### 2. GitHub Actions cron → Server: `POST /api/ingest`
 - **Type:** REST (HTTP POST), shared-secret authenticated.
-- **Caller:** `server/scripts/ingestRun.ts` (run by `.github/workflows/scrape-ingest.yml`, hourly UTC + manual dispatch).
+- **Caller:** `server/scripts/ingestRun.ts` (run by `.github/workflows/scrape-ingest.yml`, hourly UTC, after each push to `master`, + manual dispatch).
 - **Auth:** `x-ingest-secret` header, compared constant-time (SHA-256 + `timingSafeEqual`). Endpoint **fails closed** (503) if `INGEST_SECRET` is unset on the server.
 - **Body:** `{ stores: [{ dispensaryId, deals: Deal[] }, …] }`.
-- **Response:** `{ results: { [dispensaryId]: 'ok' | 'stale' | 'unknown' } }`.
-- **Semantics:** sole writer of `data.json`. Empty/invalid deals never overwrite good data (flagged `stale`). One store per matrix job; a non-`ok` result fails the CI run (red = alert email, ADR-034 §6).
+- **Response:** `{ results: { [dispensaryId]: 'ok' | 'empty' | 'stale' | 'unknown' } }`.
+- **Semantics:** sole writer of `data.json`. Empty/invalid deals never overwrite good data (flagged `stale`). One store per matrix job; one failed store does not fail the run. The `alert-gate` job does, when no store is fresh, a store stays stale for more than 6 hours, or the prices are old (red = alert email, ADR-034 §6).
 
 ### 3. Server scrape pipeline → Python scraper: `POST {SCRAPER_URL}/scrape`
 - **Type:** REST (HTTP POST).
@@ -52,6 +60,12 @@ The Python scraper runs **only inside the Actions job** — it is not a long-liv
 - **Request:** `{ url, intercept_pattern, wait_for_pattern, tier, headless, timeout }`.
 - **Response:** `ScrapeResponse` with `intercepted[]` (captured Dutchie GraphQL payloads) or `raw_html`.
 - **Resilience:** `postScrape` **never throws** — service down / non-200 / `success:false` / timeout all return `[]`, degrading the store to `stale` instead of failing the run.
+
+### 4. Nightly price run → Server: committed files
+- **Type:** git push, no HTTP call to the site.
+- **Caller:** `scripts/derive-facts-local.ps1` on Erik's PC, after the Dutchie and Weedmaps price tasks.
+- **Payload:** `server/data/derived/*.json`. The pages and `/api/value/*` read them; a missing file shows as empty, not as an error.
+- **If the PC is off:** the site keeps the last pushed prices, and `/status/prices` turns to an error after three days (ADR-122).
 
 ## Shared contracts
 

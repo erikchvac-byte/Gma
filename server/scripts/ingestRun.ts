@@ -6,10 +6,9 @@ import { scrapers, storeIds } from '../scrapers/index.js'
 import { normalizeDeals } from '../utils/normalizeDeals.js'
 import type { DealScrapeOutcome, IngestEntry, IngestResult } from '../types/index.js'
 
-// Push counterpart to runScrapers (ADR-034 Goal D). Run by the GitHub Actions cron
-// (one store per matrix job). For each store it runs the SAME pipeline runScrapers
-// uses — scrape() -> normalizeDeals — then POSTs the batch to /api/ingest instead of
-// writing data.json.
+// The deal scrape (ADR-034 Goal D). Run by the GitHub Actions cron (one store per
+// matrix job). For each store: scrape() -> normalizeDeals -> POST the batch to
+// /api/ingest. It never writes data.json itself.
 //
 // Exit semantics (ADR-034 §6, amended): an empty scrape ('stale', or 'empty' when
 // confirmed — ADR-083) is NOT a failure — the server keeps last-known-good (or
@@ -100,7 +99,7 @@ export async function runIngest(opts: RunIngestOptions): Promise<RunIngestOutcom
       continue
     }
     try {
-      // normalize at the same chokepoint runScrapers/applyIngest use. An empty
+      // normalize at the same chokepoint applyIngest uses. An empty
       // result is still POSTed: the server flags it stale and keeps last-known-good —
       // unless the scraper CONFIRMED the emptiness (ADR-083), in which case the flag
       // rides along and the server clears the store instead. The flag is only

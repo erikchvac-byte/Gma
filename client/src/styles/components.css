@@ -129,33 +129,6 @@ article.gma-card::before {
 }
 
 /* ---------------------------------------------------------------
-   Badge — small status / category pill
-   --------------------------------------------------------------- */
-.gma-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-family: var(--font-sans);
-  font-weight: var(--weight-bold);
-  font-size: var(--text-xs);
-  line-height: 1;
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
-  padding: 4px var(--space-2);
-  border-radius: var(--radius-full);
-  border: var(--border-hairline) solid transparent;
-  white-space: nowrap;
-}
-.gma-badge--neutral { background: var(--surface-raised); color: var(--text-muted); }
-.gma-badge--fresh   { background: var(--accent-soft); color: var(--accent); }
-.gma-badge--urgent  { background: var(--fill-happy); color: var(--text-urgent); border-color: var(--fill-happy-border); }
-.gma-badge--stale   { background: var(--surface-raised); color: var(--text-faint); }
-.gma-badge--discount{ background: var(--discount); color: var(--bg); }
-
-/* solid-dot indicator inside fresh/stale badges */
-.gma-badge__dot { width: 6px; height: 6px; border-radius: var(--radius-full); background: currentColor; }
-
-/* ---------------------------------------------------------------
    Text field
    --------------------------------------------------------------- */
 .gma-field { display: flex; flex-direction: column; gap: var(--space-1); }

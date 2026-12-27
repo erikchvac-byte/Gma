@@ -1,6 +1,6 @@
 # Source Tree Analysis — gmas list (Happy)
 
-> Quick Scan (pattern-based) on 2026-06-21. Critical directories annotated; not every file listed.
+> Quick Scan (pattern-based) on 2026-06-21; corrected 2026-12-26 (ADR-123). Critical directories annotated; not every file listed.
 
 ## Top level
 
@@ -11,11 +11,11 @@ Happy/
 ├── scraper-svc/            # Part: scraper — Python FastAPI stealth scraper
 ├── design-system/          # Reference: design tokens / guidelines (not deployed)
 ├── docs/                   # This generated documentation set + runbooks
-├── _bmad/                  # BMad method tooling/config (config.yaml lives here)
 ├── _bmad-output/           # BMad planning artifacts (PRD, UX, epics, stories)
-├── gmaslist.com-ssl-bundle/# TLS bundle artifacts for the domain
-├── .github/workflows/      # scrape-ingest.yml (hourly cron -> /api/ingest)
-├── render.yaml             # Render Blueprint (single Node web service)
+├── investigations/         # Written-up investigations
+├── scripts/                # Nightly tasks on Erik's PC (*-local.ps1), their setup, the warning window
+├── .github/workflows/      # scrape-ingest.yml (hourly deals), version-check.yml (monthly version test)
+├── render.yaml             # Render Blueprint (the live service ignores it, ADR-032)
 ├── package.json            # root: dev/build/start orchestration via --prefix
 ├── ADR.md                  # Architecture Decision Record (authoritative)
 ├── GMAS_LIST_BRIEF.md      # canonical design + legal spec
@@ -34,7 +34,7 @@ client/
     ├── main.tsx            # ★ entry point — mounts <App/>
     ├── App.tsx             # composition root: AgeGate > LocationOnboarding > Header > LocationBar > VehicleBar > DealFeed > Footer + VehicleSelector
     ├── components/         # feature components (DealCard, DealFeed, AgeGate, Header, filters…)
-    │   └── ui/             # design-system primitives (Button, Card, Badge, Select, RangeSlider…)
+    │   └── ui/             # design-system primitives (Button, Card, Select, RangeSlider…)
     ├── hooks/              # useDeals (fetch /api/data), useVehicleMpg, useLocalStorage, useNow…
     ├── utils/              # gasCost (true-cost math), sortDeals, dealView, dealTime, formatTime…
     ├── constants/          # legal.ts — verbatim WAC 314-55-155 warning strings
@@ -53,36 +53,46 @@ server/
 ├── routes/
 │   ├── dataRoute.ts        # GET /api/data  — reads data.json, filters active deals
 │   ├── ingestRoute.ts      # POST /api/ingest — shared-secret push (sole deals writer)
+│   ├── storeRoute.ts       # GET /store/:slug — one page per store (ADR-099)
+│   ├── priceIndexRoute.ts  # GET /price-index (ADR-117)
+│   ├── statusRoute.ts      # GET /status/deals, /status/prices — 503 when data is old (ADR-122)
+│   ├── healthzRoute.ts     # GET /healthz
 │   ├── aboutRoute.ts       # GET /about — SSR entity/FAQ page + JSON-LD (ADR-078)
-│   ├── compareRoute.ts     # GET /compare[/:category] — SSR price-comparison pages (ADR-079)
+│   ├── compareRoute.ts     # GET /compare[/:category][/:region] — SSR price-comparison pages (ADR-079/107)
 │   ├── sitemapRoute.ts     # GET /robots.txt, /sitemap.xml, /llms.txt (ADR-080/081)
 │   ├── valueRoute.ts       # GET /api/value/* — precomputed derived facts, fail-soft (ADR-077)
 │   ├── shellRoute.ts       # SPA shell w/ window.__GMA_DATA__ + __GMA_DROPS__ (ADR-082/092)
 │   └── gaSnippet.ts        # GA4 tag snippet for the SSR pages
 ├── utils/
 │   ├── applyIngest.ts      # apply pushed deals to data.json (last-known-good semantics)
-│   ├── runScrapers.ts      # in-process scrape orchestration (legacy path; CI uses ingestRun)
 │   ├── scraperClient.ts    # ★ HTTP client to Python scraper (POST {SCRAPER_URL}/scrape)
 │   ├── refreshGasPrice.ts  # EIA API — WA weekly regular gas price (daily refresh)
 │   ├── normalizeDeals.ts   # validation chokepoint for incoming deals
 │   ├── filterActiveDeals.ts# strips expired/out-of-window deals on read
 │   ├── dataStore.ts        # withDataLock — serializes all data.json writers
-│   └── atomicWrite.ts      # atomicWriteJson — temp-file + rename
+│   ├── atomicWrite.ts      # atomicWriteJson — temp-file + rename
+│   └── <price facts>       # crossStoreValue, disparityRollups, regionalPriceFloor, priceVsOwnMedian, … (run by deriveFactsRun)
 ├── scrapers/               # per-store scrapers + registry (index.ts = matrix source of truth)
 │   ├── index.ts            # scrapers registry + storeIds
 │   ├── remedy-tulalip.ts   # Axios+Cheerio (in-process, no Python needed)
-│   ├── <~21 per-store modules>  # mostly Dutchie embeds, some own-site HTML + Weedmaps; index.ts registry is the matrix source of truth
+│   ├── dutchie-stores.ts   # most stores: one id each (deals and prices)
+│   ├── weedmaps-stores.ts  # stores priced only through Weedmaps (refused since about 2026-08-01)
+│   ├── <5 more store files># stores that need their own code
 │   ├── _template.ts        # scaffold for new stores
 │   └── __fixtures__/       # captured HTML/JSON for scraper tests
 ├── scripts/
 │   ├── ingestRun.ts        # ★ CLI run by GitHub Actions: scrape one store -> POST /api/ingest
 │   ├── printStores.ts      # emits storeIds JSON for the CI matrix
+│   ├── alertGate.ts        # decides whether the hourly run turns red
+│   ├── commitBackSeed.ts   # writes the fresh deals back to data.json
+│   ├── scrapeProductsRun.ts / scrapeWeedmapsRun.ts  # nightly prices -> products.db
+│   ├── deriveFactsRun.ts   # products.db -> data/derived/*.json
+│   ├── <others>            # link check, citation, Reddit and mention tools
 │   └── copyData.mjs        # build step: copy data/ into dist/
-├── types/index.ts          # IngestEntry / IngestResult / LogRun (server-only contracts)
+├── types/index.ts          # DealScrapeOutcome / IngestEntry / IngestResult / product types (server-only contracts)
 └── data/
     ├── data.json           # ★ flat-file deals store (committed seed; ephemeral on Render)
-    ├── derived/            # precomputed derivation-engine facts served read-only by /api/value/* (ADR-077)
-    └── logs.json           # scrape run log
+    └── derived/            # precomputed price facts, read by the pages and /api/value/* (ADR-077)
 ```
 
 **Entry point:** `index.ts` (compiled to `dist/server/index.js`). **Integration points:** serves the client; reads/writes `data.json`; calls the Python scraper.
@@ -101,17 +111,18 @@ scraper-svc/
     └── models.py           # ScrapeRequest / ScrapeResponse / InterceptedPayload (pydantic)
 ```
 
-**Entry point:** `api/server.py` (`uvicorn api.server:app`). Booted in the Actions job; reachable at `SCRAPER_URL`.
+**Entry point:** `api/server.py` (`uvicorn api.server:app`). Booted in the Actions job (deals) and by the nightly task on Erik's PC (prices); reachable at `SCRAPER_URL`.
 
 ## Critical-folder summary
 
 | Folder | Purpose |
 |---|---|
 | `client/src/components` | User-facing UI; `ui/` holds reusable design-system primitives |
-| `client/src/utils/gasCost.ts` | True-cost math — the product's core formula |
-| `server/routes` | HTTP endpoints: `/api/data` + `/api/ingest`, the SSR SEO surfaces (`/about`, `/compare`), `robots.txt`/`sitemap.xml`/`llms.txt`, and the private `/api/value/*` derived-fact routes |
+| `client/src/utils/gasCost.ts` | Gas cost of the round trip |
+| `server/routes` | HTTP endpoints: `/api/data` + `/api/ingest`, the SSR SEO surfaces (`/about`, `/compare`, `/price-index`, `/store/<id>`), the status pages, `robots.txt`/`sitemap.xml`/`llms.txt`, and the `/api/value/*` derived-fact routes |
 | `server/scrapers` | Per-store scrapers; `index.ts` is the single source of truth for the CI matrix |
 | `server/scripts/ingestRun.ts` | The CI scrape-and-push entry the cron invokes |
-| `server/data/data.json` | The entire persisted data store |
+| `server/data/data.json` | Deals |
+| `server/data/derived/` | Prices, calculated nightly on Erik's PC |
 | `scraper-svc/api/server.py` | Stealth scrape endpoints for Dutchie menus |
 | `.github/workflows/scrape-ingest.yml` | Hourly data-refresh pipeline |

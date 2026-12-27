@@ -1,10 +1,10 @@
 # Architecture — Server (`server/`)
 
-> Part type: **backend** (Node/Express). Quick Scan, 2026-06-21.
+> Part type: **backend** (Node/Express). Quick Scan, 2026-06-21; corrected 2026-12-26 (ADR-123).
 
 ## Executive summary
 
-An Express 5 service that (a) serves the public read API `GET /api/data`, (b) serves the built React client in production from the same origin, and (c) accepts authenticated deal pushes at `POST /api/ingest`. Persistence is a single flat file, `data/data.json`, written atomically under an in-process lock. On Render the service is **read-only** over that file — the GitHub Actions cron is the sole writer (ADR-034 Goal C). A daily background task refreshes the gas price from the EIA API.
+An Express 5 service that (a) serves the public read API `GET /api/data`, (b) serves the built React client in production from the same origin, (c) accepts authenticated deal pushes at `POST /api/ingest`, and (d) renders the crawlable pages (`/about`, `/price-index`, `/compare…`, `/store/<id>`) from committed files. Deals live in one flat file, `data/data.json`, written atomically under an in-process lock. Prices live in `data/derived/*.json`, which the server only reads. On Render the service is **read-only** over that file — the GitHub Actions cron is the sole writer (ADR-034 Goal C). A daily background task refreshes the gas price from the EIA API.
 
 ## Technology stack
 
@@ -20,17 +20,22 @@ An Express 5 service that (a) serves the public read API `GET /api/data`, (b) se
 
 ## Architecture pattern
 
-**Thin route handlers over a flat-file store, with a strict ingestion chokepoint.** Two endpoints only. All writes funnel through `withDataLock` (serialization) + `atomicWriteJson` (temp-file + rename) so concurrent writers can't corrupt `data.json`. `normalizeDeals` is the single validation gate every write path uses.
+**Thin route handlers over a flat-file store, with a strict ingestion chokepoint.** All writes funnel through `withDataLock` (serialization) + `atomicWriteJson` (temp-file + rename) so concurrent writers can't corrupt `data.json`. `normalizeDeals` is the single validation gate every write path uses.
 
 `index.ts` bootstrap:
 
 ```
 process.env.TZ = 'America/Los_Angeles'
-app.use(express.json())
+app.use(express.json()); crawlerLogger; trailingSlashRedirect
 dev: CORS allow http://localhost:5173
-GET  /api/data    -> dataRoute
-POST /api/ingest  -> ingestRoute
-prod: express.static(client/dist) + SPA fallback RegExp /^(?!\/api).*/
+GET  /healthz, /status/deals, /status/prices   -> healthzRoute, statusRoute (ADR-122)
+GET  /api/data                                 -> dataRoute
+POST /api/ingest                               -> ingestRoute
+GET  /api/value/*                              -> valueRoute (derived price files)
+GET  /about, /price-index, /store/:slug        -> aboutRoute, priceIndexRoute, storeRoute
+GET  /compare, /compare/:category[/:region]    -> compareRoute (also /compare/<region>)
+GET  /robots.txt, /sitemap.xml, /llms.txt      -> sitemapRoute
+prod: express.static(client/dist) + shellRoute for / and RegExp /^(?!\/api).*/
 boot: refreshGasPrice() now, then every 24h
 ```
 
@@ -44,16 +49,17 @@ See [API Contracts](./api-contracts.md) for full request/response detail.
 ## Data layer
 
 - **Store:** `data/data.json` — `{ meta: Meta, dispensaries: Dispensary[] }`.
-- **Writers:** `applyIngest` (push), `refreshGasPrice` (gas meta), legacy `runScrapers`. All wrapped in `withDataLock` + atomic write.
+- **Writers:** `applyIngest` (push), `refreshGasPrice` (gas meta). Both wrapped in `withDataLock` + atomic write.
 - **Last-known-good semantics:** an empty/invalid scrape never overwrites good deals — the dispensary is just flagged `stale: true`. `meta.lastScraperRun` advances only when something was actually accepted.
 - **Prototype-pollution safe:** ingest matches dispensaries by `id` via `.find`, never indexing by a request-supplied key.
-- **Ephemeral on Render:** filesystem resets to the committed seed on redeploy; re-hydrated by the next hourly cron POST.
+- **Ephemeral on Render:** filesystem resets to the committed seed on redeploy; the hourly job keeps that seed fresh by committing it back (ADR-047) and pushes again after each deploy.
+- **Prices:** `data/derived/*.json` come from the nightly derive run on Erik's PC (`scripts/derive-facts-local.ps1`), which commits and pushes them. See [products-local-sqlite-ingest.md](./products-local-sqlite-ingest.md).
 
 ## Scrape pipeline
 
-- `scrapers/index.ts` — registry mapping `storeId -> () => Promise<Deal[]>` and `storeIds` (the **single source of truth** for the CI matrix).
-- Per-store scrapers: `remedy-tulalip` (Axios+Cheerio, in-process) vs Dutchie stores (`the-joint-everett`, `jet-cannabis-everett`, `kush21-everett-evergreen`) which route through `scraperClient.postScrape` → the Python service.
-- `scripts/ingestRun.ts` — CLI the CI cron runs: scrape one store (`--store <id>`, 90s backstop timeout) → `normalizeDeals` → `POST /api/ingest`. Exit code is the alert signal: any non-`ok` per-store result, scrape throw, or POST failure ⇒ non-zero exit ⇒ red (emailed) CI run.
+- `scrapers/index.ts` — registry mapping `storeId -> () => Promise<DealScrapeOutcome>` (ADR-083) and `storeIds` (the **single source of truth** for the CI matrix).
+- Per-store scrapers: most stores are one id in `dutchie-stores.ts`; `the-joint-everett`, `jet-cannabis-everett` and `kush21-everett-evergreen` have their own files because their Dutchie name differs. All of these route through `scraperClient.postScrape` → the Python service. `happy-time-mt-vernon` and `starbuds-bellingham` read deals from the store's own site; `remedy-tulalip` uses Axios+Cheerio in-process.
+- `scripts/ingestRun.ts` — CLI the CI cron runs: scrape one store (`--store <id>`, 90s backstop timeout) → `normalizeDeals` → `POST /api/ingest`. A failed store ends its own job with an error but does not fail the run. `scripts/alertGate.ts` decides that afterwards: no fresh store at all, a store stale for more than 6 hours, or old prices ⇒ red (emailed) run.
 - `scripts/printStores.ts` — emits `storeIds` JSON to drive the Actions matrix.
 
 `scraperClient.postScrape` **never throws** — any failure returns `[]`, so a scrape degrades a store to `stale` rather than crashing the run.
@@ -76,4 +82,4 @@ Env vars: `EIA_API_KEY` (gas refresh), `INGEST_SECRET` (ingest auth — fail-clo
 
 ## Testing strategy
 
-Vitest unit tests beside every util and route, plus supertest integration tests for `dataRoute`/`ingestRoute`. Scraper tests use captured fixtures in `scrapers/__fixtures__/`. `ingestRun`/`runScrapers` are tested via injectable `postFn`/`registry` seams.
+Vitest unit tests beside every util and route, plus supertest integration tests for `dataRoute`/`ingestRoute`. Scraper tests use captured fixtures in `scrapers/__fixtures__/`. `ingestRun` is tested via injectable `postFn`/`registry` seams.

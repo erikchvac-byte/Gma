@@ -1,6 +1,6 @@
 # Development Guide — gmas list (Happy)
 
-> Quick Scan, 2026-06-21. Multi-part monorepo; each part installs its own deps via `--prefix`.
+> Quick Scan, 2026-06-21; corrected 2026-12-26 (ADR-123). Multi-part monorepo; each part installs its own deps via `--prefix`.
 
 ## Prerequisites
 
@@ -79,8 +79,8 @@ npm run lint --prefix client      # ESLint flat config
 ## Common tasks
 
 **Add a new store scraper:**
-1. Create `server/scrapers/<store-id>.ts` (use `_template.ts`) exporting `() => Promise<Deal[]>`.
-2. Register it in `server/scrapers/index.ts` — that's the single source of truth; the CI matrix picks it up automatically via `scripts/printStores.ts`.
+1. If the store has a standard Dutchie menu, add its id to `DUTCHIE_STORE_IDS` in `server/scrapers/dutchie-stores.ts` and go to step 3.
+2. Otherwise create `server/scrapers/<store-id>.ts` (use `_template.ts`) exporting `() => Promise<DealScrapeOutcome>` and register it in `server/scrapers/index.ts` — that's the single source of truth; the CI matrix picks it up automatically via `scripts/printStores.ts`.
 3. Add the dispensary record (matching `id`) to `server/data/data.json`.
 4. Add a test with a fixture under `scrapers/__fixtures__/`.
 

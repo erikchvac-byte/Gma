@@ -1,6 +1,6 @@
 # Data Models — gmas list (Happy)
 
-> Quick Scan, 2026-06-21. There is **no database** — persistence is a single flat file (`server/data/data.json`). The canonical shapes are defined once in `client/src/types/index.ts` and imported by the server.
+> Quick Scan, 2026-06-21; corrected 2026-12-26 (ADR-123). The site has **no database** — deals are a single flat file (`server/data/data.json`). The canonical shapes are defined once in `client/src/types/index.ts` and imported by the server.
 
 ## Storage
 
@@ -10,10 +10,9 @@
 | Shape | `ApiDataResponse = { meta, dispensaries }` |
 | Writes | atomic (`atomicWriteJson` = temp-file + rename) under an in-process lock (`withDataLock`) |
 | Validation gate | `normalizeDeals` on every write path; `filterActiveDeals` / `normalizeDispensaries` on read |
-| Durability | ephemeral on Render (resets to seed on redeploy; re-hydrated by next hourly ingest) |
-| Run log | `server/data/logs.json` (`LogRun[]`-style records) |
+| Durability | ephemeral on Render (resets to seed on redeploy; the hourly job commits a fresh seed, ADR-047) |
 
-> **Separate substrate (ADR-077):** the derivation engine's product-pricing data lives in a local SQLite DB on the home machine (not in git, not on Render). The home runner precomputes small derived-fact JSON files into `server/data/derived/` that Render serves read-only via `/api/value/*` (fail-soft to empty). This is distinct from the `data.json` deals store modeled here. See [products-local-sqlite-ingest.md](./products-local-sqlite-ingest.md).
+> **Separate substrate (ADR-077):** the derivation engine's product-pricing data lives in a local SQLite DB on the home machine (not in git, not on Render). The home runner precomputes small derived-fact JSON files into `server/data/derived/` that Render reads for the price pages and `/api/value/*` (fail-soft to empty). This is distinct from the `data.json` deals store modeled here. See [products-local-sqlite-ingest.md](./products-local-sqlite-ingest.md).
 
 ## Core entities
 
@@ -27,7 +26,7 @@ The atomic unit — one promotion at one dispensary.
 | `discountPct` | `number \| null` | percent off; null when not a simple % |
 | `startTime` | `string \| null` | window start (happy_hour) |
 | `endTime` | `string \| null` | window end |
-| `daysValid` | `string[]` | weekday names the deal applies |
+| `daysValid` | `string[]` | `everyday` or full lowercase day names (`monday`) |
 
 ### `Dispensary`
 A store and its deals + freshness/location metadata.
@@ -46,7 +45,7 @@ A store and its deals + freshness/location metadata.
 | `deals` | `Deal[]` | active deals (read path filters expired) |
 
 ### `Meta`
-Feed-level metadata used for true-cost math and freshness.
+Feed-level metadata used for the gas cost and freshness.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -61,19 +60,16 @@ Feed-level metadata used for true-cost math and freshness.
 
 | Type | Shape | Purpose |
 |---|---|---|
-| `ScraperResult` | `Deal[]` | a single scraper's output |
-| `IngestEntry` | `{ dispensaryId: string, deals: Deal[] }` | one store in a `POST /api/ingest` batch |
+| `DealScrapeOutcome` | `{ deals: Deal[], confirmedEmpty: boolean }` | a single scraper's output (ADR-083) |
+| `IngestEntry` | `{ dispensaryId: string, deals: Deal[], confirmedEmpty?: boolean }` | one store in a `POST /api/ingest` batch |
 | `IngestResult` | `'ok' \| 'empty' \| 'stale' \| 'unknown'` | per-store ingest outcome (`empty` = confirmed-empty scrape, ADR-083) |
-| `LogEntry` | `string` | `"ok"` or `` `error: ${string}` `` |
-| `LogRun` | `{ runAt: string, results: Record<string,LogEntry> }` | one scrape-run log record |
 
 ## Derived values (not stored)
 
-True cost is computed client-side, never persisted:
+The gas cost of the drive is computed client-side, never persisted. It is shown beside the deal; no price total is calculated:
 
 ```
 driveCost = distanceMiles * 2 * (gasPrice / mpg)   // client/src/utils/gasCost.ts
-trueCost  = salePrice + driveCost
 ```
 
 `gasPrice` comes from `Meta`; `mpg` comes ONLY from the user's vehicle selection (`useVehicleMpg`, persisted in `localStorage`). The hardcoded national-average fallback was removed (ADR-003/013 retired) — with no vehicle selected there is no `mpg`, so no gas figure is shown (distance still shows). Gas needs BOTH a distance and a vehicle.

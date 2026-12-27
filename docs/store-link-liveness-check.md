@@ -19,7 +19,7 @@ alerts), `403/429/5xx/transport-error = unknown` (bot-wall / throttle / transien
 
 - **`scripts/setup-check-store-links-task.ps1`** (run once) creates a dedicated **git worktree** at
   `~\Dev\Happy-linkcheck` **detached at `origin/master`**, installs server deps there, and registers
-  a daily Windows Scheduled Task (default **04:30**, after the 03:30 Weedmaps task).
+  a daily Windows Scheduled Task (default **04:30**; in winter it runs at 3:30, because the tasks keep summer time).
 - **`scripts/check-store-links-local.ps1`** (the task target, also runnable by hand) **hard-resets
   the worktree to `origin/master`** (so it always runs the committed, known-good guard) → runs the
   guard against the live feed → on a dead link, raises an alert.
@@ -33,8 +33,8 @@ A silent check is useless, so on a dead link the runner:
 
 1. Writes a persistent **`LINK-ALERT.txt`** under `~\Dev\Happy-linkcheck\.linkcheck\` (the durable
    signal — it stays until the next clean run clears it) with the dead store id(s) and a fix pointer.
-2. Raises a **best-effort Windows toast / tray balloon** (BurntToast if installed, else a balloon).
-   Only shows while you are logged on; failure is swallowed — the file is the source of truth.
+2. Ends with exit code 1, so the warning window on Q (`scripts/task-alert.ps1`, ADR-122) names the
+   task and stays open until OK is pressed.
 3. Logs the verdict lines to the dated log.
 
 It distinguishes a real **dead link** (`404/410`) from a run that simply **could not complete**
@@ -43,8 +43,8 @@ It distinguishes a real **dead link** (`404/410`) from a run that simply **could
 On a clean run it touches a **`last-success.txt`** heartbeat — a stale timestamp means the check
 has been failing silently (PATH lost, site unreachable for days).
 
-> The runner exits 0 even when it finds a dead link: a failed Scheduled-Task *result code* is
-> invisible day-to-day, so the alert is the file + toast, not the exit code.
+> Since ADR-122 the runner exits 1 on a dead link and on a run that could not complete. Before that it
+> exited 0 and showed a tray balloon.
 
 > **The task runs as you, only while you are logged on.** `-StartWhenAvailable` covers a PC that was
 > off/asleep at the trigger (runs at next wake); if the machine is on but your account is *logged
@@ -77,8 +77,8 @@ Get-ScheduledTask -TaskName 'GmaS Store Link Check'
 ```
 
 Expected: a `[checkStoreLinks] <verdict> <store> <status>` line per store, then
-`ok — no dead links` and a refreshed `last-success.txt`. If a link is dead you'll get a toast and a
-`LINK-ALERT.txt`. To check the committed seed instead of live: pass `-DataUrl ''`.
+`ok — no dead links` and a refreshed `last-success.txt`. If a link is dead you'll get the warning
+window and a `LINK-ALERT.txt`. To check the committed seed instead of live: pass `-DataUrl ''`.
 
 Logs, the run-lock, `last-success.txt`, and any `LINK-ALERT.txt` live under
 `~\Dev\Happy-linkcheck\.linkcheck\` and are never committed.

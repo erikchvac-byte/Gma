@@ -1,6 +1,6 @@
 # Component Inventory — Client (`client/src`)
 
-> Quick Scan, 2026-06-21. React 19 function components. Nearly every entry has a colocated `*.test.tsx`. Theming via CSS custom properties (`styles/tokens.css`); current theme Daylight (ADR-042).
+> Quick Scan, 2026-06-21; corrected 2026-12-26 (ADR-123). React 19 function components. Nearly every entry has a colocated `*.test.tsx`. Theming via CSS custom properties (`styles/tokens.css`); current theme Daylight (ADR-042).
 
 ## Feature components (`components/`)
 
@@ -14,7 +14,7 @@
 | `LocationInput` | Form | Shared two-door input (GPS button + WA-ZIP field) used by `LocationOnboarding` and `LocationBar` (ADR-057). |
 | `DealFeed` | Container | Fetches via `useDeals`, applies user-relative distance, resolves MPG, computes gas cost, sorts/groups, renders `DealCard`s; owns loading/error/empty states. |
 | `DealCard` | Display | One deal: discount, distance pill, gas line, "off" label, (deferred) happy-hour badge. |
-| `DealTypeFilter` | Form / filter | Chip filter over deal types (daily / happy_hour). |
+| `DealCategoryFilter` | Form / filter | Chip filter over product categories. |
 | `DistanceFilter` | Form / filter | Distance slider (default 50mi, ADR-038). |
 | `VehicleSelector` | Form / sheet | Bottom sheet to pick vehicle/MPG; drives gas math. Opened by `VehicleBar`. |
 | `StaleIndicator` | Display | Flags dispensaries whose last scrape failed (`stale:true`). |
@@ -31,7 +31,6 @@ Reusable design-system building blocks (exported via `ui/index.ts`):
 | `IconButton` | Action |
 | `Icon` | Display |
 | `Card` | Layout container |
-| `Badge` | Display / status |
 | `Notice` | Feedback / banner |
 | `Select` | Form input |
 | `TextField` | Form input |
@@ -54,7 +53,7 @@ Reusable design-system building blocks (exported via `ui/index.ts`):
 
 | Util | Purpose |
 |---|---|
-| `gasCost` | **True-cost math** — `roundTripGasCost`, `isPositiveFinite`, `formatGasCost`. |
+| `gasCost` | **Gas-cost math** — `roundTripGasCost`, `isPositiveFinite`, `formatGasCost`. |
 | `sortDeals` | Order deals/stores (closest-first, ADR-039). |
 | `dealView` | Map raw deals to view models for `DealCard`. |
 | `dealTime` / `formatTime` | Parse/format deal windows and countdowns. |

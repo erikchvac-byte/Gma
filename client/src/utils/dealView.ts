@@ -241,7 +241,7 @@ export function discountTier(pct: number | null): DiscountTier | null {
 }
 
 // Display-only time bound on ADR-026 last-known-good. `lastFetchedAt` is refreshed
-// (by applyIngest/runScrapers) ONLY on a non-empty scrape, so a store whose most
+// (by applyIngest) ONLY on a non-empty scrape, so a store whose most
 // recent good ingest is older than this has almost certainly ended its promotion —
 // re-serving its cached deals as active would be an Honest-Math violation (ADR-007/009;
 // investigation 2026-07-02: Happy Time - Mount Vernon showed a June sale on Jul 2, ~37h

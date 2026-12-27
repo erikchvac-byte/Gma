@@ -1,16 +1,16 @@
 # Architecture — Scraper (`scraper-svc/`)
 
-> Part type: **backend** (Python/FastAPI). Quick Scan, 2026-06-21.
+> Part type: **backend** (Python/FastAPI). Quick Scan, 2026-06-21; corrected 2026-12-26 (ADR-123).
 
 ## Executive summary
 
-A standalone Python stealth-scraping microservice. Its job is to read **Dutchie-powered dispensary menus**, which are JavaScript-rendered and invisible to Axios+Cheerio. It exposes an HTTP API the Node server calls. It is **not deployed as a Render service** — it is vendored into the repo (from `C:/Users/erikc/Dev/Scraper`, ADR-017/034) and **booted inside the GitHub Actions job** for the duration of a scrape run, then torn down. The parked alternative (a paid always-on Render private Docker service) is documented in [deploy-scraper-runbook.md](./deploy-scraper-runbook.md) and ADR-033 but is **not** the current path.
+A standalone Python stealth-scraping microservice. Its job is to read **Dutchie-powered dispensary menus**, which are JavaScript-rendered and invisible to Axios+Cheerio. It exposes an HTTP API the Node server calls. It is **not deployed as a Render service** — it is vendored into the repo (from `C:/Users/erikc/Dev/Scraper`, ADR-017/034) and **booted for the duration of a run, then torn down**, in two places: inside the GitHub Actions job (deals, hourly) and in the nightly Dutchie price task on Erik's PC (`scripts/scrape-dutchie-local.ps1`, ADR-077/120). The parked alternative (a paid always-on Render private Docker service) is documented in [deploy-scraper-runbook.md](./deploy-scraper-runbook.md) and ADR-033 but is **not** the current path.
 
 ## Technology stack
 
 | Category | Technology | Version | Notes |
 |---|---|---|---|
-| Language | Python | 3.13 | (CI uses 3.13; Docker base image is Playwright python) |
+| Language | Python | 3.13 | (CI uses 3.13; the environment on Erik's PC is built from 3.12; Docker base image is Playwright python) |
 | API | FastAPI + Uvicorn | 0.136 / 0.49 | ASGI; `uvicorn api.server:app` |
 | Validation | pydantic | 2.13 | `ScrapeRequest`/`ScrapeResponse` models |
 | Browser tier | Playwright + playwright-stealth | 1.60.0 / 2.0.3 | **version pinned to the Docker image tag** |
@@ -22,7 +22,7 @@ A standalone Python stealth-scraping microservice. Its job is to read **Dutchie-
 
 **Tiered fetch strategy behind one endpoint.** `POST /scrape` selects a tier by `request.tier`:
 
-- `browser` (default) — Playwright + stealth + **network interception**. Loads the page and captures matching network responses (Dutchie's GraphQL menu payload) via `NetworkInterceptor`. This is the tier Dutchie menus use.
+- `browser` (default) — Playwright + stealth + **network interception**. Loads the page and captures matching network responses (Dutchie's GraphQL menu payload) via `NetworkInterceptor`. This is the tier every store uses.
 - `tls` — `curl_cffi` TLS-fingerprint spoof; lightweight, no JS.
 - `cloudflare` — `cloudscraper`; solves CF challenges, no JS.
 
@@ -48,7 +48,7 @@ For Dutchie: `tier=browser`, `intercept_pattern="dutchie\\.com"`, optional `wait
 
 ## How it is run (current)
 
-In `.github/workflows/scrape-ingest.yml`, for every non-`remedy-tulalip` (Dutchie) store:
+On Erik's PC the nightly task starts it from its own Python environment; see [products-local-sqlite-ingest.md](./products-local-sqlite-ingest.md). In `.github/workflows/scrape-ingest.yml`, for every non-`remedy-tulalip` (Dutchie) store:
 
 ```bash
 pip install -r requirements.txt

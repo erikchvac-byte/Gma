@@ -102,8 +102,8 @@ export default async function scrape(): Promise<DealScrapeOutcome> {
     })
     return { deals: parse(data), confirmedEmpty: false }
   } catch (err) {
-    // Log for operator monitoring (FR-12) — matches _template.ts; runScrapers
-    // still marks the source stale on the returned empty outcome.
+    // Log for operator monitoring (FR-12) — matches _template.ts; the ingest
+    // (applyIngest) still marks the source stale on the returned empty outcome.
     console.error('[scraper:remedy-tulalip]', err)
     return { deals: [], confirmedEmpty: false }
   }

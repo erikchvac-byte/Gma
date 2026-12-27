@@ -69,6 +69,13 @@ pwsh -NoProfile -File scripts/setup-weedmaps-task.ps1    # 'GmaS Weedmaps Ingest
 pwsh -NoProfile -File scripts/setup-derive-task.ps1      # 'GmaS Derive Facts'    daily 04:00
 ```
 
+These are summer times. The tasks do not follow the change to winter time, so in winter they run one
+hour earlier: 2:00, 2:30 and 3:00 AM. They run only while Erik is signed in to Windows.
+
+Weedmaps has refused every request from Q since about 2026-08-01 (HTTP 406
+for all 11 stores). We do not work around it (ADR-121).
+The task still runs every night and adds nothing.
+
 `-StartWhenAvailable` means a night the PC was off simply runs at next wake. Verify the whole set
 with `Get-ScheduledTask | ? TaskName -match 'GmaS'`. **If Dutchie accrual ever silently stalls, the
 first thing to check is that `GmaS Dutchie Ingest` exists and is `Ready`** — a missing task (not a

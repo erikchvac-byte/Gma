@@ -87,7 +87,10 @@ jobs:
       - run: npm install --include=dev
       - run: npm run build
       - run: npm test --prefix server -- --run
+      # Node 25+ has its own empty localStorage, which hides the one the tests bring along.
       - run: npm test --prefix client -- --run
+        env:
+          NODE_OPTIONS: --no-experimental-webstorage
       - name: Write the result
         if: always()
         env:

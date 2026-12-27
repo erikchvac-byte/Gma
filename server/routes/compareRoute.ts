@@ -12,14 +12,11 @@ import {
   EMPTY_DISPARITIES_ENVELOPE,
   EMPTY_DISPARITY_ROLLUPS_ENVELOPE,
 } from './valueRoute.js'
-// Shared SSR primitives (extracted in price-index-phase-1a). Re-exported below so
-// existing importers of these symbols keep working and /compare behavior is unchanged.
+// Shared SSR primitives (extracted in price-index-phase-1a).
 import {
   BASE_URL,
   ORG_ID,
   escapeHtml,
-  escapeAttr,
-  jsonLdScript,
   storeName,
   type StoreNames,
   NO_STORE_NAMES,
@@ -32,7 +29,6 @@ import {
   renderTopCheapest,
   freshnessSentence,
   arePricesStale,
-  asOfPhrase,
 } from '../utils/ssrPage.js'
 import { buildApiData } from '../utils/buildApiData.js'
 import {
@@ -44,21 +40,6 @@ import {
   type Region,
 } from '../utils/regionModel.js'
 import { areaCodeKeywords, areaCodeNicknameSentence } from '../utils/areaCodes.js'
-
-// Re-export the extracted SSR primitives so any external importer of these
-// compareRoute symbols is unaffected by the ssrPage.ts extraction.
-export {
-  escapeHtml,
-  escapeAttr,
-  jsonLdScript,
-  storeName,
-  formatUsd,
-  page,
-  EPOCH_GENERATED_AT,
-  datasetJsonLd,
-  isRenderableDisparity,
-  asOfPhrase,
-}
 
 // Public SEO / AI-search comparison surface (derivation-3.1, epic-derivation-3).
 // Server-rendered pages that expose the SHIPPED Epic 1 cross-store price-disparity

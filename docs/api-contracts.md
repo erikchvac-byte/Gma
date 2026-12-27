@@ -1,6 +1,6 @@
 # API Contracts — gmas list (Happy)
 
-> Quick Scan, 2026-06-21. Two services expose HTTP: the **Express server** (public) and the **Python scraper** (internal/CI-only).
+> Quick Scan, 2026-06-21; corrected 2026-12-26 (ADR-123). Two services expose HTTP: the **Express server** (public) and the **Python scraper** (internal/CI-only).
 
 ---
 
@@ -37,7 +37,7 @@ Returns the current deal feed. Reads `data/data.json` and strips expired/out-of-
           "discountPct": 20,
           "startTime": null,
           "endTime": null,
-          "daysValid": ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]
+          "daysValid": ["everyday"]
         }
       ]
     }
@@ -60,10 +60,12 @@ Used by the GitHub Actions cron (`scripts/ingestRun.ts`). Not for public use.
 ```json
 {
   "stores": [
-    { "dispensaryId": "the-joint-everett", "deals": [ /* Deal[] */ ] }
+    { "dispensaryId": "the-joint-everett", "deals": [ /* Deal[] */ ], "confirmedEmpty": false }
   ]
 }
 ```
+
+`confirmedEmpty` is optional: `true` only when the menu proves that the store has no deals (ADR-083). `daysValid` holds `everyday` or full lowercase day names (`monday`).
 
 **Response `200`:**
 
@@ -96,21 +98,28 @@ Beyond the two endpoints above, the server serves the SEO / AI-crawler surfaces 
 
 **Public, server-rendered (crawlable):**
 - `GET /about` — entity / FAQ page with Service/FAQPage/WebSite/Organization JSON-LD (ADR-078).
-- `GET /compare` and `GET /compare/:category` — cross-store price-comparison pages with `Dataset` JSON-LD, rendered from the derived facts (ADR-079).
+- `GET /compare`, `GET /compare/:category`, `GET /compare/:region` and `GET /compare/:category/:region` — cross-store price-comparison pages with `Dataset` JSON-LD, rendered from the derived facts (ADR-079/107).
+- `GET /price-index` — WA Cannabis Price Index (ADR-117).
+- `GET /store/:slug` — one page per store with `LocalBusiness` JSON-LD (ADR-099/100).
 - `GET /robots.txt`, `GET /sitemap.xml`, `GET /llms.txt` — crawler policy + sitemap + llms manifest (ADR-080/081).
 - The SPA shell route injects `window.__GMA_DATA__` (deal feed) and `window.__GMA_DROPS__` (price drops) so the client hydrates without a boot fetch (ADR-082/092).
 
+**For monitors:**
+- `GET /status/deals`, `GET /status/prices` — 200 while the data is current, 503 when it is old; body `{ ok, message, asOf, ageHours }` (ADR-122).
+- `GET /healthz` — the server is up; says nothing about the data (ADR-098).
+
 **Private / internal — read precomputed derived JSON, fail-soft to an empty honesty envelope (never a 500, never a read of the raw dataset; ADR-077):**
 - `GET /api/value/disparities` — same-SKU cross-store price disparities.
-- `GET /api/value/disparity-rollups` — rollups over the disparities (by category / by store).
+- `GET /api/value/disparity-rollups` — rollups over the disparities (by category / by store). No caller in this repo.
+- `GET /api/value/regional-price-floor` — lowest price per product in each area (ADR-086/107).
 - `GET /api/value/price-vs-own-median` — the flagship "real price drop" fact (a SKU below its OWN rolling median).
-- `GET /api/value/deal-scope` — deal → SKU scope-bridge report (ADR-070).
+- `GET /api/value/deal-scope` — deal → SKU scope-bridge report (ADR-070). No caller in this repo.
 
 ---
 
-## Python scraper (`scraper-svc/`) — internal / CI-only
+## Python scraper (`scraper-svc/`) — internal only
 
-Base URL: `http://127.0.0.1:8000` (booted in the Actions job). **Never exposed publicly.**
+Base URL: `http://127.0.0.1:8000` (booted in the Actions job for deals and on Erik's PC for prices). **Never exposed publicly.**
 
 ### `GET /health`
 `200` → `{ "status": "ok" }`. Polled before scraping.

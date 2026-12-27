@@ -1,7 +1,5 @@
 import type { Deal } from '../../client/src/types/index.js'
 
-export type ScraperResult = Deal[]
-
 // Deals-scraper contract (ADR-083, supersedes the bare-Deal[] shape). Every
 // registry scrape() resolves to this — still never throws. `confirmedEmpty`
 // is POSITIVE evidence the store legitimately has zero specials right now
@@ -27,13 +25,6 @@ export interface IngestEntry {
 }
 
 export type IngestResult = 'ok' | 'empty' | 'stale' | 'unknown'
-
-export type LogEntry = string // "ok" | `error: ${string}`
-
-export interface LogRun {
-  runAt: string
-  results: Record<string, LogEntry>
-}
 
 // --- Dutchie product / menu pricing (SPEC-dutchie-product-pricing) ----------
 // A NEW, additive capability, fully decoupled from the Deal/specials pipeline
