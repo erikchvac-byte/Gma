@@ -338,9 +338,10 @@ describe('buildDirectAnswer (extractable lede)', () => {
     lastFetchedAt: '2026-07-28T18:00:00.000Z',
     deals: [],
   } as unknown as Dispensary
+  const now = new Date('2026-07-28T20:00:00.000Z')
 
   it('states freshness, city, and honest counts of deals and drops', () => {
-    const s = buildDirectAnswer(base, 4, 2)
+    const s = buildDirectAnswer(base, 4, 2, now)
     expect(s).toContain('As of July 28, 2026,')
     expect(s).toContain('Remedy Tulalip — a licensed cannabis retailer in Tulalip, WA —')
     expect(s).toContain('has 4 active deals and 2 products priced below their recent usual')
@@ -348,12 +349,12 @@ describe('buildDirectAnswer (extractable lede)', () => {
   })
 
   it('singularizes counts and drops the drops clause when there are none', () => {
-    expect(buildDirectAnswer(base, 1, 0)).toContain('has 1 active deal.')
-    expect(buildDirectAnswer(base, 1, 0)).not.toContain('below their recent usual')
+    expect(buildDirectAnswer(base, 1, 0, now)).toContain('has 1 active deal.')
+    expect(buildDirectAnswer(base, 1, 0, now)).not.toContain('below their recent usual')
   })
 
   it('renders an honest empty state when there is nothing active', () => {
-    expect(buildDirectAnswer(base, 0, 0)).toContain('has no active deals right now')
+    expect(buildDirectAnswer(base, 0, 0, now)).toContain('has no active deals right now')
   })
 
   it('omits the "As of" date on an unparseable / never-ingested timestamp', () => {
@@ -364,7 +365,7 @@ describe('buildDirectAnswer (extractable lede)', () => {
 
   it('falls back to a generic place when the address has no parseable city', () => {
     const noCity = { ...base, address: undefined } as Dispensary
-    expect(buildDirectAnswer(noCity, 2, 0)).toContain('a licensed Washington cannabis retailer')
+    expect(buildDirectAnswer(noCity, 2, 0, now)).toContain('a licensed Washington cannabis retailer')
   })
 })
 
@@ -408,5 +409,32 @@ describe('GET /store/:slug — geo deepening (ADR-107)', () => {
     expect(res.text).not.toContain('area price comparisons')
     // the lede still renders (it does not depend on a region)
     expect(res.text).toContain('class="lede"')
+  })
+})
+
+describe('old deals (ADR-119)', () => {
+  const old = {
+    id: 'kushmart-north',
+    name: 'KushMart North',
+    url: 'https://x.test/',
+    address: '6309 Evergreen Way, Everett, WA 98203',
+    lastFetchedAt: '2026-10-28T10:22:41.829Z',
+    deals: [
+      { type: 'daily', description: 'OCTOBER SALE', discountPct: 40, startTime: null, endTime: null, daysValid: ['everyday'] },
+    ],
+  } as unknown as Dispensary
+
+  it('never lists two-month-old deals as active, and says when they were last checked', () => {
+    const html = renderStoreHtml(old, [], undefined, new Date('2026-12-27T01:00:00Z'))
+    expect(html).not.toContain('OCTOBER SALE')
+    expect(html).not.toContain('active deal')
+    expect(html).toContain('last checked on October 28, 2026')
+    expect(html).toContain('has not been able to check')
+  })
+
+  it('lists the same deals while they are inside the expiry', () => {
+    const html = renderStoreHtml(old, [], undefined, new Date('2026-10-29T10:00:00Z'))
+    expect(html).toContain('OCTOBER SALE')
+    expect(html).toContain('has 1 active deal.')
   })
 })

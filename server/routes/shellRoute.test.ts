@@ -43,7 +43,8 @@ const FIXTURE_DATA = {
       url: 'https://example.test',
       distanceMiles: 1,
       stale: false,
-      lastFetchedAt: '2026-07-11T00:00:00Z',
+      // fresh: deals past the display expiry are left out of the crawler HTML (ADR-119)
+      lastFetchedAt: new Date().toISOString(),
       deals: [
         {
           title: HOSTILE_TITLE,

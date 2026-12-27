@@ -156,6 +156,13 @@ describe('transformSpecials', () => {
     expect(d.type).toBe('daily')
   })
 
+  it('reads the weekday spellings stores really use (Salish Coast: "Wen")', () => {
+    const [d] = transformSpecials(
+      specialsIntercept([{ menuDisplayName: '40% Off Online Orders Sun,Mon,Tues,Wen Min $80' }]),
+    )
+    expect([...d.daysValid].sort()).toEqual(['monday', 'sunday', 'tuesday', 'wednesday'])
+  })
+
   it('emits only daysValid the active-deal filter understands', () => {
     for (const d of deals) {
       for (const day of d.daysValid) expect(VALID_DAYS.has(day)).toBe(true)

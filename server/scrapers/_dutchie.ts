@@ -82,14 +82,16 @@ const DAY_ALIASES: Record<string, string> = {
   sunday: 'sunday', sun: 'sunday',
   monday: 'monday', mon: 'monday',
   tuesday: 'tuesday', tue: 'tuesday', tues: 'tuesday',
-  wednesday: 'wednesday', wed: 'wednesday',
+  // 'wen' is a real store's spelling (Salish Coast: "Sun,Mon,Tues,Wen"), which hid that
+  // deal every Wednesday
+  wednesday: 'wednesday', wed: 'wednesday', weds: 'wednesday', wen: 'wednesday',
   thursday: 'thursday', thu: 'thursday', thurs: 'thursday',
   friday: 'friday', fri: 'friday',
   saturday: 'saturday', sat: 'saturday',
 }
 function parseDays(text: string): string[] {
   const found = new Set<string>()
-  const re = /\b(sunday|monday|tuesday|wednesday|thursday|friday|saturday|sun|mon|tues?|wed|thurs?|fri|sat)\b/gi
+  const re = /\b(sunday|monday|tuesday|wednesday|thursday|friday|saturday|sun|mon|tues?|weds?|wen|thurs?|fri|sat)\b/gi
   let m: RegExpExecArray | null
   while ((m = re.exec(text)) !== null) {
     const full = DAY_ALIASES[m[1].toLowerCase()]

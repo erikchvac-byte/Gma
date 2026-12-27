@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express'
 import type { DisparityRollupsReport } from '../utils/disparityRollups.js'
+import { dataAsOf } from '../utils/derivedEnvelope.js'
 import { readDerived, EMPTY_DISPARITY_ROLLUPS_ENVELOPE } from './valueRoute.js'
 import { categorySlug, readRegions } from './compareRoute.js'
 import { EPOCH_GENERATED_AT } from '../utils/ssrPage.js'
@@ -268,7 +269,7 @@ export function sitemapRoute(_req: Request, res: Response) {
   res.set('Cache-Control', 'public, max-age=3600')
   res
     .type('application/xml')
-    .send(buildSitemapXml(categories, rollups.generatedAt, readStoreSlugs(), readRegionPaths()))
+    .send(buildSitemapXml(categories, dataAsOf(rollups), readStoreSlugs(), readRegionPaths()))
 }
 
 // GET /llms.txt — Markdown site guide for LLM crawlers/agents. Same fail-soft

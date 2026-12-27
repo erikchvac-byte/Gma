@@ -1,5 +1,7 @@
-import { describe, it, expect } from 'vitest'
+import axios from 'axios'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import {
+  checkDerivedFreshness,
   evaluateAlert,
   evaluateRunFreshness,
   FRESH_WINDOW_MS,
@@ -183,5 +185,31 @@ describe('evaluateRunFreshness', () => {
   it('window constants are sane: derive stale-alert is well beyond derive fresh; skew cap positive', () => {
     expect(DERIVE_STALE_ALERT_MS).toBeGreaterThan(DERIVE_FRESH_WINDOW_MS)
     expect(DERIVE_MAX_FUTURE_SKEW_MS).toBeGreaterThan(0)
+  })
+})
+
+describe('checkDerivedFreshness (ADR-119)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+  const serve = (body: unknown) => vi.spyOn(axios, 'get').mockResolvedValue({ data: body })
+  const quiet = () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    return vi.spyOn(console, 'error').mockImplementation(() => {})
+  }
+
+  it('alerts when the calculation is fresh but the prices behind it stopped', async () => {
+    const errors = quiet()
+    serve({ generatedAt: iso(HOUR), observedThrough: iso(74 * 24 * HOUR) })
+    expect(await checkDerivedFreshness('https://x.test/api/disparities', NOW)).toBe(true)
+    expect(errors.mock.calls.flat().join('\n')).toContain('the product scrape has stopped')
+  })
+
+  it('stays quiet when both are fresh, and for an artifact from before the field existed', async () => {
+    quiet()
+    serve({ generatedAt: iso(HOUR), observedThrough: iso(12 * HOUR) })
+    expect(await checkDerivedFreshness('https://x.test/api/disparities', NOW)).toBe(false)
+    serve({ generatedAt: iso(HOUR) })
+    expect(await checkDerivedFreshness('https://x.test/api/disparities', NOW)).toBe(false)
   })
 })

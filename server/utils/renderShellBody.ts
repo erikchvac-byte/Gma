@@ -1,5 +1,6 @@
 import type { ApiDataResponse } from '../../client/src/types/index.js'
 import { positioningDisclaimerHtml } from './positioningDisclaimer.js'
+import { areDealsExpired } from './dealExpiry.js'
 
 // WA WAC 314-55-155 age/health notice, rendered into the crawler-visible server
 // HTML so a non-JS crawler (and the sub-second pre-hydration DOM) sees an age
@@ -37,9 +38,12 @@ function escapeAttr(text: string): string {
 // length-capped, blocklisted deal text from the normalizeDeals chokepoint
 // (compliance-launch-gate) — escaped here, never re-sanitized. String coercion on
 // `description` is defensive fail-soft so one odd record can never throw a 500.
-export function renderShellBody(data: ApiDataResponse): string {
+//
+// A store whose deals are past the display expiry is left out, exactly as the hydrated feed
+// shows it as "No current deals" (ADR-119): this HTML must not list month-old specials.
+export function renderShellBody(data: ApiDataResponse, now: Date = new Date()): string {
   const sections = data.dispensaries
-    .filter((store) => store.deals.length > 0)
+    .filter((store) => store.deals.length > 0 && !areDealsExpired(store.lastFetchedAt, now))
     .map((store) => {
       const deals = store.deals
         .map((deal) => `<li>${escapeHtml(String(deal.description ?? ''))}</li>`)

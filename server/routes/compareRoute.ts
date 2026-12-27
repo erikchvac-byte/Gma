@@ -4,7 +4,7 @@ import type { Request, Response } from 'express'
 import type { MatchReport } from '../utils/crossStoreValue.js'
 import type { Disparity } from '../types/index.js'
 import type { DisparityRollupsReport } from '../utils/disparityRollups.js'
-import type { DerivedEnvelope } from '../utils/derivedEnvelope.js'
+import { dataAsOf, type DerivedEnvelope } from '../utils/derivedEnvelope.js'
 import type { RegionalFloor } from '../utils/regionalPriceFloor.js'
 import {
   readDerived,
@@ -29,6 +29,7 @@ import {
   disparityEndpoints,
   renderTopCheapest,
   freshnessSentence,
+  arePricesStale,
   asOfPhrase,
 } from '../utils/ssrPage.js'
 import { buildApiData } from '../utils/buildApiData.js'
@@ -115,12 +116,13 @@ export function renderIndexHtml(
   disparitiesEnv: DerivedEnvelope<MatchReport> = EMPTY_DISPARITIES_ENVELOPE,
 ): string {
   const canonical = `${BASE_URL}/compare`
+  const asOf = dataAsOf(rollupsEnv)
   const jsonLd = datasetJsonLd({
     id: `${canonical}#dataset`,
     url: canonical,
     name: INDEX_DATASET_NAME,
     description: INDEX_DATASET_DESCRIPTION,
-    generatedAt: rollupsEnv.generatedAt,
+    generatedAt: asOf,
   })
 
   // Defensive reads: a parseable-but-shapeless envelope degrades to empty, never a 500.
@@ -188,7 +190,7 @@ ${categoryList}
 ${topCheapest}
       </ul>
 
-      <p class="accounting">Based on ${totalDisparities} same-product comparisons across ${storeCount} licensed Washington stores, drawn from ${totalRecords} product listings. A product is compared only when two or more stores carry the same item at the same weight. Excluded from comparison: ${nonComparable} non-comparable (different category or weight), ${flagged} flagged by data quality, ${unmatched} unmatched.</p>`
+      <p class="accounting">Based on ${totalDisparities} same-product comparisons across ${storeCount} licensed Washington stores, drawn from ${totalRecords} product listings. A product is compared only when two or more stores carry the same item at the same weight. Excluded from comparison: ${nonComparable} non-comparable (different category or weight), ${flagged} flagged by data quality, ${unmatched} unmatched.${freshnessSentence(asOf, arePricesStale(asOf))}</p>`
   }
 
   return page({
@@ -212,12 +214,13 @@ export function renderCategoryHtml(
     `Same-product ${label.toLowerCase()} price comparisons across licensed Washington retailers. ` +
     `The lowest and highest shelf price for each item carried by two or more stores.`
 
+  const asOf = dataAsOf(disparitiesEnv)
   const jsonLd = datasetJsonLd({
     id: `${canonical}#dataset`,
     url: canonical,
     name,
     description,
-    generatedAt: disparitiesEnv.generatedAt,
+    generatedAt: asOf,
   })
 
   // Defensive: a parseable-but-shapeless envelope must not throw (never a 500).
@@ -263,7 +266,7 @@ export function renderCategoryHtml(
       <ul>
 ${items}
       </ul>
-      <p class="accounting">${rows.length} same-product comparisons.${capNote} Each row is the same product at the same weight sold at two or more stores; prices are shelf prices, not discounts. Verify in store.</p>`
+      <p class="accounting">${rows.length} same-product comparisons.${capNote} Each row is the same product at the same weight sold at two or more stores; prices are shelf prices, not discounts.${freshnessSentence(asOf, arePricesStale(asOf))} Verify in store.</p>`
   }
 
   return page({
@@ -322,7 +325,8 @@ export function readRegions(): {
   }
   return {
     regions: buildRegions(env.data, cityById, statusById),
-    generatedAt: env.generatedAt,
+    // when the prices were last observed (ADR-119), not when the floors were computed
+    generatedAt: dataAsOf(env),
     nameById,
   }
 }
@@ -425,7 +429,9 @@ export function renderRegionIndexHtml(region: Region, generatedAt: string): stri
 
     // If every floor in the region is currently stale (all member stores dark), the
     // whole landing is last-known data (ADR-111) — caveat it rather than imply freshness.
-    const allStale = region.floors.length > 0 && region.floors.every((f) => f.stale)
+    // The same caveat applies when the prices themselves are old (ADR-119).
+    const allStale =
+      arePricesStale(generatedAt) || (region.floors.length > 0 && region.floors.every((f) => f.stale))
     // Shared honesty-freshness sentence (ADR-111); allStale is this surface's verdict.
     const asOfSentence = freshnessSentence(generatedAt, allStale)
     body = `      <h1>${escapeHtml(name)}</h1>
@@ -505,7 +511,7 @@ export function renderRegionCategoryHtml(
     // When EVERY shown row is stale the whole page is last-known data — say so at the
     // page level (Ruling A(b)); a mixed page keeps the normal "observed as of" line and
     // relies on the per-row marker above. Epoch (never-derived) → no date to print.
-    const allStale = shown.length > 0 && shown.every((f) => f.stale)
+    const allStale = arePricesStale(generatedAt) || shown.every((f) => f.stale)
     // Shared honesty-freshness sentence (ADR-111); allStale is this surface's verdict.
     const asOfSentence = freshnessSentence(generatedAt, allStale)
     const coverage =

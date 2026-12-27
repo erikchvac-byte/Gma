@@ -75,6 +75,15 @@ describe('deriveFacts (ADR-077 Phase 1 regression guard)', () => {
     expect(Array.isArray(written.excluded)).toBe(true)
     expect(typeof written.coverage).toBe('object')
     expect(typeof written.generatedAt).toBe('string')
+    // ADR-119: every served price fact says when its newest price was observed
+    for (const p of [
+      outcome.disparitiesPath,
+      outcome.disparityRollupsPath,
+      outcome.cheapestDeliveredPath,
+      outcome.regionalPriceFloorPath,
+    ]) {
+      expect(JSON.parse(readFileSync(p, 'utf-8')).observedThrough).toMatch(/^2026-07-01T/)
+    }
 
     const dealScopeWritten = JSON.parse(readFileSync(outcome.dealScopePath, 'utf-8'))
     expect(typeof dealScopeWritten.data.totalDeals).toBe('number')

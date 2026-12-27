@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   buildDisparities,
   buildMatchReport,
+  globalMaxObservedAt,
   globalMaxObservedDay,
   FRESHNESS_MAX_LAG_DAYS,
 } from './crossStoreValue.js'
@@ -256,6 +257,13 @@ describe('buildMatchReport — freshness gate (Gate 6)', () => {
   it('globalMaxObservedDay returns the freshest scrape day across all records', () => {
     const f = file(recAt('store-a', 'a', '2026-07-01', 10), recAt('store-b', 'b', '2026-07-06', 15))
     expect(globalMaxObservedDay(f)).toBe('2026-07-06')
+  })
+
+  it('globalMaxObservedAt returns the newest observation timestamp and ignores future ones (ADR-119)', () => {
+    const f = file(recAt('store-a', 'a', '2026-07-01', 10), recAt('store-b', 'b', '2026-07-06', 15))
+    expect(globalMaxObservedAt(f, '2026-07-10')).toBe('2026-07-06T00:00:00.000Z')
+    expect(globalMaxObservedAt(f, '2026-07-02')).toBe('2026-07-01T00:00:00.000Z')
+    expect(globalMaxObservedAt(file())).toBeNull()
   })
 
   it('globalMaxObservedDay is null for an empty dataset', () => {

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
@@ -21,6 +21,15 @@ import type { DisparityRollupsReport } from '../utils/disparityRollups.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const QUESTIONS_PATH = path.join(__dirname, '../scripts/citation-questions.json')
+
+// Fixtures carry fixed dates, so the clock is fixed next to them: what a page may call
+// current depends on the age of its data (ADR-119).
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-08-08T20:00:00Z') })
+})
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 const app = express()
 app.get('/price-index', priceIndexRoute)
@@ -336,5 +345,21 @@ describe('review fixes', () => {
     const text = visibleText(renderPriceIndexHtml(env, fixtureRollups()))
     expect(text).toContain('a $3.00 gap, 3% of the lowest price, across 2 stores')
     expect(text).not.toContain('0.0×')
+  })
+})
+
+describe('old prices (ADR-119)', () => {
+  // The December 2026 fault: the nightly calculation kept running for ten weeks after the
+  // last price was collected, and the page dated the prices by the calculation.
+  it('dates the prices by the last observation, not by the last calculation', () => {
+    vi.setSystemTime(new Date('2026-12-26T20:00:00Z'))
+    const env = { ...fixtureDisparities('2026-12-26T11:00:26.148Z'), observedThrough: '2026-10-13T10:12:00.000Z' }
+    const html = renderPriceIndexHtml(env)
+    const text = visibleText(html)
+    expect(text).toContain('Prices last observed as of October 13, 2026; freshness currently unverified.')
+    expect(text).not.toContain('December 26, 2026')
+    expect(text).not.toContain('price gaps right now')
+    expect(text).not.toContain('Right now the same product')
+    expect(html).toContain('"dateModified":"2026-10-13T10:12:00.000Z"')
   })
 })

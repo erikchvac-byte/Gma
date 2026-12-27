@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import express from 'express'
 import request from 'supertest'
 import {
@@ -17,6 +17,15 @@ app.get('/compare/:category/:region', compareCategoryRegionRoute)
 app.get('/compare/:category', compareSegmentRoute)
 
 const GENERATED_AT = '2026-07-28T11:00:13.684Z'
+
+// Fixtures carry fixed dates, so the clock is fixed next to them: what a page may call
+// current depends on the age of its data (ADR-119).
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-07-28T20:00:00Z') })
+})
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 function floor(over: Partial<RegionalFloor> = {}): RegionalFloor {
   return {
@@ -226,5 +235,18 @@ describe('GET /compare/:category dispatcher + /compare/:category/:region', () =>
     expect((await request(app).get('/compare/concentrate/nowhere-wa')).status).toBe(404)
     expect((await request(app).get('/compare/not-a-category/bellingham')).status).toBe(404)
     expect((await request(app).get('/compare/zzz-not-anything')).status).toBe(404)
+  })
+})
+
+describe('old prices (ADR-119)', () => {
+  it('marks a region page unverified when its newest price is more than two weeks old', () => {
+    vi.setSystemTime(new Date('2026-12-27T00:00:00Z'))
+    const region = bellingham({
+      floors: [floor({ displayName: 'Fresh Wax', floorPrice: 8, floorDispensaryIds: ['a'] })],
+      categories: [{ category: 'Concentrate', slug: 'concentrate', floorCount: 1 }],
+    })
+    const page = visibleText(renderRegionCategoryHtml(region, 'Concentrate', GENERATED_AT, new Map()))
+    expect(page).toContain('Prices last observed as of July 28, 2026; freshness currently unverified.')
+    expect(visibleText(renderRegionIndexHtml(region, GENERATED_AT))).toContain('freshness currently unverified')
   })
 })

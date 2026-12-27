@@ -151,9 +151,11 @@ export function evaluateAlert(
 // shape regression (no generatedAt string), or on a fetch failure — each logged with
 // its cause and the URL, so a divergence between surfaces is diagnosable. Never throws
 // (a fetch failure resolves to true), so the caller can OR results across URLs.
-async function checkDerivedFreshness(url: string, nowMs: number): Promise<boolean> {
+export async function checkDerivedFreshness(url: string, nowMs: number): Promise<boolean> {
   try {
-    const res = await axios.get<{ generatedAt?: unknown }>(url, { timeout: 30000 })
+    const res = await axios.get<{ generatedAt?: unknown; observedThrough?: unknown }>(url, {
+      timeout: 30000,
+    })
     const generatedAt = res.data?.generatedAt
     if (typeof generatedAt !== 'string') {
       // Fetch succeeded but the body isn't the envelope — a shape regression, not a
@@ -173,7 +175,20 @@ async function checkDerivedFreshness(url: string, nowMs: number): Promise<boolea
         console.error(`[alertGate] ALERT: ${url} generatedAt is implausibly far in the future (clock skew?)`)
       }
     }
-    return freshness.alert
+    // ADR-119: a fresh derive proves only that the calculation ran. Check the prices it
+    // read too, or a dead scraper stays green for as long as the nightly derive keeps going.
+    const observedThrough = res.data?.observedThrough
+    if (typeof observedThrough !== 'string') {
+      console.log(`[alertGate] ${url} carries no observedThrough yet (artifact from before ADR-119)`)
+      return freshness.alert
+    }
+    const observed = evaluateRunFreshness(observedThrough, nowMs)
+    if (observed.alert) {
+      console.error(
+        `[alertGate] ALERT: ${url} newest price was observed ${observedThrough}: the product scrape has stopped`,
+      )
+    }
+    return freshness.alert || observed.alert
   } catch (err) {
     // Can't read the derived surface → alert-worthy (same posture as DATA_URL fetch
     // failure). Returning true (not throwing) lets a simultaneous store-ingest alert

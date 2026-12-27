@@ -108,6 +108,26 @@ export function globalMaxObservedDay(
   return max
 }
 
+// The newest observation TIMESTAMP in the dataset (ADR-119), under the same validity and
+// future-day rules as globalMaxObservedDay. Published on the derived artifacts as
+// `observedThrough`, so a page can say when prices were last seen instead of when the
+// calculation last ran.
+export function globalMaxObservedAt(
+  file: ProductsFile,
+  today: string = new Date().toISOString().slice(0, 10),
+): string | null {
+  let max: number | null = null
+  for (const rec of Object.values(file.products)) {
+    const latest = rec.history.at(-1)
+    if (!latest) continue
+    const day = observedDay(latest.observedAt)
+    if (day === null || day > today) continue
+    const t = Date.parse(latest.observedAt)
+    if (!Number.isNaN(t) && (max === null || t > max)) max = t
+  }
+  return max === null ? null : new Date(max).toISOString()
+}
+
 // One store's candidate offer for a (identity, weight) group before per-store reduction.
 interface Candidate {
   dispensaryId: string

@@ -215,3 +215,35 @@ describe('positioning disclaimer (shared page() footer)', () => {
     expect(html).toContain('not a cannabis seller')
   })
 })
+
+describe('price dates (ADR-119)', () => {
+  it('prints the observation date on the index and category pages', () => {
+    const old = '2026-10-13T10:12:00.000Z'
+    const disparities = {
+      data: {
+        disparities: [
+          {
+            matchKey: 'k', displayName: 'Wax', category: 'Concentrate', weightGrams: 1,
+            lowPrice: 10, highPrice: 20, spread: 10, spreadPct: 1,
+            storesCarrying: [
+              { dispensaryId: 'a', price: 10, quantityAvailable: 1 },
+              { dispensaryId: 'b', price: 20, quantityAvailable: 1 },
+            ],
+          },
+        ],
+        totalRecords: 2, unmatchedCount: 0, excludedFlagCount: 0, nonComparableCategoryCount: 0,
+        placedRecords: 2, staleRecords: 0,
+      },
+      excluded: [], coverage: {}, generatedAt: '2026-12-26T11:00:00.000Z', observedThrough: old,
+    }
+    const rollups = {
+      data: {
+        byCategory: [{ category: 'Concentrate', disparityCount: 1, avgSpreadPct: 1, distinctStoresInvolved: 2 }],
+        byStore: [], totalDisparities: 1, missingGeoCount: 0,
+      },
+      excluded: [], coverage: {}, generatedAt: '2026-12-26T11:00:00.000Z', observedThrough: old,
+    }
+    expect(renderCategoryHtml('Concentrate', disparities as never)).toContain('last observed as of October 13, 2026')
+    expect(renderIndexHtml(rollups as never, disparities as never)).toContain('last observed as of October 13, 2026')
+  })
+})

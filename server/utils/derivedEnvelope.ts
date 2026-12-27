@@ -14,14 +14,36 @@ export interface DerivedEnvelope<T> {
   excluded: ExcludedEntry[]
   coverage: Record<string, number>
   generatedAt: string
+  // ADR-119: when the newest price behind this fact was actually SEEN in a store. Not the
+  // same as `generatedAt`, which only says when the calculation ran: a nightly derive over a
+  // database nobody is feeding keeps `generatedAt` fresh forever. Optional, because
+  // artifacts committed before ADR-119 do not carry it.
+  observedThrough?: string
 }
 
 export function wrapEnvelope<T>(
   data: T,
   excluded: ExcludedEntry[],
   coverage: Record<string, number>,
+  observedThrough?: string | null,
 ): DerivedEnvelope<T> {
-  return { data, excluded, coverage, generatedAt: new Date().toISOString() }
+  const envelope: DerivedEnvelope<T> = {
+    data,
+    excluded,
+    coverage,
+    generatedAt: new Date().toISOString(),
+  }
+  if (observedThrough) envelope.observedThrough = observedThrough
+  return envelope
+}
+
+// The date a price page may honestly print: the last observation when the artifact carries
+// it, else the derive time (pre-ADR-119 artifacts, and the never-derived epoch fallback).
+export function dataAsOf(envelope: Pick<DerivedEnvelope<unknown>, 'generatedAt' | 'observedThrough'>): string {
+  const observed = envelope.observedThrough
+  return typeof observed === 'string' && !Number.isNaN(Date.parse(observed))
+    ? observed
+    : envelope.generatedAt
 }
 
 // Structural check against the envelope's four top-level keys — accepts any well-formed

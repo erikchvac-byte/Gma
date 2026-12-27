@@ -7,7 +7,7 @@ import {
   readWindowedObservationsFromDbPath,
   DEFAULT_PRODUCTS_DB_PATH,
 } from '../utils/productsDb.js'
-import { buildMatchReport, globalMaxObservedDay, EXCLUDED_FLAGS } from '../utils/crossStoreValue.js'
+import { buildMatchReport, globalMaxObservedAt, globalMaxObservedDay, EXCLUDED_FLAGS } from '../utils/crossStoreValue.js'
 import { WEIGHT_BASED_CATEGORIES } from '../utils/normalizeProduct.js'
 import { buildDealScopeLinks } from '../utils/dealScope.js'
 import { buildExtractionHealthReport } from '../utils/extractionHealth.js'
@@ -168,6 +168,8 @@ export function deriveFacts(opts: DeriveOptions = {}): DeriveOutcome {
   // that stopped being scraped can no longer set a cross-store low / floor across ANY
   // disparity-derived fact (all read report.disparities).
   const freshnessAnchor = globalMaxObservedDay(productsFile) ?? undefined
+  // ADR-119: when the newest price in the DB was seen. Stamped on every served price fact.
+  const observedThrough = globalMaxObservedAt(productsFile)
   const report = buildMatchReport(productsFile, { freshnessAnchor })
 
   const previousTotalRecords = readPreviousTotalRecords(disparitiesPath)
@@ -196,6 +198,7 @@ export function deriveFacts(opts: DeriveOptions = {}): DeriveOutcome {
       staleRecords: report.staleRecords,
       disparityCount: report.disparities.length,
     },
+    observedThrough,
   )
 
   const dealScopeEnvelope = wrapEnvelope(
@@ -268,6 +271,7 @@ export function deriveFacts(opts: DeriveOptions = {}): DeriveOutcome {
       categoryCount: disparityRollups.byCategory.length,
       storeCount: disparityRollups.byStore.length,
     },
+    observedThrough,
   )
 
   atomicWriteJson(disparityRollupsPath, disparityRollupsEnvelope)
@@ -448,6 +452,7 @@ export function deriveFacts(opts: DeriveOptions = {}): DeriveOutcome {
       totalStoreOffers: cheapestDelivered.totalStoreOffers,
       offersWithGeo: cheapestDelivered.offersWithGeo,
     },
+    observedThrough,
   )
 
   atomicWriteJson(cheapestDeliveredPath, cheapestDeliveredEnvelope)
@@ -485,6 +490,7 @@ export function deriveFacts(opts: DeriveOptions = {}): DeriveOutcome {
       singleStoreFloorCount: regionalPriceFloor.singleStoreFloorCount,
       categoryUniverseSize: regionalPriceFloor.categoryUniverse.length,
     },
+    observedThrough,
   )
 
   atomicWriteJson(regionalPriceFloorPath, regionalPriceFloorEnvelope)

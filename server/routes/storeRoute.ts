@@ -7,6 +7,7 @@ import { readRegions } from './compareRoute.js'
 import { parseCity, regionForStore, type Region } from '../utils/regionModel.js'
 import { AGE_NOTICE } from '../utils/renderShellBody.js'
 import { positioningDisclaimerHtml } from '../utils/positioningDisclaimer.js'
+import { areDealsExpired } from '../utils/dealExpiry.js'
 import { GA_HEAD_SNIPPET } from './gaSnippet.js'
 import { socialMetaTags } from '../utils/socialMeta.js'
 
@@ -191,11 +192,17 @@ export function buildDirectAnswer(
   store: Dispensary,
   dealCount: number,
   dropCount: number,
+  now: Date = new Date(),
 ): string {
   const asOf = asOfDate(store.lastFetchedAt)
   const prefix = asOf ? `As of ${asOf}, ` : ''
   const city = parseCity(store.address)
   const place = city ? `a licensed cannabis retailer in ${city}, WA` : 'a licensed Washington cannabis retailer'
+  // Past the display expiry nothing about "today" is known, so claim nothing (ADR-119).
+  if (areDealsExpired(store.lastFetchedAt, now)) {
+    const checked = asOf ? ` Its deals were last checked on ${asOf}, so current deals are not known.` : ' Its current deals are not known.'
+    return `${store.name} is ${place}.${checked} Check with the store before you drive.`
+  }
   if (dealCount === 0 && dropCount === 0) {
     return (
       `${prefix}${store.name} — ${place} — has no active deals right now. ` +
@@ -243,7 +250,11 @@ export function renderStoreHtml(
   store: Dispensary,
   drops: PriceVsOwnMedianRow[] = [],
   region?: Region,
+  now: Date = new Date(),
 ): string {
+  // Same display expiry as the home feed: cached deals this old are never shown as active.
+  const expired = areDealsExpired(store.lastFetchedAt, now)
+  const activeDeals = expired ? [] : store.deals
   const canonicalUrl = `${BASE_URL}/store/${store.id}`
   const title = `${store.name} — Cannabis Deals & Location | Gmas List`
   const description =
@@ -262,10 +273,12 @@ export function renderStoreHtml(
 
   // buildApiData already filtered deals to the active set; render them plainly.
   const dealsHtml =
-    store.deals.length > 0
-      ? `<ul>${store.deals
+    activeDeals.length > 0
+      ? `<ul>${activeDeals
           .map((deal) => `<li>${escapeHtml(String(deal.description ?? ''))}</li>`)
           .join('')}</ul>`
+      : expired
+      ? `<p>Gmas List has not been able to check this store's deals recently, so none are listed. View the store's website for what is on today.</p>`
       : `<p>No active deals right now. Deals are set by each retailer and change throughout the day — check back later or view the store's website.</p>`
 
   // "Real price drops" — the one honest, per-item discount (below this SKU's own rolling median).
@@ -305,7 +318,7 @@ export function renderStoreHtml(
       <p><a href="/">&larr; Back to the deals</a></p>
 
       <h1>${escapeHtml(store.name)}</h1>
-      <p class="lede">${escapeHtml(buildDirectAnswer(store, store.deals.length, renderableDrops.length))}</p>
+      <p class="lede">${escapeHtml(buildDirectAnswer(store, activeDeals.length, renderableDrops.length, now))}</p>
       ${addressHtml}
       ${siteLinkHtml}
 

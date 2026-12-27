@@ -211,6 +211,17 @@ export function freshnessSentence(generatedAt: string, stale: boolean): string {
   return asOf ? ` Prices observed as of ${escapeHtml(asOf)}.` : ''
 }
 
+// How old the newest observed price may be before a price page stops calling it current.
+// Two weeks rides out a normal gap in the home-machine scrape (ADR-117, ADR-119).
+export const PRICES_STALE_AFTER_MS = 14 * 24 * 60 * 60 * 1000
+
+// True when the prices behind a page are too old to call current. `asOf` is dataAsOf() of
+// the artifact. Epoch/invalid dates are not judged here (no date is printed for them).
+export function arePricesStale(asOf: string, now: Date = new Date()): boolean {
+  const t = Date.parse(asOf)
+  return Number.isFinite(t) && t > 0 && now.getTime() - t > PRICES_STALE_AFTER_MS
+}
+
 // "as of Month D, YYYY" in Pacific (the app's TZ). Empty string on the epoch
 // sentinel (never-derived) so no page ever prints a false 1970 date.
 export function asOfPhrase(generatedAt: string): string {

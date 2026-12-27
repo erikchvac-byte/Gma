@@ -4,7 +4,7 @@ import type { Request, Response } from 'express'
 import type { MatchReport } from '../utils/crossStoreValue.js'
 import type { Disparity } from '../types/index.js'
 import type { DisparityRollupsReport } from '../utils/disparityRollups.js'
-import type { DerivedEnvelope } from '../utils/derivedEnvelope.js'
+import { dataAsOf, type DerivedEnvelope } from '../utils/derivedEnvelope.js'
 import {
   readDerived,
   EMPTY_DISPARITIES_ENVELOPE,
@@ -22,6 +22,7 @@ import {
   disparityEndpoints,
   renderTopCheapest,
   freshnessSentence,
+  arePricesStale,
 } from '../utils/ssrPage.js'
 import { AGE_NOTICE } from '../utils/renderShellBody.js'
 
@@ -52,13 +53,6 @@ const CANONICAL = `${BASE_URL}/price-index`
 // Lead the page with the biggest same-product gaps; cap so the page stays a tight,
 // citable summary (the long tail lives on the per-category /compare pages).
 const MAX_HOOK_ROWS = 15
-
-// Whole-file freshness (readiness finding #4): disparities.json rows carry NO
-// per-row `stale` flag (unlike regional floors), so freshness here is a single
-// age check on the artifact's own generatedAt. The pipeline re-derives at least
-// weekly; only a genuinely stalled pipeline (no refresh in two weeks) softens the
-// wording to "freshness currently unverified" rather than a plain "observed as of".
-const PRICE_INDEX_STALE_AFTER_MS = 14 * 24 * 60 * 60 * 1000
 
 // Single source of truth for the Dataset name/description. The visible <h1> + lede
 // and the Dataset JSON-LD are built from these SAME strings so Google's "schema
@@ -145,15 +139,6 @@ function faqSectionHtml(): string {
   return `      <h2>Common questions</h2>\n${items}`
 }
 
-// Whole-file staleness (readiness #4): disparities.json has no per-row stale flag, so
-// freshness is a single age check on the artifact's own generatedAt. Feeds the shared
-// freshnessSentence(); epoch/invalid dates parse to non-finite → treated as fresh, and
-// the shared helper prints no date for them (a populated file is never epoch here).
-function isArtifactStale(generatedAt: string): boolean {
-  const t = Date.parse(generatedAt)
-  return Number.isFinite(t) && Date.now() - t > PRICE_INDEX_STALE_AFTER_MS
-}
-
 // spreadPct = spread / lowPrice → the gap as a multiple/fraction of the cheapest price.
 // Show "N×" for a real multiple; a sub-0.1 ratio would round to "0.0×" (reads as no
 // gap), so fall back to a percent — always an honest, non-empty figure (review #5).
@@ -170,7 +155,12 @@ export function renderPriceIndexHtml(
   rollupsEnv: DerivedEnvelope<DisparityRollupsReport> = EMPTY_DISPARITY_ROLLUPS_ENVELOPE,
   regionLinks: { slug: string; label: string }[] = [],
 ): string {
-  // Stamp the Dataset with the hook data source's own generatedAt (the disparities
+  // Whole-file freshness (readiness #4, corrected by ADR-119): disparities.json has no
+  // per-row stale flag, so this is one age check on when its prices were last OBSERVED.
+  const asOf = dataAsOf(disparitiesEnv)
+  const stale = arePricesStale(asOf)
+
+  // Stamp the Dataset with the hook data source's own date (the disparities
   // artifact). datasetJsonLd omits dateModified on the epoch sentinel.
   const jsonLd = [
     datasetJsonLd({
@@ -178,7 +168,7 @@ export function renderPriceIndexHtml(
       url: CANONICAL,
       name: PRICE_INDEX_NAME,
       description: PRICE_INDEX_DESCRIPTION,
-      generatedAt: disparitiesEnv.generatedAt,
+      generatedAt: asOf,
     }),
     faqJsonLd(),
   ]
@@ -298,9 +288,9 @@ ${faqSectionHtml()}`
     // real price range so the multiple is never an untethered claim.
     const topByMultiple = hookRows.reduce((hi, d) => (d.spreadPct > hi.spreadPct ? d : hi))
     const hookLede =
-      `Right now the same product can cost far more at one store than another. The biggest difference ` +
-      `Gmas List sees is ${multiplePhrase(topByMultiple.spreadPct)} — ${escapeHtml(topByMultiple.displayName)} ` +
-      `ranges from ${formatUsd(topByMultiple.lowPrice)} to ${formatUsd(topByMultiple.highPrice)}.`
+      `${stale ? 'When Gmas List last checked, the same product could' : 'Right now the same product can'} ` +
+      `cost far more at one store than another. The biggest difference Gmas List ${stale ? 'saw was' : 'sees is'} ${multiplePhrase(topByMultiple.spreadPct)} — ${escapeHtml(topByMultiple.displayName)} ` +
+      `${stale ? 'ranged' : 'ranges'} from ${formatUsd(topByMultiple.lowPrice)} to ${formatUsd(topByMultiple.highPrice)}.`
 
     // Category-list section is optional (present only when rollups have categories).
     const categorySection =
@@ -347,7 +337,7 @@ ${regionItems}
       <p class="lede">${escapeHtml(PRICE_INDEX_DESCRIPTION)}</p>
       <p>${hookLede}</p>
 
-      <h2>Biggest same-product price gaps right now</h2>
+      <h2>Biggest same-product price gaps ${stale ? 'when last checked' : 'right now'}</h2>
       <ul>
 ${hookItems}
       </ul>${categorySection}${cheapestSection}${regionSection}
@@ -358,7 +348,7 @@ ${faqSectionHtml()}
 
       <p>${escapeHtml(AGE_NOTICE)}</p>
 
-      <p class="accounting">Based on ${totalDisparities} same-product comparisons across ${storeCount} licensed Washington stores, drawn from ${totalRecords} product listings. A product is compared only when two or more stores carry the same item at the same weight; prices are shelf prices, not discounts.${freshnessSentence(disparitiesEnv.generatedAt, isArtifactStale(disparitiesEnv.generatedAt))} Verify in store.</p>`
+      <p class="accounting">Based on ${totalDisparities} same-product comparisons across ${storeCount} licensed Washington stores, drawn from ${totalRecords} product listings. A product is compared only when two or more stores carry the same item at the same weight; prices are shelf prices, not discounts.${freshnessSentence(asOf, stale)} Verify in store.</p>`
   }
 
   return page({

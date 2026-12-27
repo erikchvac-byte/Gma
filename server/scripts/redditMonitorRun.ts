@@ -32,6 +32,7 @@ import { loadPackagerSources, derivedDir } from './factPackagerRun.js'
 import { resolveGeo, selectFact, type GeoResolution, type CitableFact, type PackagerSources } from './factPackager.js'
 import { buildApiData } from '../utils/buildApiData.js'
 import { atomicWriteJson } from '../utils/atomicWrite.js'
+import { dataAsOf } from '../utils/derivedEnvelope.js'
 import {
   parseListing,
   parseRssListing,
@@ -389,8 +390,14 @@ async function main(): Promise<void> {
 function loadDerivedGeneratedAt(dir: string): Record<string, string> {
   const read = (file: string): string => {
     try {
-      const env = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')) as { generatedAt?: string }
-      return typeof env.generatedAt === 'string' ? env.generatedAt : ''
+      const env = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')) as {
+        generatedAt?: string
+        observedThrough?: string
+      }
+      // ADR-119: when the prices were seen, not when they were last recalculated
+      return typeof env.generatedAt === 'string'
+        ? dataAsOf({ generatedAt: env.generatedAt, observedThrough: env.observedThrough })
+        : ''
     } catch {
       return ''
     }

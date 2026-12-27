@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { renderShellBody } from './renderShellBody.js'
 import type { ApiDataResponse, Deal, Dispensary } from '../../client/src/types/index.js'
 
@@ -22,6 +22,15 @@ function data(dispensaries: Dispensary[]): ApiDataResponse {
     dispensaries,
   }
 }
+
+// Fixtures carry fixed dates, so the clock is fixed next to them: what a page may call
+// current depends on the age of its data (ADR-119).
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-07-23T06:00:00Z') })
+})
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 describe('renderShellBody', () => {
   it('renders a heading, the age notice, and a section per store carrying its deal text', () => {
@@ -91,5 +100,19 @@ describe('renderShellBody', () => {
     const html = renderShellBody(data([store({ id: 'b', name: 'No Deals', deals: [] })]))
     expect(html).toContain('not a cannabis seller')
     expect(html).toContain('href="/about"')
+  })
+})
+
+describe('renderShellBody: old deals (ADR-119)', () => {
+  it('leaves out a store whose deals are past the display expiry, like the home feed does', () => {
+    const html = renderShellBody(
+      data([
+        store({ id: 'old', name: 'Old Store', lastFetchedAt: '2026-07-21T00:00:00Z', deals: [deal('OCTOBER SALE')] }),
+        store({ id: 'new', name: 'New Store', deals: [deal('fresh deal')] }),
+      ]),
+    )
+    expect(html).not.toContain('OCTOBER SALE')
+    expect(html).not.toContain('Old Store')
+    expect(html).toContain('fresh deal')
   })
 })
