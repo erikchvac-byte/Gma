@@ -3,24 +3,24 @@
     "entries": [
       {
         "dispensaryId": "happy-time-mt-vernon",
-        "status": "ok",
-        "todayCount": 617,
-        "trailingMedian": 583,
-        "observedDaysInWindow": 11
+        "status": "insufficient-history",
+        "todayCount": null,
+        "trailingMedian": null,
+        "observedDaysInWindow": 0
       },
       {
         "dispensaryId": "cannazone-old-hwy-99",
-        "status": "ok",
-        "todayCount": 1578,
-        "trailingMedian": 1592,
-        "observedDaysInWindow": 11
+        "status": "insufficient-history",
+        "todayCount": null,
+        "trailingMedian": null,
+        "observedDaysInWindow": 0
       },
       {
         "dispensaryId": "sweet-relief-mt-vernon",
-        "status": "ok",
-        "todayCount": 176,
-        "trailingMedian": 163,
-        "observedDaysInWindow": 11
+        "status": "insufficient-history",
+        "todayCount": null,
+        "trailingMedian": null,
+        "observedDaysInWindow": 0
       },
       {
         "dispensaryId": "the-vault-silvana",
@@ -31,94 +31,94 @@
       },
       {
         "dispensaryId": "kushmart-north",
-        "status": "ok",
-        "todayCount": 1654,
-        "trailingMedian": 1736,
-        "observedDaysInWindow": 11
+        "status": "insufficient-history",
+        "todayCount": null,
+        "trailingMedian": null,
+        "observedDaysInWindow": 0
       },
       {
         "dispensaryId": "local-roots-everett-128th",
-        "status": "ok",
-        "todayCount": 1806,
-        "trailingMedian": 1792,
-        "observedDaysInWindow": 11
+        "status": "insufficient-history",
+        "todayCount": null,
+        "trailingMedian": null,
+        "observedDaysInWindow": 0
       },
       {
         "dispensaryId": "hangar-420-everett",
-        "status": "ok",
-        "todayCount": 940,
-        "trailingMedian": 942,
-        "observedDaysInWindow": 11
+        "status": "insufficient-history",
+        "todayCount": null,
+        "trailingMedian": null,
+        "observedDaysInWindow": 0
       },
       {
         "dispensaryId": "hangar-420-west",
-        "status": "ok",
-        "todayCount": 1520,
-        "trailingMedian": 1546,
-        "observedDaysInWindow": 11
+        "status": "insufficient-history",
+        "todayCount": null,
+        "trailingMedian": null,
+        "observedDaysInWindow": 0
       },
       {
         "dispensaryId": "evolve-cannabis-bellingham",
-        "status": "ok",
-        "todayCount": 122,
-        "trailingMedian": 125,
-        "observedDaysInWindow": 11
+        "status": "insufficient-history",
+        "todayCount": null,
+        "trailingMedian": null,
+        "observedDaysInWindow": 0
       },
       {
         "dispensaryId": "cannazone-bellingham",
-        "status": "ok",
-        "todayCount": 2313,
-        "trailingMedian": 2340,
-        "observedDaysInWindow": 11
+        "status": "insufficient-history",
+        "todayCount": null,
+        "trailingMedian": null,
+        "observedDaysInWindow": 0
       },
       {
         "dispensaryId": "2020-solutions-north-bellingham",
-        "status": "ok",
-        "todayCount": 2262,
-        "trailingMedian": 2222,
-        "observedDaysInWindow": 11
+        "status": "insufficient-history",
+        "todayCount": null,
+        "trailingMedian": null,
+        "observedDaysInWindow": 0
       },
       {
         "dispensaryId": "2020-solutions-pacific-highway",
-        "status": "ok",
-        "todayCount": 2599,
-        "trailingMedian": 2589,
-        "observedDaysInWindow": 11
+        "status": "insufficient-history",
+        "todayCount": null,
+        "trailingMedian": null,
+        "observedDaysInWindow": 0
       },
       {
         "dispensaryId": "starbuds-bellingham",
-        "status": "ok",
-        "todayCount": 1141,
-        "trailingMedian": 1200,
-        "observedDaysInWindow": 11
+        "status": "insufficient-history",
+        "todayCount": null,
+        "trailingMedian": null,
+        "observedDaysInWindow": 0
       },
       {
         "dispensaryId": "salish-coast-cannabis",
-        "status": "ok",
-        "todayCount": 1428,
-        "trailingMedian": 1457,
-        "observedDaysInWindow": 11
+        "status": "insufficient-history",
+        "todayCount": null,
+        "trailingMedian": null,
+        "observedDaysInWindow": 0
       },
       {
         "dispensaryId": "the-joint-everett",
-        "status": "ok",
-        "todayCount": 2128,
-        "trailingMedian": 2020,
-        "observedDaysInWindow": 11
+        "status": "insufficient-history",
+        "todayCount": null,
+        "trailingMedian": null,
+        "observedDaysInWindow": 0
       },
       {
         "dispensaryId": "jet-cannabis-everett",
-        "status": "ok",
-        "todayCount": 255,
-        "trailingMedian": 255,
-        "observedDaysInWindow": 11
+        "status": "insufficient-history",
+        "todayCount": null,
+        "trailingMedian": null,
+        "observedDaysInWindow": 0
       },
       {
         "dispensaryId": "kush21-everett-evergreen",
-        "status": "ok",
-        "todayCount": 2245,
-        "trailingMedian": 2141,
-        "observedDaysInWindow": 11
+        "status": "insufficient-history",
+        "todayCount": null,
+        "trailingMedian": null,
+        "observedDaysInWindow": 0
       },
       {
         "dispensaryId": "remedy-tulalip",
@@ -185,21 +185,21 @@
       }
     ],
     "totalStores": 26,
-    "okCount": 16,
+    "okCount": 0,
     "suspectedCount": 0,
-    "insufficientHistoryCount": 10
+    "insufficientHistoryCount": 26
   },
   "excluded": [
     {
       "reason": "insufficientHistory",
-      "count": 10
+      "count": 26
     }
   ],
   "coverage": {
     "totalStores": 26,
-    "okCount": 16,
+    "okCount": 0,
     "suspectedCount": 0,
-    "insufficientHistoryCount": 10
+    "insufficientHistoryCount": 26
   },
-  "generatedAt": "2026-09-24T11:00:12.592Z"
+  "generatedAt": "2026-12-26T11:00:28.415Z"
 }
