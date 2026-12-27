@@ -106,6 +106,12 @@ function fixtureRollups(): DerivedEnvelope<DisparityRollupsReport> {
 }
 
 describe('GET /price-index', () => {
+  it('names stores as data.json does, not by their id (ADR-121)', async () => {
+    const res = await request(app).get('/price-index')
+    expect(res.text).not.toContain('Kushmart North')
+    expect(res.text).not.toContain('Kush21 Everett Evergreen')
+  })
+
   it('serves plain HTML with no React shell and an hour cache', async () => {
     const res = await request(app).get('/price-index')
     expect(res.status).toBe(200)

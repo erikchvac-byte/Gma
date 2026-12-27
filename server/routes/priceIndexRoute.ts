@@ -16,6 +16,8 @@ import {
   escapeHtml,
   formatUsd,
   storeName,
+  type StoreNames,
+  NO_STORE_NAMES,
   page,
   datasetJsonLd,
   isRenderableDisparity,
@@ -154,6 +156,7 @@ export function renderPriceIndexHtml(
   disparitiesEnv: DerivedEnvelope<MatchReport> = EMPTY_DISPARITIES_ENVELOPE,
   rollupsEnv: DerivedEnvelope<DisparityRollupsReport> = EMPTY_DISPARITY_ROLLUPS_ENVELOPE,
   regionLinks: { slug: string; label: string }[] = [],
+  names: StoreNames = NO_STORE_NAMES,
 ): string {
   // Whole-file freshness (readiness #4, corrected by ADR-119): disparities.json has no
   // per-row stale flag, so this is one age check on when its prices were last OBSERVED.
@@ -225,8 +228,8 @@ ${faqSectionHtml()}`
         // Render both the $ spread and the multiple/percent of the lowest price (#3/#5).
         return (
           `        <li>${label}: ` +
-          `${formatUsd(ep.cheapest.price)} at ${escapeHtml(storeName(ep.cheapest.dispensaryId))} to ` +
-          `${formatUsd(ep.priciest.price)} at ${escapeHtml(storeName(ep.priciest.dispensaryId))} — ` +
+          `${formatUsd(ep.cheapest.price)} at ${escapeHtml(storeName(ep.cheapest.dispensaryId, names))} to ` +
+          `${formatUsd(ep.priciest.price)} at ${escapeHtml(storeName(ep.priciest.dispensaryId, names))} — ` +
           `a ${formatUsd(d.spread)} gap, ${multiplePhrase(d.spreadPct)}, across ${n} stores</li>`
         )
       })
@@ -250,7 +253,7 @@ ${faqSectionHtml()}`
       })
       .join('\n')
 
-    const topCheapest = renderTopCheapest(byStore)
+    const topCheapest = renderTopCheapest(byStore, names)
 
     // Accounting counts. Prefer the rollups' own totals; when the rollups artifact is
     // missing/empty (but disparities are present), recover honest figures from the
@@ -373,7 +376,8 @@ export function priceIndexRoute(_req: Request, res: Response) {
   // Region hubs for the "Compare by area" funnel. readRegions() is itself fail-soft
   // (returns [] regions on any read failure) — the same direct call compareSegmentRoute
   // makes, so no extra try/catch is warranted here (review #10).
-  const regionLinks = readRegions().regions.map((r) => ({ slug: r.slug, label: r.label }))
+  const { regions, nameById } = readRegions()
+  const regionLinks = regions.map((r) => ({ slug: r.slug, label: r.label }))
   res.set('Cache-Control', 'public, max-age=3600')
-  res.type('html').send(renderPriceIndexHtml(disparities, rollups, regionLinks))
+  res.type('html').send(renderPriceIndexHtml(disparities, rollups, regionLinks, nameById))
 }

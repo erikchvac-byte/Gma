@@ -21,6 +21,8 @@ import {
   escapeAttr,
   jsonLdScript,
   storeName,
+  type StoreNames,
+  NO_STORE_NAMES,
   formatUsd,
   page,
   EPOCH_GENERATED_AT,
@@ -114,6 +116,7 @@ export function categoriesFrom(disparities: MatchReport): string[] {
 export function renderIndexHtml(
   rollupsEnv: DerivedEnvelope<DisparityRollupsReport>,
   disparitiesEnv: DerivedEnvelope<MatchReport> = EMPTY_DISPARITIES_ENVELOPE,
+  names: StoreNames = NO_STORE_NAMES,
 ): string {
   const canonical = `${BASE_URL}/compare`
   const asOf = dataAsOf(rollupsEnv)
@@ -163,7 +166,7 @@ export function renderIndexHtml(
       .join('\n')
 
     // Honest "which stores are most often the cheapest" fact (byStore.timesCheapest).
-    const topCheapest = renderTopCheapest(byStore)
+    const topCheapest = renderTopCheapest(byStore, names)
 
     const storeCount =
       (rollupsEnv.coverage as { storeCount?: number } | undefined)?.storeCount ?? byStore.length
@@ -205,6 +208,7 @@ ${topCheapest}
 export function renderCategoryHtml(
   category: string,
   disparitiesEnv: DerivedEnvelope<MatchReport>,
+  names: StoreNames = NO_STORE_NAMES,
 ): string {
   const slug = categorySlug(category)
   const canonical = `${BASE_URL}/compare/${slug}`
@@ -250,8 +254,8 @@ export function renderCategoryHtml(
         }
         return (
           `        <li>${label}: ` +
-          `${formatUsd(ep.cheapest.price)} at ${escapeHtml(storeName(ep.cheapest.dispensaryId))} to ` +
-          `${formatUsd(ep.priciest.price)} at ${escapeHtml(storeName(ep.priciest.dispensaryId))} across ${n} stores</li>`
+          `${formatUsd(ep.cheapest.price)} at ${escapeHtml(storeName(ep.cheapest.dispensaryId, names))} to ` +
+          `${formatUsd(ep.priciest.price)} at ${escapeHtml(storeName(ep.priciest.dispensaryId, names))} across ${n} stores</li>`
         )
       })
       .join('\n')
@@ -329,12 +333,6 @@ export function readRegions(): {
     generatedAt: dataAsOf(env),
     nameById,
   }
-}
-
-// Real store display name (from data.json) when known, else the title-cased slug —
-// so a floor row never shows a raw dispensary id.
-function displayStoreName(id: string, nameById: Map<string, string>): string {
-  return nameById.get(id) ?? storeName(id)
 }
 
 // Human list: "A, B and C".
@@ -496,7 +494,7 @@ export function renderRegionCategoryHtml(
     const items = shown
       .map((f: RegionalFloor) => {
         const stores = joinNames(
-          f.floorDispensaryIds.map((id) => escapeHtml(displayStoreName(id, nameById))),
+          f.floorDispensaryIds.map((id) => escapeHtml(storeName(id, nameById))),
         )
         // A row whose every tied store has a stale/failed extraction is a last-known
         // price (ADR-111): keep it (URL durability) but never present it as currently
@@ -544,7 +542,7 @@ export function compareIndexRoute(_req: Request, res: Response) {
   )
   const disparities = readDerived<MatchReport>(DISPARITIES_PATH, EMPTY_DISPARITIES_ENVELOPE)
   res.set('Cache-Control', 'public, max-age=3600')
-  res.type('html').send(renderIndexHtml(rollups, disparities))
+  res.type('html').send(renderIndexHtml(rollups, disparities, readRegions().nameById))
 }
 
 // GET /compare/:category — per-category same-product cross-store comparisons.
@@ -569,7 +567,7 @@ export function compareCategoryRoute(req: Request, res: Response) {
 
   const disparities = readDerived<MatchReport>(DISPARITIES_PATH, EMPTY_DISPARITIES_ENVELOPE)
   res.set('Cache-Control', 'public, max-age=3600')
-  res.type('html').send(renderCategoryHtml(match, disparities))
+  res.type('html').send(renderCategoryHtml(match, disparities, readRegions().nameById))
 }
 
 // GET /compare/:category — single-segment dispatcher. The one path segment is

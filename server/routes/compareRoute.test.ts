@@ -62,6 +62,15 @@ describe('GET /compare (index)', () => {
     expect(extractJsonLdBlocks(res.text)).toHaveLength(1)
   })
 
+  it('names stores as data.json does, not by their id (ADR-121)', async () => {
+    // Ids keep a renamed store's old name: kushmart-north is now Lidz Cannabis - Everett North.
+    for (const url of ['/compare', `/compare/${categorySlug(aRealCategory())}`]) {
+      const res = await request(app).get(url)
+      expect(res.text).not.toContain('Kushmart North')
+      expect(res.text).not.toContain('Kush21 Everett Evergreen')
+    }
+  })
+
   it('serves plain HTML with no React shell and an hour cache', async () => {
     const res = await request(app).get('/compare')
     expect(res.status).toBe(200)

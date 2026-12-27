@@ -1207,6 +1207,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 2. Both price runners end with exit 1 when the scrape failed. `runProductScrape` returns `ok: false` when no store returned a single product, like the Weedmaps run.
 3. Region clusters carry `pricedStoreCount`, the members that supplied a price, and the `/compare` region pages quote that. `storeCount` still decides whether a region exists.
 4. The store's name becomes "Lidz Cannabis - Everett North". Its id stays `kushmart-north`, so its page address, price history and links do not change.
+5. `/compare`, `/compare/<category>` and `/price-index` take store names from data.json. They built them from the id, so after the rename they still said "Kushmart North" (seen on the live site 2026-12-26). The id is now only the fallback for a store that is not in data.json.
 **Consequences**: The "GmaS Weedmaps Ingest" task shows a failure every night while Weedmaps refuses. A store that leaves Dutchie later has to be added to the list by hand. Showing the three stores' deals again needs a reader for their new menus, which is not built. Each runner's copy on Q updates itself during a run, so the exit code change applies from the second run after publishing.
 **Testing**: `unreadableMenus`, `storeRoute`, `regionModel`, `regionalPriceFloor` and `scrapeProductsRun` tests. The PowerShell change was not run before release.
 

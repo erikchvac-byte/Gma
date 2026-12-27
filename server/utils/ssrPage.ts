@@ -33,10 +33,16 @@ export function jsonLdScript(obj: unknown): string {
   return JSON.stringify(obj).replace(/</g, '\\u003c')
 }
 
-// dispensaryId slugs are derived from store names, so title-casing recovers a
-// readable name with no data.json coupling (a-greener-today-lynnwood -> "A
-// Greener Today Lynnwood").
-export function storeName(dispensaryId: string): string {
+// Store display names by id, from data.json.
+export type StoreNames = ReadonlyMap<string, string>
+export const NO_STORE_NAMES: StoreNames = new Map()
+
+// The store's name in data.json. Ids keep a store's OLD name after it is renamed (ADR-121),
+// so the id is only the fallback for a store that is not listed there: title-cased, it still
+// reads as a name (a-greener-today-lynnwood -> "A Greener Today Lynnwood").
+export function storeName(dispensaryId: string, names: StoreNames = NO_STORE_NAMES): string {
+  const listed = names.get(dispensaryId)
+  if (listed) return listed
   return dispensaryId
     .split('-')
     .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : w))
@@ -185,7 +191,11 @@ export function disparityEndpoints(
 // "Stores most often cheapest" <li> list (top `limit` by timesCheapest), shared by the
 // /compare index and /price-index so the wording + cap stay single-sourced. `byStore`
 // is assumed already shape-filtered; copied before sort so the caller's array is intact.
-export function renderTopCheapest(byStore: StoreRollup[], limit = 5): string {
+export function renderTopCheapest(
+  byStore: StoreRollup[],
+  names: StoreNames = NO_STORE_NAMES,
+  limit = 5,
+): string {
   return byStore
     .slice()
     .filter((s) => s.timesCheapest > 0)
@@ -193,7 +203,7 @@ export function renderTopCheapest(byStore: StoreRollup[], limit = 5): string {
     .slice(0, limit)
     .map(
       (s) =>
-        `        <li>${escapeHtml(storeName(s.dispensaryId))} — cheapest on ${s.timesCheapest} of its ${s.disparityCount} compared products</li>`,
+        `        <li>${escapeHtml(storeName(s.dispensaryId, names))} — cheapest on ${s.timesCheapest} of its ${s.disparityCount} compared products</li>`,
     )
     .join('\n')
 }
