@@ -7,7 +7,9 @@ name: scrape-ingest
 
 on:
   schedule:
-    - cron: '0 * * * *' # hourly (UTC)
+    # Hourly (UTC). GitHub starts runs late or drops them, most of all at the full hour, so not
+    # at minute 0 (ADR-127). Measured there: 4 to 7 runs a day instead of 24.
+    - cron: '23 * * * *'
   # Render's disk is ephemeral, so every redeploy resets data.json to the committed
   # seed. Every master push triggers a Render redeploy (deploy-hook), so re-scrape on
   # push too — prod repopulates within ~3 min instead of waiting up to an hour for the

@@ -10,7 +10,7 @@ import type { ApiDataResponse, Dispensary } from '../../client/src/types/index.j
 // no runtime dependency) and writes the coords into the COMMITTED data.json — the
 // real deliverable, because Render's disk is ephemeral and resets to the committed
 // seed on every redeploy. Coords survive cron ingests: applyIngest mutates records
-// in place by id, touching only deals/lastFetchedAt/stale. Idempotent — only fills
+// in place by id. Idempotent — only fills
 // records that have no coords yet, so re-running is a no-op.
 //
 // Run: npx tsx server/scripts/geocodeStores.ts
@@ -18,8 +18,9 @@ import type { ApiDataResponse, Dispensary } from '../../client/src/types/index.j
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const DATA_PATH = path.join(__dirname, '../data/data.json')
 
-// id -> full street address. DEV INPUT ONLY — never a runtime schema field;
-// nothing at runtime reads this map. Sourced 2026-06-21 from each store's own
+// id -> full street address. Every deals update writes this address, and the position in
+// VERIFIED_COORDS, into the store's record (applyIngest, ADR-127), so correct a store here and
+// not in data.json. Sourced 2026-06-21 from each store's own
 // site / public listing (Yelp, the operator's site, Dutchie store-locator).
 // An entry that cannot be confidently sourced is OMITTED (not guessed) so the
 // run flags it rather than committing a wrong coordinate (Honest Math, ADR-007/009).

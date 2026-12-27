@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest'
 import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { applyIngest } from './applyIngest.js'
-import type { ApiDataResponse, Deal } from '../../client/src/types/index.js'
+import { applyIngest, syncRecordedLocation } from './applyIngest.js'
+import type { ApiDataResponse, Deal, Dispensary } from '../../client/src/types/index.js'
 
 // Survives normalizeDeals: both times null (all-day) + valid days.
 const validDeal: Deal = {
@@ -164,5 +164,30 @@ describe('applyIngest', () => {
     expect(r2).toEqual({ 'remedy-tulalip': 'ok' })
     // file is still valid JSON and consistent after interleaved runs
     expect(read(dataPath).dispensaries[0].deals).toEqual([validDeal])
+  })
+})
+
+describe('applyIngest — recorded address and position (ADR-127)', () => {
+  it('writes them into the store on every update, also when the update has no deals', async () => {
+    for (const deals of [[validDeal], []]) {
+      const { dataPath } = seed()
+      const file = read(dataPath)
+      Object.assign(file.dispensaries[0], { id: 'hangar-420-west', address: 'old', lat: 47, lng: -122 })
+      writeFileSync(dataPath, JSON.stringify(file))
+
+      await applyIngest([{ dispensaryId: 'hangar-420-west', deals }], dataPath)
+
+      expect(read(dataPath).dispensaries[0]).toMatchObject({
+        address: '15919 Highway 99, Lynnwood, WA 98087',
+        lat: 47.8545275,
+        lng: -122.2905244,
+      })
+    }
+  })
+
+  it('leaves a store alone whose location is not recorded', () => {
+    const store = { id: 'constructor', lat: 1, lng: 2, address: 'x' } as unknown as Dispensary
+    syncRecordedLocation(store)
+    expect(store).toMatchObject({ lat: 1, lng: 2, address: 'x' })
   })
 })

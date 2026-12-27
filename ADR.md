@@ -1287,6 +1287,16 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 **Consequences**: The note, the counts and the menu walk need the first night run after publishing. Until then the pages show no note and no listing count. Evening visitors keep seeing the night prices of the four stores, with the note.
 **Testing**: Server, client and collector tests, full root build, and the pages of the server with the sales of December 26 switched on. The menu walk was not tried against Dutchie.
 
+### ADR-127: Deals updates write a store's recorded position; the hourly job leaves minute 0
+**Status**: Accepted (2026-12-27)
+**Date**: 2026-12-27
+**Context**: Publishing ADR-125 and ADR-126 stopped on a merge conflict in `data.json`. In a store's record the position stands directly under the deals. The deals update of 6:13 AM had emptied the deals of three stores whose positions ADR-125 corrects, so both sides changed neighbouring lines. The update that would have ended the conflict came five hours late: after 6:11 AM, GitHub started no scheduled run until about 11:24 AM. The run list showed none failed and none waiting. Its schedule says hourly; before October 23 and again since December 26 it really ran 4 to 7 times a day.
+**Decision**:
+1. `applyIngest` writes the address and the checked position from `geocodeStores.ts` into the store's record on every update. A correction belongs in that file only. In `data.json` the positions of CannaZone Old Hwy 99, Hangar 420 Machias and Hangar 420 West go back to the old values, which removes the conflict. The first deals update after publishing, which the publish itself starts, corrects them on the site and on GitHub.
+2. The job runs at minute 23 instead of 0. GitHub names the full hour as the worst time for late and dropped runs. Whether that is enough has to be seen from the run list.
+**Consequences**: For the few minutes between publishing and that update, the three stores keep their old position. The test that compares positions in `data.json` with the recorded ones is replaced by tests of the write.
+**Testing**: Server tests, full root build, and a trial merge with GitHub's current commits and with a daytime update.
+
 ---
 
 ## Technical Constraints

@@ -4,11 +4,24 @@ import path from 'node:path'
 import { atomicWriteJson } from './atomicWrite.js'
 import { withDataLock } from './dataStore.js'
 import { normalizeDeals } from './normalizeDeals.js'
-import type { ApiDataResponse } from '../../client/src/types/index.js'
+import { STORE_ADDRESSES, VERIFIED_COORDS } from '../scripts/geocodeStores.js'
+import type { ApiDataResponse, Dispensary } from '../../client/src/types/index.js'
 import type { IngestEntry, IngestResult } from '../types/index.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const DEFAULT_DATA_PATH = path.join(__dirname, '../data/data.json')
+
+// The address and checked map position in geocodeStores.ts are the recorded ones (ADR-125), so
+// every deals update writes them into the store's record (ADR-127). In data.json the position
+// sits right under the deals, which GitHub rewrites all day. A correction made there by hand
+// clashes with the next deals update; a correction made in geocodeStores.ts does not.
+export function syncRecordedLocation(store: Dispensary): void {
+  if (Object.hasOwn(STORE_ADDRESSES, store.id)) store.address = STORE_ADDRESSES[store.id]
+  if (Object.hasOwn(VERIFIED_COORDS, store.id)) {
+    store.lat = VERIFIED_COORDS[store.id].lat
+    store.lng = VERIFIED_COORDS[store.id].lng
+  }
+}
 
 // Push-ingest (ADR-034 Goal A): applies externally scraped deals pushed via POST
 // /api/ingest into data.json. Per-dispensary last-known-good semantics — empty/invalid
@@ -36,6 +49,7 @@ export async function applyIngest(
         results[entry.dispensaryId] = 'unknown'
         continue
       }
+      syncRecordedLocation(dispensary)
 
       // normalize at the ingestion chokepoint so
       // junk never reaches data.json or filterActiveDeals

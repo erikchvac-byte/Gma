@@ -54,11 +54,18 @@ describe('store registry / seed data integrity', () => {
 
   // ADR-125: a wrong address stayed on two store cards for six months, and the same wrong
   // address made a real store look like a duplicate (ADR-056).
-  it('every store shows the address and map position recorded with their source', () => {
+  it('every store shows the address recorded with its source', () => {
     for (const d of dispensaries) {
       expect(d.address, `address of ${d.id}`).toBe(STORE_ADDRESSES[d.id])
-      const coords = VERIFIED_COORDS[d.id]
-      if (coords) expect({ lat: d.lat, lng: d.lng }, `map position of ${d.id}`).toEqual(coords)
+    }
+  })
+
+  // The next deals update writes these into data.json (applyIngest, ADR-127), so the seed may
+  // lag behind a correction for a few hours, but only for a store that is in both lists.
+  it('every checked map position belongs to a store and sits inside Washington', () => {
+    for (const [id, c] of Object.entries(VERIFIED_COORDS)) {
+      expect(ids.has(id), id).toBe(true)
+      expect(inWaBounds(c.lat, c.lng), id).toBe(true)
     }
   })
 
