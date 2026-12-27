@@ -133,6 +133,21 @@ describe('buildRegionalPriceFloorReport (derivation-2.3)', () => {
       expect(first.storeCount).toBe(2)
     })
 
+    it('counts the members that supplied a price apart from the cluster size (ADR-121)', () => {
+      const report = buildRegionalPriceFloorReport(
+        [disparity()],
+        presence(['store-a', 'Flower'], ['store-b', 'Flower'], ['store-unread', 'Flower']),
+        geo([
+          ['store-a', { lat: BASE_LAT, lng: LNG }],
+          ['store-b', { lat: BASE_LAT, lng: LNG }],
+          ['store-unread', { lat: BASE_LAT, lng: LNG }],
+        ]),
+        status(),
+      )
+      expect(report.clusters[0].storeCount).toBe(3)
+      expect(report.clusters[0].pricedStoreCount).toBe(2)
+    })
+
     it('a store with null or absent geo is unclustered + counted, and contributes no presence and no floor offer', () => {
       const report = buildRegionalPriceFloorReport(
         [

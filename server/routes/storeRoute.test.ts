@@ -357,6 +357,17 @@ describe('buildDirectAnswer (extractable lede)', () => {
     expect(buildDirectAnswer(base, 0, 0, now)).toContain('has no active deals right now')
   })
 
+  it('says the deals are not known for a store whose menu it cannot read (ADR-121)', () => {
+    const jet = { ...base, id: 'jet-cannabis-everett', name: 'Jet Cannabis' } as Dispensary
+    const s = buildDirectAnswer(jet, 0, 0, now)
+    expect(s).toContain('its current deals are not known')
+    expect(s).not.toContain('no active deals')
+    expect(s).not.toContain('As of')
+    const page = renderStoreHtml(jet, [], undefined, now)
+    expect(page).toContain("cannot read this store's menu at the moment, so none are listed")
+    expect(page).not.toContain('No active deals right now')
+  })
+
   it('omits the "As of" date on an unparseable / never-ingested timestamp', () => {
     const seed = { ...base, lastFetchedAt: new Date(0).toISOString() } as Dispensary
     expect(buildDirectAnswer(seed, 3, 0)).not.toContain('As of')

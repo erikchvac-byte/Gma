@@ -162,3 +162,7 @@ finally {
     Remove-Item -Path $lockFile -ErrorAction SilentlyContinue
     Write-Log '=== dutchie local ingest end ==='
 }
+
+# Hand the scrape's failure to the Scheduled Task, so its last result is not 0 after a run that
+# failed (ADR-121). Reached only when the scrape itself ran; earlier aborts exit 1 above.
+if ($scrapeExit -ne 0) { exit 1 }

@@ -8,6 +8,7 @@ import { parseCity, regionForStore, type Region } from '../utils/regionModel.js'
 import { AGE_NOTICE } from '../utils/renderShellBody.js'
 import { positioningDisclaimerHtml } from '../utils/positioningDisclaimer.js'
 import { areDealsExpired } from '../utils/dealExpiry.js'
+import { isMenuUnreadable } from '../utils/unreadableMenus.js'
 import { GA_HEAD_SNIPPET } from './gaSnippet.js'
 import { socialMetaTags } from '../utils/socialMeta.js'
 
@@ -198,6 +199,14 @@ export function buildDirectAnswer(
   const prefix = asOf ? `As of ${asOf}, ` : ''
   const city = parseCity(store.address)
   const place = city ? `a licensed cannabis retailer in ${city}, WA` : 'a licensed Washington cannabis retailer'
+  // The store's menu is not on the source we read, so an empty result says nothing (ADR-121).
+  // No date either: "checked today" would be true of an empty page, not of the store.
+  if (isMenuUnreadable(store)) {
+    return (
+      `${store.name} is ${place}. Gmas List cannot read this store's menu at the moment, ` +
+      `so its current deals are not known. Check with the store before you drive.`
+    )
+  }
   // Past the display expiry nothing about "today" is known, so claim nothing (ADR-119).
   if (areDealsExpired(store.lastFetchedAt, now)) {
     const checked = asOf ? ` Its deals were last checked on ${asOf}, so current deals are not known.` : ' Its current deals are not known.'
@@ -277,6 +286,8 @@ export function renderStoreHtml(
       ? `<ul>${activeDeals
           .map((deal) => `<li>${escapeHtml(String(deal.description ?? ''))}</li>`)
           .join('')}</ul>`
+      : isMenuUnreadable(store)
+      ? `<p>Gmas List cannot read this store's menu at the moment, so none are listed. View the store's website for what is on today.</p>`
       : expired
       ? `<p>Gmas List has not been able to check this store's deals recently, so none are listed. View the store's website for what is on today.</p>`
       : `<p>No active deals right now. Deals are set by each retailer and change throughout the day — check back later or view the store's website.</p>`

@@ -74,6 +74,10 @@ export async function runProductScrape(
   // Append every observation via the configured sink (DB locally, JSON in tests/bridge).
   if (records.length > 0) {
     await persist(records, now)
+  } else {
+    // One empty menu is soft; every menu empty is a dead source (ADR-120/121), never a success.
+    ok = false
+    console.error('[productsRun] no store returned a single product')
   }
 
   return { ok, results, recordsWritten: records.length }

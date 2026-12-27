@@ -78,12 +78,22 @@ describe('runProductScrape (commit-back scrape, CAP-4/CAP-6)', () => {
     expect(readProducts(productsPath).products['good::p1']).toBeDefined()
   })
 
-  it('an empty menu is soft (0), not an error', async () => {
-    const registry = { 'store-a': async () => [] }
-    const out = await runProductScrape({ stores: ['store-a'], registry, productsPath, now: 'T1' })
-    expect(out.ok).toBe(true)
-    expect(out.results).toEqual({ 'store-a': 0 })
+  it('every menu empty fails the run (ADR-121)', async () => {
+    const out = await runProductScrape({
+      stores: ['a', 'b'],
+      registry: { a: async () => [], b: async () => [] },
+      persist: () => undefined,
+    })
+    expect(out.ok).toBe(false)
     expect(out.recordsWritten).toBe(0)
+  })
+
+  it('an empty menu is soft (0), not an error', async () => {
+    const registry = { 'store-a': async () => [], 'store-b': async () => [raw()] }
+    const out = await runProductScrape({ stores: ['store-a', 'store-b'], registry, productsPath, now: 'T1' })
+    expect(out.ok).toBe(true)
+    expect(out.results).toEqual({ 'store-a': 0, 'store-b': 1 })
+    expect(out.recordsWritten).toBe(1)
   })
 
   it('flags a missing scraper as error', async () => {

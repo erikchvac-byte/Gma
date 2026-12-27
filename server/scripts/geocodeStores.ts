@@ -35,7 +35,7 @@ export const STORE_ADDRESSES: Record<string, string> = {
   'sweet-relief-mt-vernon': '14637 State Route 20, Mount Vernon, WA 98273', // AllBud / operator
   'the-vault-silvana': '1323 Pioneer Highway, Stanwood, WA 98292', // thevaultcannabis.com/silvana
   // — Everett / Lynnwood —
-  'kushmart-north': '6309 Evergreen Way, Everett, WA 98203', // Yelp (now Kush21 Everett North)
+  'kushmart-north': '6309 Evergreen Way, Everett, WA 98203', // Yelp; Lidz Cannabis Everett North since at least 2026-12 (lidzcannabis.com/stores)
   'local-roots-everett-128th': '517 128th Street SW, Everett, WA 98204', // mylocalroots.com / Yelp
   'hangar-420-everett': '14221 Lake Rd, Everett, WA 98087', // hangar420wa.com store locator (Everett)
   'hangar-420-west': '15919 Highway 99, Lynnwood, WA 98087', // hangar420wa.com store locator (Lynnwood / "West")

@@ -29,6 +29,7 @@ function cluster(over: Partial<RegionalCluster> = {}): RegionalCluster {
     centroidLat: over.centroidLat ?? 48,
     centroidLng: over.centroidLng ?? -122,
     storeCount: over.storeCount ?? memberDispensaryIds.length,
+    pricedStoreCount: over.pricedStoreCount,
     floors: over.floors ?? [floor()],
     categoriesPresent: over.categoriesPresent ?? ['Concentrate'],
     availabilityGaps: over.availabilityGaps ?? [],
@@ -86,6 +87,15 @@ describe('buildRegions', () => {
       cities,
     )
     expect(r).toEqual([])
+  })
+
+  it('quotes the stores that supplied a price, not every member (ADR-121)', () => {
+    const members = { memberDispensaryIds: ['store-a', 'store-b'], storeCount: 2 }
+    const withPriced = buildRegions(report([cluster({ ...members, pricedStoreCount: 1 })]), cities)
+    expect(withPriced[0].storeCount).toBe(1)
+    expect(withPriced[0].memberDispensaryIds).toEqual(['store-a', 'store-b'])
+    // an artifact derived before the field existed keeps the old count
+    expect(buildRegions(report([cluster(members)]), cities)[0].storeCount).toBe(2)
   })
 
   it('names a region after its dominant (modal) member city', () => {

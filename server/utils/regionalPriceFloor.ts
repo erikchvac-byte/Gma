@@ -82,6 +82,10 @@ export interface RegionalCluster {
   centroidLat: number
   centroidLng: number
   storeCount: number
+  // Members with at least one price in the comparisons below. storeCount also counts members
+  // whose menu is not being read any more, so it must not be quoted as the pages' basis (ADR-121).
+  // Optional: artifacts derived before ADR-121 lack it.
+  pricedStoreCount?: number
   floors: RegionalFloor[]
   categoriesPresent: string[]
   availabilityGaps: string[]
@@ -218,9 +222,11 @@ export function buildRegionalPriceFloorReport(
     // emit a floor row with the min price and ALL stores tied at it (1.4 tie lesson: never crown
     // one store on a tie). Prices pass through verbatim (reconcile with disparities.json).
     const floors: RegionalFloor[] = []
+    const pricedIds = new Set<string>()
     for (const d of disparities) {
       const offers = d.storesCarrying.filter((s) => memberSet.has(s.dispensaryId))
       if (offers.length === 0) continue // no row (NOT an exclusion — ≥2-store is global to the oracle)
+      for (const s of offers) pricedIds.add(s.dispensaryId)
       const floorPrice = Math.min(...offers.map((s) => s.price))
       const floorDispensaryIds = offers
         .filter((s) => s.price === floorPrice)
@@ -265,6 +271,7 @@ export function buildRegionalPriceFloorReport(
       centroidLat,
       centroidLng,
       storeCount: memberIds.length,
+      pricedStoreCount: pricedIds.size,
       floors,
       categoriesPresent,
       availabilityGaps,

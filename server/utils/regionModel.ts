@@ -61,7 +61,7 @@ export interface Region {
   cities: string[] // distinct member cities, sorted — honest coverage disclosure
   clusterId: string
   memberDispensaryIds: string[] // all cluster member store ids — lets a /store map to its area
-  storeCount: number
+  storeCount: number // stores whose prices the region's pages are based on (ADR-121)
   floors: RegionalFloor[] // renderable floors only
   categories: RegionCategory[] // categories present, by floor count desc then name
 }
@@ -180,7 +180,12 @@ export function buildRegions(
       cities,
       clusterId: typeof c.clusterId === 'string' ? c.clusterId : slug,
       memberDispensaryIds: [...c.memberDispensaryIds],
-      storeCount,
+      // The cluster size decided above whether the region exists; what the pages quote is how
+      // many of its stores actually supplied a price (ADR-121).
+      storeCount:
+        typeof c.pricedStoreCount === 'number' && c.pricedStoreCount > 0
+          ? c.pricedStoreCount
+          : storeCount,
       floors,
       categories,
     })
