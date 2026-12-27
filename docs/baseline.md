@@ -54,11 +54,11 @@ Deals as shown on the live site at 8:03 PM, products from the 6:43 PM collection
 
 | Store | Deals | Products | Note |
 |---|---|---|---|
-| Kush21 Everett (Evergreen Way) | 3 | 2,116 | |
+| Kush21 Everett | 3 | 2,116 | |
 | The Joint, Everett | 1 | 9 | Very low. It listed far more before October. Check again after the night run. |
 | Lidz Cannabis, Everett North | 3 | 1,097 | Was KushMart North. The code still uses the name `kushmart-north`. |
 | Local Roots, Everett (128th) | 8 | 2,000 | |
-| Hangar 420, Everett | 1 | 1,554 | |
+| Hangar 420, Machias | 1 | 1,554 | In Snohomish. The code still uses the name `hangar-420-everett`. |
 | Hangar 420 West | 1 | 1,559 | |
 | Happy Time, Mount Vernon | 2 | 626 | Deals come from its own site |
 | CannaZone, Old Hwy 99 | 1 | 1,614 | |

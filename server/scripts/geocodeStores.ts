@@ -26,7 +26,7 @@ const DATA_PATH = path.join(__dirname, '../data/data.json')
 export const STORE_ADDRESSES: Record<string, string> = {
   // — original 4 (retiring the fixed-origin 98270 distance, ADR-008/011) —
   'remedy-tulalip': '9226 34th Avenue NE, Tulalip, WA 98271', // Tulalip reservation; Yelp/loc8nearme
-  'kush21-everett-evergreen': '8911 Evergreen Way, Everett, WA 98208', // Waze/operator
+  'kush21-everett-evergreen': '11311 Highway 99, Everett, WA 98204', // kush21.com/kush21-everett (was Zips). 8911 Evergreen Way is Kushman's, another store (ADR-125)
   'the-joint-everett': '9506 19th Ave SE, Everett, WA 98208', // thejointllc.com / Yelp
   'jet-cannabis-everett': '13224 Highway 99, Everett, WA 98204', // jetcannabisco.com / Yelp
   // — Skagit / Stanwood / Camano —
@@ -37,7 +37,7 @@ export const STORE_ADDRESSES: Record<string, string> = {
   // — Everett / Lynnwood —
   'kushmart-north': '6309 Evergreen Way, Everett, WA 98203', // Yelp; Lidz Cannabis Everett North since at least 2026-12 (lidzcannabis.com/stores)
   'local-roots-everett-128th': '517 128th Street SW, Everett, WA 98204', // mylocalroots.com / Yelp
-  'hangar-420-everett': '14221 Lake Rd, Everett, WA 98087', // hangar420wa.com store locator (Everett)
+  'hangar-420-everett': '1423 S Machias Rd, Snohomish, WA 98290', // hangar420wa.com/locations/machias; Dutchie calls the menu "Hangar 420 Machias/Riverside" (ADR-125)
   'hangar-420-west': '15919 Highway 99, Lynnwood, WA 98087', // hangar420wa.com store locator (Lynnwood / "West")
   // — Whatcom / Bellingham —
   'evolve-cannabis-bellingham': '4712 Pacific Hwy, Bellingham, WA 98226', // evolvewashington.com / Yelp
@@ -57,6 +57,12 @@ export const STORE_ADDRESSES: Record<string, string> = {
 export const VERIFIED_COORDS: Record<string, { lat: number; lng: number }> = {
   'remedy-tulalip': { lat: 48.0803125, lng: -122.1861767 }, // OSM POI "Remedy Tulalip" (reverse-geocode confirmed), Quil Ceda Village
   'local-roots-everett-128th': { lat: 47.8826827, lng: -122.240823 }, // Google Maps place pin "Local Roots Cannabis in Everett"
+  // The next five replace Nominatim results that were for another address or for the whole street (ADR-125).
+  'kush21-everett-evergreen': { lat: 47.8955561, lng: -122.2525734 }, // US Census geocoder, 11311 State Rte 99
+  'hangar-420-everett': { lat: 47.9829696, lng: -122.0395958 }, // map on hangar420wa.com/locations/machias; Census agrees within 100 ft
+  'hangar-420-west': { lat: 47.8545275, lng: -122.2905244 }, // map on hangar420wa.com/locations/lynnwood; Census agrees within 0.05 mi
+  'cannazone-old-hwy-99': { lat: 48.3974569, lng: -122.3354605 }, // US Census geocoder, 3010 Old Highway 99 S Rd
+  'jet-cannabis-everett': { lat: 47.8782839, lng: -122.2688741 }, // US Census geocoder, 13224 State Rte 99
   'cannazone-bellingham': { lat: 48.846368, lng: -122.486043 }, // greentripz embedded Google Maps coord, 5655 Guide Meridian
 }
 

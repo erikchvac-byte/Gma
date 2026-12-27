@@ -524,7 +524,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 **Testing**: client **383 green**, server **260 green**; full `npm run build` (client `tsc -b && vite build` + server `tsc`) clean; `grep nationalMpg client/src server` = zero. 3-reviewer adversarial pass (blind/edge/acceptance) — acceptance auditor fully compliant; one normalize patch + the address-gate reversal applied.
 
 ### ADR-056: Remove Duplicate Store `kushmans-everett-evergreen-way` (same site as `kush21-everett-evergreen`)
-**Status**: Accepted (2026-06-26)
+**Status**: Accepted (2026-06-26). **Its reason was wrong; corrected by ADR-125 (2026-12-26):** Kush21 (11311 Highway 99, licence 438816) and Kushman's (8911 Evergreen Way, licence 426731) are two stores. The address recorded for Kush21 was Kushman's. Kushman's has not been put back; whether to add it is Erik's open decision.
 **Context**: The chunk-1 review (ADR-055) surfaced that `kush21-everett-evergreen` and `kushmans-everett-evergreen-way` carried the identical address (`8911 Evergreen Way`, verbatim from `STORE_ADDRESSES`, "same site as Kush21 Evergreen") and already shared `lat`/`lng` since the ADR-044 geocode. Erik confirmed they are the same physical shop.
 **Decision**: Removed `kushmans-everett-evergreen-way` entirely (same pattern as ADR-045): from `server/data/data.json` (21→**20 stores**), `server/data/products.json` (−272 product observations), `DUTCHIE_STORE_IDS` (`dutchie-stores.ts`), and `STORE_ADDRESSES` (`geocodeStores.ts`). `kush21-everett-evergreen` is retained as the canonical record for that site.
 **Rationale**: Two records for one shop showed users a duplicate and double-scraped the same menu. Removing the duplicate (not kush21) keeps the canonical wired original. The `storeRegistry.test.ts` guard rail (ADR-045) enforces no orphan registry/product-scrape ids, so removal had to span all four sites.
@@ -1250,6 +1250,22 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 **Rationale**: 404 and not 410: the stores may come back, and a page that returns under the same address should be picked up again.
 **Consequences**: 14 stores, 37 pages in the sitemap (was 41). `alertGate` reads `/api/data`, so Remedy no longer turns every hourly run red; a red run means something again. The nightly link check reads the same address and checks 14 links. The price files committed before the next calculation still name Jet Cannabis and Salish Coast on some price pages; the calculation at 3 AM removes them. Search engines drop the four addresses the next time they visit them.
 **Testing**: `takenDownStores` tests run the real routes on the committed `data.json`; `deriveFactsRun` has a case for the price files. A crawl of the built site with the price files calculated from the December 26 prices finds none of the four names on any page.
+
+### ADR-125: Two stores had the wrong address, four map positions were off
+**Status**: Accepted (2026-12-26). Corrects the reason given in ADR-056.
+**Date**: 2026-12-26
+**Context**: Checking which stores are missing from the site showed that two covered stores had an address that is not theirs. Distance, gas cost and the "nearest first" order are calculated from the map position, so those were wrong too. All 14 stores on the site were then checked: address against the state licence data (a public directory built from the state's file of 2026-12-15, because that file could not be opened) and the stores' own sites where they give one; name and city against the title of the Dutchie menu that the site reads; map position against the US Census geocoder.
+**Findings**:
+1. `kush21-everett-evergreen` showed 8911 Evergreen Way. Its own site, the state data and JointCommerce give 11311 Highway 99, Everett. 8911 Evergreen Way is Kushman's, a different store. The menu that the site reads is Kush21's, so its deals and prices were right.
+2. `hangar-420-everett` showed 14221 Lake Rd. Its Dutchie menu is titled "Hangar 420 Machias/Riverside, Snohomish", and the chain's own site lists four stores, one of them Machias at 1423 S Machias Rd, Snohomish, and none on Lake Rd. Leafly's page and an old Dutchie page title in search results still say Lynnwood, so the store probably moved and kept its Dutchie address. That it moved is inferred, not confirmed.
+3. Three positions belonged to the street and not to the building: Hangar 420 West was off by 0.4 miles, CannaZone Old Hwy 99 by 0.9, and Jet Cannabis (not on the site, ADR-124) by 2.3.
+4. The other ten stores' addresses match, and their positions are within 0.15 miles. The Census geocoder does not know 5655 Guide Meridian (CannaZone Bellingham); its position keeps its earlier source.
+**Decision**:
+1. Address and position corrected in `data.json` and `geocodeStores.ts`, with sources. Kush21 moves 1.8 miles, Hangar 420 Machias 10.4 miles.
+2. Shown names: "Kush21 Everett" (without "Evergreen Way") and "Hangar 420 - Machias", as the stores call themselves. The ids, and with them the page addresses and the price history, stay.
+3. `storeRegistry.test.ts` fails when `data.json` and `geocodeStores.ts` disagree or two stores share an address.
+**Consequences**: Hangar 420 Machias stays in the Everett area (8.8 miles from the nearest store there; the limit is 10). Kushman's is not on the site; adding it is Erik's decision.
+**Testing**: Server and client tests, full root build, and the store pages of the built site.
 
 ---
 

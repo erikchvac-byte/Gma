@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
-import { inWaBounds } from '../scripts/geocodeStores.js'
+import { inWaBounds, STORE_ADDRESSES, VERIFIED_COORDS } from '../scripts/geocodeStores.js'
 import { DUTCHIE_STORE_IDS, dutchieProductScrapers } from './dutchie-stores.js'
 import type { ApiDataResponse } from '../../client/src/types/index.js'
 
@@ -50,6 +50,21 @@ describe('store registry / seed data integrity', () => {
       .filter((d) => !(Number.isFinite(d.lat) && Number.isFinite(d.lng) && inWaBounds(d.lat as number, d.lng as number)))
       .map((d) => d.id)
     expect(offenders, `not WA-geocoded: ${offenders.join(', ')}`).toEqual([])
+  })
+
+  // ADR-125: a wrong address stayed on two store cards for six months, and the same wrong
+  // address made a real store look like a duplicate (ADR-056).
+  it('every store shows the address and map position recorded with their source', () => {
+    for (const d of dispensaries) {
+      expect(d.address, `address of ${d.id}`).toBe(STORE_ADDRESSES[d.id])
+      const coords = VERIFIED_COORDS[d.id]
+      if (coords) expect({ lat: d.lat, lng: d.lng }, `map position of ${d.id}`).toEqual(coords)
+    }
+  })
+
+  it('no two stores share an address', () => {
+    const addresses = dispensaries.map((d) => d.address)
+    expect(new Set(addresses).size).toBe(addresses.length)
   })
 
   it('store ids are unique', () => {
