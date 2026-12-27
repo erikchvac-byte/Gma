@@ -37,7 +37,9 @@ export default defineConfig({
       // llms.txt is an Express route too (ADR-081) — same rule.
       '/llms.txt': 'http://localhost:3001',
       // /healthz is the Express keep-warm probe — proxy it so dev parity holds.
-      '/healthz': 'http://localhost:3001'
+      '/healthz': 'http://localhost:3001',
+      // /status/deals and /status/prices are Express routes too (ADR-122).
+      '/status': 'http://localhost:3001'
     }
   },
   test: {

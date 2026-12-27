@@ -1,0 +1,292 @@
+#Requires -Version 5.1
+<#
+.SYNOPSIS
+  Shows a window on this PC when a GmaS scheduled task failed or stopped running, and once a month
+  the result of the test of newer versions (ADR-122). No network calls, no AI, commits nothing.
+
+.DESCRIPTION
+  Every *-local.ps1 runner starts this script hidden as its first step. It waits for that run to end,
+  then asks Windows Task Scheduler for the last result of ALL tasks named "GmaS*". So it also sees
+  runs that died before they could log anything, and one task can report another that never started.
+
+  The window stays until OK is pressed, so a failure at 2 AM is still there in the morning. OK marks
+  those runs as seen; the next failed run is shown again. While open it checks again every 5 minutes
+  and closes by itself once nothing is wrong. Only one window is open at a time. If the PC restarts
+  before OK is pressed, the next nightly run shows it again.
+
+  KNOWN CASE: Weedmaps refuses every request (HTTP 406, ADR-121), so its task fails every night.
+  That is not shown on its own, only as a last line when something else is. If its log shows any
+  other error, it is shown like every other failure.
+
+.NOTES
+  See what it would say, without a window:
+    powershell -NoProfile -ExecutionPolicy Bypass -File scripts\task-alert.ps1 -List
+#>
+[CmdletBinding()]
+param(
+    # Wait for this process (the runner) to end before looking at the results.
+    [int]$WaitForPid = 0,
+    # Print the findings as JSON instead of showing a window. Marks nothing as seen.
+    [switch]$List,
+    [string]$StateDir = (Join-Path $HOME 'GmaS-data\task-alerts'),
+    # For tests: a JSON file that stands in for Task Scheduler, the logs' home folder and the clock.
+    [string]$FixturePath,
+    # For tests: show the window fully transparent, press OK after this many milliseconds, and write
+    # what was on it to shown.json in StateDir.
+    [int]$TestCloseMs = 0
+)
+
+# A warning script must not die on a side problem (a missing log, a task without a trigger).
+$ErrorActionPreference = 'Continue'
+
+$fixture = if ($FixturePath) { Get-Content $FixturePath -Raw -Encoding utf8 | ConvertFrom-Json } else { $null }
+$homeDir = if ($fixture) { $fixture.home } else { $HOME }
+$seenFile = Join-Path $StateDir 'seen.txt'
+
+# What each task is for, in the words the window uses, and where its log is. A GmaS task that is not
+# listed here is still checked; it only gets no explanation.
+$about = @{
+    'GmaS Dutchie Ingest'      = @{ Does = 'Collects store prices. While it fails, prices on the site get old.'; Logs = 'Dev\Happy-dutchie-ingest\.dutchie-ingest\ingest-*.log' }
+    'GmaS Weedmaps Ingest'     = @{ Does = 'Collects prices from Weedmaps.'; Logs = 'Dev\Happy-weedmaps-ingest\.weedmaps-ingest\ingest-*.log' }
+    'GmaS Derive Facts'        = @{ Does = 'Calculates the price comparisons and sends them to the site.'; Logs = 'Dev\Happy-ingest\.derive-ingest\derive-*.log' }
+    'GmaS Store Link Check'    = @{ Does = 'Checks that the links to the stores still work.'; Logs = 'Dev\Happy-linkcheck\.linkcheck\linkcheck-*.log' }
+    'GmaS Reddit Monitor'      = @{ Does = 'Looks for Reddit posts the site can answer. The site itself does not need it.'; Logs = 'GmaS-data\reddit-runs\reddit-*.log' }
+    'GmaS AI Citation Monitor' = @{ Does = 'Checks weekly whether AI search names the site. The site itself does not need it.'; Logs = 'GmaS-data\citation-runs\citation-*.log' }
+}
+
+function Get-Now { if ($fixture) { [datetime]$fixture.now } else { Get-Date } }
+
+function Format-When([datetime]$t) {
+    $t.ToString('MMMM d, h:mm tt', [Globalization.CultureInfo]::InvariantCulture)
+}
+
+function Get-GmasTasks {
+    if ($fixture) {
+        return @($fixture.tasks | ForEach-Object {
+            [pscustomobject]@{ Name = $_.name; Disabled = [bool]$_.disabled; Weekly = [bool]$_.weekly; LastRun = [datetime]$_.lastRun; Result = [int64]$_.result }
+        })
+    }
+    foreach ($t in Get-ScheduledTask -TaskName 'GmaS*') {
+        $info = $t | Get-ScheduledTaskInfo
+        [pscustomobject]@{
+            Name     = $t.TaskName
+            Disabled = ("$($t.State)" -eq 'Disabled')
+            Weekly   = [bool]($t.Triggers | Where-Object { "$($_.CimClass.CimClassName)" -match 'Weekly' })
+            LastRun  = if ($info.LastRunTime) { $info.LastRunTime } else { [datetime]'1999-11-30' }
+            Result   = [int64]$info.LastTaskResult
+        }
+    }
+}
+
+# The lines of the newest log that belong to its last run.
+function Get-LastRunLines($task) {
+    $info = $about[$task.Name]
+    if (-not $info) { return @() }
+    $log = Get-ChildItem -Path (Join-Path $homeDir $info.Logs) -ErrorAction SilentlyContinue |
+        Sort-Object Name | Select-Object -Last 1
+    # A log older than the failed run says nothing about that run.
+    if (-not $log -or $log.LastWriteTime -lt $task.LastRun.AddMinutes(-1)) { return @() }
+    $lines = @(Get-Content $log.FullName -Encoding utf8)
+    $start = 0
+    for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i] -match '=== .* start') { $start = $i } }
+    return @($lines | Select-Object -Skip $start)
+}
+
+function Get-Reason($lines) {
+    $line = $lines | Where-Object { $_ -cmatch 'ERROR|WARN|ALERT' } | Select-Object -Last 1
+    if (-not $line) { return '' }
+    $text = ($line -replace '^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\s+', '') -replace '^(ERROR|WARN):\s*', ''
+    if ($text.Length -gt 220) { $text = $text.Substring(0, 220) + '...' }
+    return $text
+}
+
+function Test-WeedmapsRefusal($task, $lines) {
+    if ($task.Name -ne 'GmaS Weedmaps Ingest') { return $false }
+    $errors = @($lines | Where-Object { $_ -match 'Error:' })
+    return ($errors.Count -gt 0 -and @($errors | Where-Object { $_ -notmatch 'HTTP 406' }).Count -eq 0)
+}
+
+# The monthly test writes its result into the repository on GitHub. Every nightly run fetches it, so
+# it is read from there and not from a working folder, which can be older.
+function Get-VersionCheck {
+    if ($fixture) { return $fixture.versionCheck }
+    $repo = Split-Path -Parent $PSScriptRoot
+    $json = (& git -C $repo show 'origin/master:.github/version-check.json' 2>$null) -join "`n"
+    if ($LASTEXITCODE -ne 0 -or -not $json) { return $null }
+    try { return ($json | ConvertFrom-Json) } catch { return $null }
+}
+
+# Everything there is to say now: Problems and News each carry a Key, by which OK marks them seen.
+function Get-Findings {
+    $now = Get-Now
+    $items = @()
+    $quiet = @()
+    foreach ($task in @(Get-GmasTasks)) {
+        if ($task.Disabled -or $task.Result -eq 267011) { continue }   # switched off, or never ran yet
+        $does = if ($about[$task.Name]) { $about[$task.Name].Does } else { '' }
+
+        $limit = if ($task.Weekly) { 9 } else { 2.25 }   # days; one missed night is not a stop
+        if (($now - $task.LastRun).TotalDays -gt $limit) {
+            $items += [pscustomobject]@{
+                Kind = 'stopped'; Key = ('{0}|stopped|{1:yyyyMMdd}' -f $task.Name, $now)
+                Title = "$($task.Name) has stopped running"
+                Text = @($does, "Last run: $(Format-When $task.LastRun).")
+            }
+            continue
+        }
+        if ($task.Result -in 0, 267008, 267009) { continue }           # fine, ready, or running now
+
+        $lines = Get-LastRunLines $task
+        if (Test-WeedmapsRefusal $task $lines) {
+            $quiet += 'Weedmaps still refuses to give its prices. That is known, so it gets no warning of its own.'
+            continue
+        }
+        $reason = Get-Reason $lines
+        $items += [pscustomobject]@{
+            Kind = 'failed'; Key = ('{0}|{1:s}' -f $task.Name, $task.LastRun)
+            Title = "$($task.Name) failed on $(Format-When $task.LastRun)"
+            Text = @(
+                $does
+                $(if ($reason) { "Its log says: $reason" } else { "Its log gives no reason. Windows recorded result $($task.Result)." })
+            )
+        }
+    }
+
+    $check = Get-VersionCheck
+    if ($check) {
+        $ran = ([datetime]$check.ranAt).ToLocalTime()
+        if (($now - $ran).TotalDays -gt 40) {
+            $items += [pscustomobject]@{
+                Kind = 'stopped'; Key = ('versions|stopped|{0:yyyyMMdd}' -f $now)
+                Title = 'The monthly test of newer versions has stopped running'
+                Text = @("Last run: $(Format-When $ran).")
+            }
+        } else {
+            $bad = @($check.checks | Where-Object { -not $_.ok })
+            $items += [pscustomobject]@{
+                Kind = $(if ($bad | Where-Object { $_.live }) { 'failed' } else { 'news' })
+                Key = "versions|$($check.ranAt)"
+                Title = "Monthly test of newer versions, $($ran.ToString('MMMM d', [Globalization.CultureInfo]::InvariantCulture)): $(@($check.checks).Count - $bad.Count) of $(@($check.checks).Count) passed"
+                Text = @($check.checks | ForEach-Object { "$(if ($_.ok) { 'Works' } else { 'FAILS' }): $($_.label)$(if ($_.versions) { " ($($_.versions))" })" }) +
+                    'This was only a test. Nothing on the live site was changed. A newer version that FAILS must not be switched on yet.'
+            }
+        }
+    }
+
+    $seen = if (Test-Path $seenFile) { @(Get-Content $seenFile -Encoding utf8) } else { @() }
+    [pscustomobject]@{ Items = @($items | Where-Object { $seen -notcontains $_.Key }); Quiet = $quiet }
+}
+
+function Get-WindowText($found) {
+    $out = @()
+    foreach ($i in $found.Items) { $out += $i.Title; $out += @($i.Text | Where-Object { $_ }); $out += '' }
+    if ($found.Items | Where-Object { $_.Kind -ne 'news' }) {
+        $out += 'To have it fixed, tell Claude what this window says.'
+        $out += ''
+    }
+    $out += $found.Quiet
+    return (($out -join "`r`n").TrimEnd())
+}
+
+function Get-WindowTitle($found) {
+    $n = @($found.Items | Where-Object { $_.Kind -ne 'news' }).Count
+    if ($n -eq 0) { return 'gmaslist.com: result of the monthly test' }
+    return "gmaslist.com: $n problem$(if ($n -ne 1) { 's' }) on this PC"
+}
+
+function Save-Seen($keys) {
+    if (-not (Test-Path $StateDir)) { New-Item -ItemType Directory -Path $StateDir -Force | Out-Null }
+    $old = if (Test-Path $seenFile) { @(Get-Content $seenFile -Encoding utf8) } else { @() }
+    Set-Content -Path $seenFile -Value @(@($old + $keys) | Select-Object -Unique | Select-Object -Last 200) -Encoding utf8
+}
+
+function Update-Window {
+    $script:form.Text = Get-WindowTitle $script:found
+    $script:box.Text = Get-WindowText $script:found
+}
+
+# In a function so that its Windows-only types are only looked up when a window is really shown.
+function Show-Window {
+    Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+    # The runner starts this script with a hidden window, and Windows can apply that to the first window a
+    # process opens. So the form is shown once more by hand, and the test reads back that it is visible.
+    Add-Type -Namespace Gmas -Name Native -MemberDefinition @'
+[DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr hWnd, int nCmdShow);
+[DllImport("user32.dll")] public static extern bool IsWindowVisible(System.IntPtr hWnd);
+'@
+
+    $script:form = New-Object System.Windows.Forms.Form
+    $script:form.ClientSize = New-Object System.Drawing.Size(640, 400)
+    $script:form.StartPosition = 'CenterScreen'
+    $script:form.TopMost = $true
+    $script:form.MinimizeBox = $false
+    $script:form.Icon = [System.Drawing.SystemIcons]::Warning
+    $script:form.Font = New-Object System.Drawing.Font('Segoe UI', 10)
+    if ($TestCloseMs) { $script:form.Opacity = 0; $script:form.ShowInTaskbar = $false }
+
+    $script:box = New-Object System.Windows.Forms.TextBox
+    $script:box.Multiline = $true
+    $script:box.ReadOnly = $true
+    $script:box.ScrollBars = 'Vertical'
+    $script:box.TabStop = $false
+    $script:box.BackColor = [System.Drawing.SystemColors]::Window
+    $script:box.Location = New-Object System.Drawing.Point(12, 12)
+    $script:box.Size = New-Object System.Drawing.Size(616, 330)
+    $script:box.Anchor = 'Top,Bottom,Left,Right'
+
+    $script:ok = New-Object System.Windows.Forms.Button
+    $script:ok.Text = 'OK'
+    $script:ok.Size = New-Object System.Drawing.Size(100, 32)
+    $script:ok.Location = New-Object System.Drawing.Point(528, 356)
+    $script:ok.Anchor = 'Bottom,Right'
+    $script:ok.Add_Click({ Save-Seen @($script:found.Items | ForEach-Object { $_.Key }); $script:form.Close() })
+    $script:form.Controls.AddRange(@($script:box, $script:ok))
+
+    Update-Window
+
+    $script:form.Add_Shown({ [void][Gmas.Native]::ShowWindow($script:form.Handle, 1); $script:ok.Select() })
+
+    $script:timer = New-Object System.Windows.Forms.Timer
+    $script:timer.Interval = if ($TestCloseMs) { $TestCloseMs } else { 300000 }
+    $script:timer.Add_Tick({
+        if ($TestCloseMs) {
+            $script:timer.Stop()
+            if (-not (Test-Path $StateDir)) { New-Item -ItemType Directory -Path $StateDir -Force | Out-Null }
+            [pscustomobject]@{ visible = [Gmas.Native]::IsWindowVisible($script:form.Handle); title = $script:form.Text; text = $script:box.Text } |
+                ConvertTo-Json | Set-Content -Path (Join-Path $StateDir 'shown.json') -Encoding utf8
+            $script:ok.PerformClick()
+            return
+        }
+        $script:found = Get-Findings
+        if ($script:found.Items) { Update-Window } else { $script:form.Close() }
+    })
+    $script:timer.Start()
+    [System.Windows.Forms.Application]::Run($script:form)
+    $script:timer.Dispose()
+}
+
+if ($WaitForPid -gt 0) {
+    Wait-Process -Id $WaitForPid -Timeout 7200 -ErrorAction SilentlyContinue
+    Start-Sleep -Seconds 10   # Task Scheduler records the result just after the process ends
+}
+
+$script:found = Get-Findings
+if ($List) {
+    [pscustomobject]@{
+        title = $(if ($script:found.Items) { Get-WindowTitle $script:found } else { '' })
+        text  = $(if ($script:found.Items) { Get-WindowText $script:found } else { '' })
+        keys  = @($script:found.Items | ForEach-Object { $_.Key })
+        quiet = @($script:found.Quiet)
+    } | ConvertTo-Json -Depth 4
+    exit 0
+}
+if (-not $script:found.Items) { exit 0 }
+
+# One window at a time: an open one picks up the new failure at its next 5-minute look.
+$mutexName = if ($TestCloseMs) { "GmaSTaskAlertTest$PID" } else { 'Local\GmaSTaskAlert' }
+$mutex = New-Object System.Threading.Mutex($false, $mutexName)
+$mine = $false
+try { $mine = $mutex.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $mine = $true }
+if (-not $mine) { exit 0 }
+
+try { Show-Window } finally { $mutex.ReleaseMutex() }

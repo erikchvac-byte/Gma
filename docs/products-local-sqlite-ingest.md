@@ -74,6 +74,22 @@ with `Get-ScheduledTask | ? TaskName -match 'GmaS'`. **If Dutchie accrual ever s
 first thing to check is that `GmaS Dutchie Ingest` exists and is `Ready`** — a missing task (not a
 broken scraper) was the root cause of the 2026-07 outage.
 
+## When a run fails
+
+Each runner starts `scripts/task-alert.ps1` hidden. After the run has ended it reads the last result
+of every "GmaS" scheduled task from Windows and opens a window if one failed or stopped running
+(ADR-122). The window stays until OK is pressed. To see what it would say, without a window:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/task-alert.ps1 -List
+```
+
+A new runner must start it the same way, before its first `exit` (guarded by `taskAlert.test.ts`).
+Weedmaps refusing every request is the one failure that gets no warning of its own (ADR-121).
+
+If Q is off, or none of the tasks run any more, no window can open. Then `/status/prices` on the
+live site turns to an error after three days, and the outside monitor on it sends an email.
+
 ## Verifying
 
 - `~/GmaS-data/products.db` grows over time; the feeders' `.<name>-ingest/last-success.txt` heartbeats update.

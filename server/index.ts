@@ -16,6 +16,7 @@ import { robotsRoute, sitemapRoute, llmsTxtRoute } from './routes/sitemapRoute.j
 import { makeShellRoute } from './routes/shellRoute.js'
 import { storeRoute } from './routes/storeRoute.js'
 import { healthzRoute } from './routes/healthzRoute.js'
+import { dealsStatusRoute, pricesStatusRoute } from './routes/statusRoute.js'
 import { dataRoute } from './routes/dataRoute.js'
 import { ingestRoute } from './routes/ingestRoute.js'
 import { disparitiesRoute, dealScopeRoute, disparityRollupsRoute, priceVsOwnMedianRoute, regionalPriceFloorRoute } from './routes/valueRoute.js'
@@ -48,6 +49,10 @@ if (process.env.NODE_ENV !== 'production') {
 // JSON, not the React shell). An external uptime monitor pings this every ~5 min
 // to defeat Render free-tier spin-down; see healthzRoute for the full rationale.
 app.get('/healthz', healthzRoute)
+
+// Is the served data still being refreshed? 200 or 503, watched from outside (ADR-122).
+app.get('/status/deals', dealsStatusRoute)
+app.get('/status/prices', pricesStatusRoute)
 
 app.get('/api/data', dataRoute)
 

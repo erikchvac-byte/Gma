@@ -1,0 +1,139 @@
+name: version-check
+
+# ADR-122: once a month, try the site and the deal scraper on newer versions than the ones they run
+# on, so a change like Ubuntu 26.04 (which stopped all deals from October to December 2026, ADR-119)
+# shows up as a failed test and not as an outage. It changes nothing on the live site: the only thing
+# it writes is .github/version-check.json. scripts/task-alert.ps1 shows that result on Q's screen
+# after the next nightly run, because GitHub's own failure emails have not reached Erik since July.
+
+on:
+  schedule:
+    - cron: '17 15 1 * *' # the 1st of each month, 15:17 UTC
+  push:
+    branches: [master]
+    paths: ['.github/workflows/version-check.yml'] # one run when this file itself changes
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: version-check
+  cancel-in-progress: false
+
+# The ids are the ones in server/scripts/versionCheckReport.ts. A failing check does not red the run:
+# failing is what some of them are for, and the report job hands on the result.
+jobs:
+  scraper:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { id: scraper-now, os: ubuntu-24.04, versions: pinned } # same as scrape-ingest.yml
+          - { id: scraper-new-ubuntu, os: ubuntu-latest, versions: pinned }
+          - { id: scraper-new-packages, os: ubuntu-24.04, versions: newest }
+          - { id: scraper-new-both, os: ubuntu-latest, versions: newest }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install, start and use the scraper
+        id: check
+        run: bash scripts/version-check-scraper.sh ${{ matrix.versions }}
+      - name: Write the result
+        if: always()
+        env:
+          OK: ${{ job.status == 'success' }}
+          VERSIONS: ${{ steps.check.outputs.versions }}
+        run: jq -n --argjson ok "$OK" --arg versions "$VERSIONS" '{ok:$ok, versions:$versions}' > "${{ matrix.id }}.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: version-check-${{ matrix.id }}
+          path: ${{ matrix.id }}.json
+          retention-days: 7
+
+  site:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { id: site-now, node: '22', packages: locked } # the Node version Render uses
+          - { id: site-new-packages, node: '22', packages: newest }
+          - { id: site-new-node, node: 'lts/*', packages: locked }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Note the versions
+        id: check
+        run: echo "versions=Node $(node --version | tr -d v)" >> "$GITHUB_OUTPUT"
+      # Newest within the ranges the package.json files allow. A new major version needs a code
+      # change first, so trying it here would fail every month and say nothing.
+      - name: Move to the newest packages
+        if: matrix.packages == 'newest'
+        run: |
+          # npm 10, which comes with Node 22, crashes while working out the newest set.
+          npm install -g npm@latest
+          rm client/package-lock.json server/package-lock.json
+      - run: npm install --include=dev
+      - run: npm run build
+      - run: npm test --prefix server -- --run
+      - run: npm test --prefix client -- --run
+      - name: Write the result
+        if: always()
+        env:
+          OK: ${{ job.status == 'success' }}
+          VERSIONS: ${{ steps.check.outputs.versions }}
+        run: jq -n --argjson ok "$OK" --arg versions "$VERSIONS" '{ok:$ok, versions:$versions}' > "${{ matrix.id }}.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: version-check-${{ matrix.id }}
+          path: ${{ matrix.id }}.json
+          retention-days: 7
+
+  report:
+    needs: [scraper, site]
+    if: always()
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: version-check-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/results
+      - name: Build the report
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node server/scripts/versionCheckReport.ts "$RUNNER_TEMP/results" .github/version-check.json
+      # [skip render]: this file is not part of the site, and a redeploy puts the site back on the
+      # last saved deals until the next hourly run.
+      - name: Commit the report to master
+        run: |
+          git config user.name 'gma-bot'
+          git config user.email 'gma-bot@users.noreply.github.com'
+          git add .github/version-check.json
+          git commit -m 'chore(ci): monthly version check [skip ci] [skip render]'
+          for attempt in 1 2 3; do
+            git pull --rebase origin master && git push origin HEAD:master && exit 0
+            echo "push attempt $attempt failed; retrying"
+            sleep 5
+          done
+          exit 1

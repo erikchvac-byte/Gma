@@ -20,8 +20,8 @@
 
   ALERTING (the point of a nightly check): the guard exits non-zero only on a definite dead link.
   On a non-zero exit this runner writes a persistent LINK-ALERT.txt marker (deleted again on the
-  next clean run), raises a best-effort Windows toast/balloon, and logs the verdict lines. On a
-  clean run it touches a last-success.txt heartbeat so a silent stall (PATH lost, site
+  next clean run), logs the verdict lines and fails its task, which task-alert.ps1 shows in a window
+  (ADR-122). On a clean run it touches a last-success.txt heartbeat so a silent stall (PATH lost, site
   unreachable for days) is detectable by a stale timestamp.
 
 .NOTES
@@ -41,6 +41,13 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# Once this run has ended, however it ends, a hidden helper looks at the results of all GmaS tasks
+# and shows a window if one failed (ADR-122). It must never stop the run itself.
+try {
+    Start-Process powershell.exe -WindowStyle Hidden -ArgumentList (
+        '-NoProfile -ExecutionPolicy Bypass -File "{0}" -WaitForPid {1}' -f (Join-Path $PSScriptRoot 'task-alert.ps1'), $PID)
+} catch { }
+
 $WorktreePath = $WorktreePath.TrimEnd('\', '/')
 $serverDir    = Join-Path $WorktreePath 'server'
 $logDir       = Join-Path $WorktreePath '.linkcheck'
@@ -53,26 +60,6 @@ function Write-Log([string]$msg) {
     $line = '{0}  {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $msg
     Write-Host $line
     if (Test-Path $logDir) { Add-Content -Path $logFile -Value $line -Encoding utf8 }
-}
-
-# Best-effort desktop notification (only shows while logged on). BurntToast if installed, else a
-# tray balloon; any failure is swallowed -- the durable signal is LINK-ALERT.txt + the log.
-function Notify-Alert([string]$title, [string]$body) {
-    try {
-        if (Get-Command New-BurntToastNotification -ErrorAction SilentlyContinue) {
-            New-BurntToastNotification -Text $title, $body
-            return
-        }
-        Add-Type -AssemblyName System.Windows.Forms
-        $ni = New-Object System.Windows.Forms.NotifyIcon
-        $ni.Icon = [System.Drawing.SystemIcons]::Warning
-        $ni.Visible = $true
-        $ni.ShowBalloonTip(15000, $title, $body, [System.Windows.Forms.ToolTipIcon]::Warning)
-        Start-Sleep -Seconds 1
-        $ni.Dispose()
-    } catch {
-        Write-Log "WARN: desktop notification failed ($($_.Exception.Message)) -- see LINK-ALERT.txt"
-    }
 }
 
 # --- preconditions ---
@@ -122,8 +109,16 @@ try {
     if ($DataUrl) { $env:DATA_URL = $DataUrl } else { Remove-Item Env:\DATA_URL -ErrorAction SilentlyContinue }
     Push-Location $serverDir
     try {
-        $output = & npx tsx scripts/checkStoreLinks.ts 2>&1 | ForEach-Object { $_.ToString() }
-        $checkExit = $LASTEXITCODE
+        # PS 5.1 + EAP=Stop turns redirected native stderr into a terminating error, and the guard
+        # reports a dead link on stderr, so EAP is relaxed around this one call (ADR-122).
+        $prevEap = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try {
+            $output = & npx tsx scripts/checkStoreLinks.ts 2>&1 | ForEach-Object { $_.ToString() }
+            $checkExit = $LASTEXITCODE
+        } finally {
+            $ErrorActionPreference = $prevEap
+        }
     } finally {
         Pop-Location
         Remove-Item Env:\DATA_URL -ErrorAction SilentlyContinue
@@ -156,18 +151,23 @@ try {
         "Feed: $(if ($DataUrl) { $DataUrl } else { 'committed seed' })",
         "Log:  $logFile",
         "",
-        "Fix: see ADR-068 / feedback_store-link-method -- repoint the store's `url` to its live",
+        "Fix: see ADR-068 / feedback_store-link-method -- repoint the store's 'url' to its live",
         "own-site page (verify with: pwsh -NoProfile -File scripts/check-store-links-local.ps1).",
         "",
         "----- guard output -----"
     ) + $detail
     Set-Content -Path $alertFile -Value $alertText -Encoding utf8
 
-    Notify-Alert $title ("$($detail -join '; ')`nSee $alertFile")
-    Write-Log "ALERT written: $alertFile"
-    # Do not exit non-zero -- a failed Scheduled Task result is invisible to Erik; the durable
-    # signal is LINK-ALERT.txt + the toast. (We still surface it in the log.)
-    exit 0
+    Write-Log "details written: $alertFile"
+    # The task-alert window shows this line and stays until Erik presses OK (ADR-122).
+    $why = $output | Where-Object { $_ -match 'ALERT:|fatal|Error' } | Select-Object -Last 1
+    Write-Log "ERROR: $title -- $why"
+    exit 1
+}
+catch {
+    # Without this line an unexpected stop leaves no reason in the log (ADR-122).
+    Write-Log "ERROR: $($_.Exception.Message)"
+    exit 1
 }
 finally {
     Remove-Item -Path $lockFile -ErrorAction SilentlyContinue

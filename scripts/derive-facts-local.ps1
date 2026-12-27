@@ -38,6 +38,13 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# Once this run has ended, however it ends, a hidden helper looks at the results of all GmaS tasks
+# and shows a window if one failed (ADR-122). It must never stop the run itself.
+try {
+    Start-Process powershell.exe -WindowStyle Hidden -ArgumentList (
+        '-NoProfile -ExecutionPolicy Bypass -File "{0}" -WaitForPid {1}' -f (Join-Path $PSScriptRoot 'task-alert.ps1'), $PID)
+} catch { }
+
 $WorktreePath = $WorktreePath.TrimEnd('\', '/')
 $serverDir    = Join-Path $WorktreePath 'server'
 # Commit EVERY derived artifact deriveFactsRun.ts writes, listed EXPLICITLY (never a glob) so a
@@ -160,7 +167,13 @@ try {
         Set-Content -Path $heartbeat -Value (Get-Date -Format 's') -Encoding utf8
     } else {
         Write-Log 'WARN: push not completed this run -- no data lost; next run reconciles and re-derives'
+        exit 1  # the site did not get tonight's prices: let the task show it (ADR-122)
     }
+}
+catch {
+    # Without this line an unexpected stop leaves no reason in the log (ADR-122).
+    Write-Log "ERROR: $($_.Exception.Message)"
+    exit 1
 }
 finally {
     Remove-Item -Path $lockFile -ErrorAction SilentlyContinue

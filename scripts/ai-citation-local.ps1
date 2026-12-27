@@ -34,6 +34,13 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# Once this run has ended, however it ends, a hidden helper looks at the results of all GmaS tasks
+# and shows a window if one failed (ADR-122). It must never stop the run itself.
+try {
+    Start-Process powershell.exe -WindowStyle Hidden -ArgumentList (
+        '-NoProfile -ExecutionPolicy Bypass -File "{0}" -WaitForPid {1}' -f (Join-Path $PSScriptRoot 'task-alert.ps1'), $PID)
+} catch { }
+
 # Resolve repo root from this script's own location (scripts/ sits directly under the repo root).
 $scriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
 $repoPath  = (Resolve-Path (Join-Path $scriptDir '..')).Path
@@ -169,7 +176,13 @@ try {
     $toastTitle = if ($runExit -eq 0) { 'GmaS AI-citation monitor' } else { 'GmaS AI-citation monitor (monitor errored)' }
     Show-Toast $toastTitle $summaryLine
 
+    if ($runExit -ne 0) { exit 1 }  # let the task show the failure (ADR-122)
     exit 0
+}
+catch {
+    # Without this line an unexpected stop leaves no reason in the log (ADR-122).
+    Write-Log "ERROR: $($_.Exception.Message)"
+    exit 1
 }
 finally {
     Remove-Item -Path $lockFile -ErrorAction SilentlyContinue

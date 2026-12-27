@@ -30,6 +30,13 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# Once this run has ended, however it ends, a hidden helper looks at the results of all GmaS tasks
+# and shows a window if one failed (ADR-122). It must never stop the run itself.
+try {
+    Start-Process powershell.exe -WindowStyle Hidden -ArgumentList (
+        '-NoProfile -ExecutionPolicy Bypass -File "{0}" -WaitForPid {1}' -f (Join-Path $PSScriptRoot 'task-alert.ps1'), $PID)
+} catch { }
+
 $WorktreePath = $WorktreePath.TrimEnd('\', '/')
 $serverDir   = Join-Path $WorktreePath 'server'
 $logDir       = Join-Path $WorktreePath '.weedmaps-ingest'
@@ -110,6 +117,11 @@ try {
     } else {
         Write-Log 'WARN: scrape reported errors (partial/total) -- whatever was captured is already in the DB'
     }
+}
+catch {
+    # Without this line an unexpected stop leaves no reason in the log (ADR-122).
+    Write-Log "ERROR: $($_.Exception.Message)"
+    exit 1
 }
 finally {
     Remove-Item -Path $lockFile -ErrorAction SilentlyContinue
