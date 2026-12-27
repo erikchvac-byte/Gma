@@ -1,4 +1,4 @@
-import { isMenuUnreadable } from './unreadableMenus.js'
+import { isTakenDown } from './takenDownStores.js'
 import type { Dispensary } from '../../client/src/types/index.js'
 
 // ADR-122: is the data the site is serving RIGHT NOW still being refreshed? Answered by the
@@ -17,11 +17,6 @@ export const DEALS_OLD_AFTER_MS = 12 * HOUR_MS
 // Prices are collected nightly on a home PC. Three days lets the PC be off for a night or two
 // without an alarm.
 export const PRICES_OLD_AFTER_MS = 72 * HOUR_MS
-
-// Stores whose deals cannot be collected for a known reason. They would hold the alarm on and
-// hide a real stop, so they are not counted. Remedy Tulalip: its site shows automated visitors a
-// verification page; the store's permission is needed (ADR-119). Remove it when it is read again.
-const NOT_WATCHED: ReadonlySet<string> = new Set(['remedy-tulalip'])
 
 export interface FreshnessReport {
   ok: boolean
@@ -56,8 +51,11 @@ function pacificHour(now: Date): number {
 // A check that finds "no specials" also moves the date (ADR-083). Overnight that is normal, since
 // the stores are closed. From noon to 8 PM Pacific, when they are all open, no deal at ANY watched
 // store means the menus are no longer being read, however fresh the dates are.
+//
+// Stores that were taken off the site are not watched: their menus cannot be read, so they would
+// hold the alarm on and hide a real stop (ADR-124).
 export function dealsFreshness(stores: readonly StoreCheck[], now: Date = new Date()): FreshnessReport {
-  const watched = stores.filter((s) => !NOT_WATCHED.has(s.id) && !isMenuUnreadable(s))
+  const watched = stores.filter((s) => !isTakenDown(s.id))
   const nowMs = now.getTime()
   const checked = watched.map((s) => ({ id: s.id, ms: Date.parse(s.lastFetchedAt) }))
   const seen = checked.filter((s) => !Number.isNaN(s.ms) && s.ms >= REAL_DATES_SINCE_MS)

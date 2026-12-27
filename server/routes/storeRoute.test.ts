@@ -9,7 +9,7 @@ vi.mock('node:fs', async (importOriginal) => {
 
 // The per-store page reads the served price-vs-own-median fact for "Real price drops". Mock the
 // reader so these tests never touch the real committed derived file (which would inject
-// unpredictable real rows for a real store id like remedy-tulalip). Default: empty → no drops
+// unpredictable real rows for a real store id like example-store). Default: empty → no drops
 // section, so every non-drops test renders the deals-only page deterministically.
 const { mockReadDrops } = vi.hoisted(() => ({ mockReadDrops: vi.fn() }))
 vi.mock('./valueRoute.js', async (importOriginal) => {
@@ -51,7 +51,7 @@ function makeRegion(over: Partial<Region> = {}): Region {
     label: 'Everett',
     cities: ['Everett'],
     clusterId: 'a-store',
-    memberDispensaryIds: ['remedy-tulalip', 'a-store'],
+    memberDispensaryIds: ['example-store', 'a-store'],
     storeCount: 12,
     floors: [],
     categories: [
@@ -74,7 +74,7 @@ function seedDataJson(overrides: Partial<Dispensary>[] = []) {
     ? overrides
     : [
         {
-          id: 'remedy-tulalip',
+          id: 'example-store',
           name: 'Remedy Tulalip',
           url: 'https://remedytulalip.com/',
           address: '9226 34th Avenue NE, Tulalip, WA 98271',
@@ -108,23 +108,23 @@ function seedDataJson(overrides: Partial<Dispensary>[] = []) {
 describe('GET /store/:slug', () => {
   it('renders the store name, address, active deals, and canonical for a known store', async () => {
     seedDataJson()
-    const res = await request(app).get('/store/remedy-tulalip')
+    const res = await request(app).get('/store/example-store')
 
     expect(res.status).toBe(200)
     expect(res.type).toMatch(/html/)
     expect(res.text).toContain('<h1>Remedy Tulalip</h1>')
     expect(res.text).toContain('9226 34th Avenue NE, Tulalip, WA 98271')
     expect(res.text).toContain('15% Off Edibles')
-    expect(res.text).toContain('<link rel="canonical" href="https://gmaslist.com/store/remedy-tulalip" />')
+    expect(res.text).toContain('<link rel="canonical" href="https://gmaslist.com/store/example-store" />')
     // Social meta: og:title carries the store name, og:url the canonical.
     expect(res.text).toContain('<meta property="og:title" content="Remedy Tulalip')
-    expect(res.text).toContain('<meta property="og:url" content="https://gmaslist.com/store/remedy-tulalip" />')
+    expect(res.text).toContain('<meta property="og:url" content="https://gmaslist.com/store/example-store" />')
     expect(res.text).toContain('<meta name="twitter:card" content="summary_large_image" />')
   })
 
   it('emits LocalBusiness JSON-LD with structured address + geo, never Product/Offer', async () => {
     seedDataJson()
-    const res = await request(app).get('/store/remedy-tulalip')
+    const res = await request(app).get('/store/example-store')
 
     const m = res.text.match(/<script type="application\/ld\+json">(.+?)<\/script>/s)
     expect(m).toBeTruthy()
@@ -148,7 +148,7 @@ describe('GET /store/:slug', () => {
 
   it('deliberately omits distance from the crawlable HTML', async () => {
     seedDataJson()
-    const res = await request(app).get('/store/remedy-tulalip')
+    const res = await request(app).get('/store/example-store')
 
     expect(res.status).toBe(200)
     expect(res.text).not.toMatch(/2\.5\s*mi/i)
@@ -202,7 +202,7 @@ describe('GET /store/:slug', () => {
     mockedReadFileSync.mockImplementationOnce(() => {
       throw new Error('ENOENT')
     })
-    const res = await request(app).get('/store/remedy-tulalip')
+    const res = await request(app).get('/store/example-store')
 
     expect(res.status).toBe(500)
   })
@@ -228,7 +228,7 @@ describe('buildStoreJsonLd (unit)', () => {
 
 function dropRow(overrides: Partial<PriceVsOwnMedianRow> = {}): PriceVsOwnMedianRow {
   return {
-    dispensaryId: 'remedy-tulalip',
+    dispensaryId: 'example-store',
     productId: 'p1',
     name: 'Blue Dream 3.5g',
     category: 'Flower',
@@ -247,7 +247,7 @@ describe('GET /store/:slug — real price drops', () => {
     mockReadDrops.mockReturnValue(
       dropsEnvelope([dropRow(), dropRow({ dispensaryId: 'other-store', name: 'Not Mine' })]),
     )
-    const res = await request(app).get('/store/remedy-tulalip')
+    const res = await request(app).get('/store/example-store')
 
     expect(res.status).toBe(200)
     expect(res.text).toContain('Real price drops')
@@ -262,7 +262,7 @@ describe('GET /store/:slug — real price drops', () => {
   it('omits the drops section entirely when the store has no renderable drops', async () => {
     seedDataJson()
     mockReadDrops.mockReturnValue(EMPTY_DROPS_ENVELOPE)
-    const res = await request(app).get('/store/remedy-tulalip')
+    const res = await request(app).get('/store/example-store')
 
     expect(res.status).toBe(200)
     expect(res.text).not.toContain('Real price drops')
@@ -270,7 +270,7 @@ describe('GET /store/:slug — real price drops', () => {
 })
 
 describe('storeDrops (unit)', () => {
-  const store = { id: 'remedy-tulalip', name: 'R', url: 'https://x.test/', deals: [] } as unknown as Dispensary
+  const store = { id: 'example-store', name: 'R', url: 'https://x.test/', deals: [] } as unknown as Dispensary
 
   it('filters to this store, keeps only renderable drops, and sorts deepest-discount first', () => {
     mockReadDrops.mockReturnValue(
@@ -331,7 +331,7 @@ describe('renderStoreHtml (unit)', () => {
 
 describe('buildDirectAnswer (extractable lede)', () => {
   const base = {
-    id: 'remedy-tulalip',
+    id: 'example-store',
     name: 'Remedy Tulalip',
     url: 'https://x.test/',
     address: '9226 34th Avenue NE, Tulalip, WA 98271',
@@ -355,17 +355,6 @@ describe('buildDirectAnswer (extractable lede)', () => {
 
   it('renders an honest empty state when there is nothing active', () => {
     expect(buildDirectAnswer(base, 0, 0, now)).toContain('has no active deals right now')
-  })
-
-  it('says the deals are not known for a store whose menu it cannot read (ADR-121)', () => {
-    const jet = { ...base, id: 'jet-cannabis-everett', name: 'Jet Cannabis' } as Dispensary
-    const s = buildDirectAnswer(jet, 0, 0, now)
-    expect(s).toContain('its current deals are not known')
-    expect(s).not.toContain('no active deals')
-    expect(s).not.toContain('As of')
-    const page = renderStoreHtml(jet, [], undefined, now)
-    expect(page).toContain("cannot read this store's menu at the moment, so none are listed")
-    expect(page).not.toContain('No active deals right now')
   })
 
   it('omits the "As of" date on an unparseable / never-ingested timestamp', () => {
@@ -403,7 +392,7 @@ describe('GET /store/:slug — geo deepening (ADR-107)', () => {
       generatedAt: new Date().toISOString(),
       nameById: new Map(),
     })
-    const res = await request(app).get('/store/remedy-tulalip')
+    const res = await request(app).get('/store/example-store')
 
     expect(res.status).toBe(200)
     expect(res.text).toContain('class="lede"')
@@ -415,7 +404,7 @@ describe('GET /store/:slug — geo deepening (ADR-107)', () => {
   it('omits the area section for a store in no region, still 200', async () => {
     seedDataJson()
     // default mockReadRegions returns no regions
-    const res = await request(app).get('/store/remedy-tulalip')
+    const res = await request(app).get('/store/example-store')
     expect(res.status).toBe(200)
     expect(res.text).not.toContain('area price comparisons')
     // the lede still renders (it does not depend on a region)

@@ -29,6 +29,7 @@ import {
 import type { StoreHealthStatus } from '../utils/extractionHealth.js'
 import { canonicalWeightGrams, deriveMatchKey } from '../utils/productMatchKey.js'
 import { wrapEnvelope } from '../utils/derivedEnvelope.js'
+import { isTakenDown } from '../utils/takenDownStores.js'
 import { dutchieProductScrapers } from '../scrapers/dutchie-stores.js'
 import { weedmapsProductScrapers, WEEDMAPS_STORES } from '../scrapers/weedmaps-stores.js'
 import type { Dispensary } from '../../client/src/types/index.js'
@@ -162,7 +163,15 @@ export function deriveFacts(opts: DeriveOptions = {}): DeriveOutcome {
   const cheapestDeliveredPath = path.join(derivedDir, 'cheapest-delivered.json')
   const regionalPriceFloorPath = path.join(derivedDir, 'regional-price-floor.json')
 
-  const productsFile = readProductsFromDbPath(dbPath)
+  const collected = readProductsFromDbPath(dbPath)
+  // Stores taken off the site stay out of every price file too (ADR-124). They are still
+  // collected, so the health report below looks at everything that was.
+  const productsFile: typeof collected = {
+    ...collected,
+    products: Object.fromEntries(
+      Object.entries(collected.products).filter(([, r]) => !isTakenDown(r.dispensaryId)),
+    ),
+  }
   // Gate 6 (oracle-freshness-gate): pass the data-derived global max observed day explicitly so
   // the freshness gate is never silently off in production. A stale prior-day price from a store
   // that stopped being scraped can no longer set a cross-store low / floor across ANY
@@ -181,7 +190,7 @@ export function deriveFacts(opts: DeriveOptions = {}): DeriveOutcome {
     )
   }
 
-  const dispensaries = readDispensaries(dataPath)
+  const dispensaries = readDispensaries(dataPath).filter((d) => !isTakenDown(d.id))
   const dealScope = buildDealScopeLinks({ dispensaries }, productsFile)
 
   const disparitiesEnvelope = wrapEnvelope(
@@ -221,7 +230,7 @@ export function deriveFacts(opts: DeriveOptions = {}): DeriveOutcome {
   atomicWriteJson(dealScopePath, dealScopeEnvelope)
 
   const today = new Date().toISOString().slice(0, 10)
-  const extractionHealth = buildExtractionHealthReport(productsFile, productScraperRoster(), today)
+  const extractionHealth = buildExtractionHealthReport(collected, productScraperRoster(), today)
 
   const extractionHealthEnvelope = wrapEnvelope(
     extractionHealth,

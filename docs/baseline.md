@@ -3,7 +3,7 @@
 Written December 26, 2026, from the code, the data files, the live site and the logs on Q. It replaces the June overview.
 
 - **Live version:** commit `27711e3`, published December 26 at 8:05 PM Pacific.
-- **Clean-up on top of it:** the removals and document fixes in ADR-123. Section 6 lists them.
+- **On top of it:** the removals and document fixes in ADR-123 (section 6), and four store pages taken down in ADR-124 (section 3).
 - **Price counts:** the counts in section 4 wait for the 3:00 AM calculation on December 27. Until then the table shows the live counts and a preview.
 
 ## 1. The short version
@@ -18,7 +18,7 @@ The site has two separate sets of data.
 | Pages that use it | Home, store pages | Price index, all compare pages, price drops on home and store pages |
 | Works when Q is off | Yes | The pages stay up with the last prices |
 
-18 stores are on the site. 14 have both deals and prices. 4 have neither (section 3).
+14 stores are on the site, all with both deals and prices. Four more were taken off because their menus can't be read (section 3).
 
 Weedmaps has refused our requests since about August 1. No Weedmaps price is on any page today.
 
@@ -29,14 +29,14 @@ All pages come from one web server on Render (`server/index.ts`). The code for e
 | Page | What a visitor sees | Code | Data |
 |---|---|---|---|
 | `/` | Stores with today's deals, nearest first once a location is set. Gas cost shows only with a location and a vehicle. | `client/`, `shellRoute.ts` | Deals, `price-vs-own-median.json` |
-| `/store/<name>` (18) | One store: address, deals, real price drops, links to its area | `storeRoute.ts` | Deals, `price-vs-own-median.json`, `regional-price-floor.json` |
+| `/store/<name>` (14) | One store: address, deals, real price drops, links to its area | `storeRoute.ts` | Deals, `price-vs-own-median.json`, `regional-price-floor.json` |
 | `/price-index` | Widest price gaps, gaps by product type, cheapest stores, areas | `priceIndexRoute.ts` | `disparities.json`, `disparity-rollups.json`, `regional-price-floor.json` |
 | `/compare` | Summary of price gaps, links to the pages below | `compareRoute.ts` | `disparity-rollups.json`, `disparities.json` |
 | `/compare/<type>` (4) | Same product at different stores: concentrate, flower, pre-rolls, vaporizers | `compareRoute.ts` | `disparities.json` |
 | `/compare/<area>` (3) | Lowest prices in Bellingham, Everett, Mount Vernon | `compareRoute.ts` | `regional-price-floor.json` |
 | `/compare/<type>/<area>` (12) | Both combined | `compareRoute.ts` | `regional-price-floor.json` |
 | `/about` | What the site is, questions and answers | `aboutRoute.ts` | Fixed text |
-| `/sitemap.xml`, `/robots.txt`, `/llms.txt` | For search engines and AI crawlers. The sitemap lists 41 pages. | `sitemapRoute.ts` | Store list, price files |
+| `/sitemap.xml`, `/robots.txt`, `/llms.txt` | For search engines and AI crawlers. The sitemap lists 37 pages. | `sitemapRoute.ts` | Store list, price files |
 | `/status/deals`, `/status/prices` | OK while the data is current, an error when it is old. For an outside monitor. | `statusRoute.ts` | Both sets |
 | `/healthz` | Says only that the server is up | `healthzRoute.ts` | None |
 
@@ -69,14 +69,16 @@ Deals as shown on the live site at 8:03 PM, products from the 6:43 PM collection
 | 2020 Solutions, Pacific Highway | 3 | 2,480 | See the price question in section 4 |
 | Starbuds, Bellingham | 1 | 1,016 | Deals come from its own site |
 
-**Neither deals nor prices (4):**
+**Taken off the site (4).** Erik decided this on December 26. Their pages answer "not found", and no page, sitemap or store count includes them. One exception: nine price pages name Jet Cannabis or Salish Coast until the next price calculation.
 
-| Store | Why |
+| Store | Why it can't be read |
 |---|---|
-| Jet Cannabis | Its Dutchie menu is empty. The page says the menu can't be read. |
+| Jet Cannabis | Its Dutchie menu is empty |
 | Salish Coast Cannabis | Same |
 | The Vault, Silvana | Same |
 | Remedy Tulalip | Its site shows automated visitors a check. The last deals are from October 23. Its prices came only from Weedmaps. |
+
+The list is in `server/utils/takenDownStores.ts`. Deleting a store's line there brings it back. The hourly and nightly jobs still try all four, and their records stay in `data.json`.
 
 No deals between about 11 PM and 8 AM is normal. The menus hide them while the stores are closed.
 
@@ -107,8 +109,7 @@ The store counts fall because the old ones included stores that no longer give p
 1. **2020 Solutions, Pacific Highway.** It is exactly 20% cheaper than its North Bellingham store on 575 of 602 shared products. In October 487 of 509 had the same price in both. Its listed deals don't explain it, and the cause is not known. It puts that store first in "most often cheapest" (586 of 623) and fills much of the widest-gaps list.
 2. **The Joint (9 products) and Evolve (43)** are low.
 3. **"Drawn from … product listings"** on `/compare` and `/price-index` counts every product ever seen (58,180 in the preview), not today's 18,770.
-4. **Area texts** still name Anacortes, on the Mount Vernon page, and Tulalip, on the Everett page. No store there gives prices now.
-5. **Price drops stay empty for about a week.** A drop needs 7 days of prices within 30 days, and the gap from October 13 to December 26 broke that.
+4. **Price drops stay empty for about a week.** A drop needs 7 days of prices within 30 days, and the gap from October 13 to December 26 broke that.
 
 ## 5. What runs, and when
 
@@ -118,7 +119,7 @@ Times are Pacific, as they run in winter.
 
 | Job | When | What it makes |
 |---|---|---|
-| `scrape-ingest.yml` | Every hour, and after each publish | Collects deals from the 18 stores, sends them to the site, saves them in `data.json` |
+| `scrape-ingest.yml` | Every hour, and after each publish | Tries the 14 stores and the four that were taken off, sends the deals to the site, saves them in `data.json` |
 | `version-check.yml` | Monthly, on the 1st | Tries newer versions and records the result. Changes nothing on the site. |
 
 **On Q** (only while Erik is signed in to Windows)
@@ -128,7 +129,7 @@ Times are Pacific, as they run in winter.
 | GmaS Dutchie Ingest | 2:00 AM | Prices from 17 menus, into `products.db` |
 | GmaS Weedmaps Ingest | 2:30 AM | Nothing: Weedmaps refuses all 11 stores (HTTP 406) |
 | GmaS Derive Facts | 3:00 AM | Calculates the price files and publishes them |
-| GmaS Store Link Check | 3:30 AM | Checks the 18 store links. December 26: none broken. |
+| GmaS Store Link Check | 3:30 AM | Checks the links of the stores on the site. December 26, still with 18: none broken. |
 | Reddit monitor | 5:00 AM | Lists posts that mention the topic; changes nothing on the site |
 | GmaS AI Citation Monitor | Mondays | Asks AI services whether they name the site. No real result now: the Perplexity quota is used up and the Anthropic key is refused. |
 
@@ -172,7 +173,7 @@ Each task opens a warning window on Q when one failed (ADR-122).
 |---|---|
 | Prices, anywhere | None. Prices more than one day behind the newest are left out. |
 | "Drawn from … product listings" | The total still counts old Weedmaps products |
-| Live area pages, until the next calculation | Store counts for Everett (12) and Mount Vernon (6) still include such stores |
+| Area pages, until the next calculation | Store counts for Everett (12) and Mount Vernon (6) still include such stores |
 | `brand-store-matrix`, `extraction-health` | Nothing. No page shows these files. |
 
 The data is from about August 1 and earlier.

@@ -34,7 +34,7 @@ describe('dealsFreshness', () => {
     expect(report.oldStores).toEqual(['dead'])
   })
 
-  it('leaves out Remedy Tulalip and the stores whose menus are known to be empty', () => {
+  it('leaves out the stores that were taken off the site', () => {
     const known = [
       store('remedy-tulalip', AFTERNOON, 1500, 9),
       ...['jet-cannabis-everett', 'salish-coast-cannabis', 'the-vault-silvana'].map((id) => store(id, AFTERNOON, 1500, 0)),

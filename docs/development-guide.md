@@ -84,6 +84,8 @@ npm run lint --prefix client      # ESLint flat config
 3. Add the dispensary record (matching `id`) to `server/data/data.json`.
 4. Add a test with a fixture under `scrapers/__fixtures__/`.
 
+**Take a store off the site, or bring it back:** add or delete its line in `server/utils/takenDownStores.ts` (ADR-124).
+
 **Run the scrape+ingest pipeline manually (CI-equivalent):**
 ```bash
 cd server

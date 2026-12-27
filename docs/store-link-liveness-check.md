@@ -11,7 +11,7 @@ the **read-only** sibling of the ADR-064 Weedmaps residential runner — it neve
 ## What it checks
 
 By default it probes the **live production feed** (`https://gmaslist.com/api/data`) — the actual
-links users click — not the committed seed, so a link that dies *after* deploy is still caught.
+links users click — not the committed seed, so a link that dies *after* deploy is still caught. Stores taken off the site (ADR-124) are not in that feed and are not checked.
 The guard GETs each `url` and classifies: `200–399 = ok`, `404/410 = broken` (the only thing that
 alerts), `403/429/5xx/transport-error = unknown` (bot-wall / throttle / transient — never alerts).
 

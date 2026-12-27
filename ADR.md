@@ -6,7 +6,7 @@
 
 Gma's Helper (working title; BMad project name: "Happy") is a single-page web app that shows active cannabis happy-hour deals within a user-set road-distance radius from the user's location. Each listing shows miles to the shop and a gas-cost-vs-savings calculation. No browsing, no discovery — just "is this deal worth the drive, right now?"
 
-**Status:** LIVE in production at gmaslist.com (Render). All numeric epics (1–4, 6) shipped and deployed, and the Tier-1 derivation engine shipped through Epics 1–3 (honest cross-store relational facts). 18 WA stores on the site (14 with deals and prices, 2026-12-26), all geocoded; deals arrive via ADR-034 push-ingest (GitHub Actions hourly cron → `/api/ingest`), prices via the nightly tasks on Q (ADR-077), server read-only. Full picture: [docs/baseline.md](./docs/baseline.md). The original scrape-at-request and national-MPG-default paths were superseded (ADR-034, ADR-055). Current frontier per STRATEGY.md: AI-search / crawler visibility to earn reach, while the engine's price-history facts accrue on their own. *(The prior status through 2026-06-13 — "code-complete, data-complete for only 1 of 4 sources" — is obsolete; its detail is preserved in the change log.)*
+**Status:** LIVE in production at gmaslist.com (Render). All numeric epics (1–4, 6) shipped and deployed, and the Tier-1 derivation engine shipped through Epics 1–3 (honest cross-store relational facts). 14 WA stores on the site, all with deals and prices (2026-12-26; four more taken off, ADR-124), all geocoded; deals arrive via ADR-034 push-ingest (GitHub Actions hourly cron → `/api/ingest`), prices via the nightly tasks on Q (ADR-077), server read-only. Full picture: [docs/baseline.md](./docs/baseline.md). The original scrape-at-request and national-MPG-default paths were superseded (ADR-034, ADR-055). Current frontier per STRATEGY.md: AI-search / crawler visibility to earn reach, while the engine's price-history facts accrue on their own. *(The prior status through 2026-06-13 — "code-complete, data-complete for only 1 of 4 sources" — is obsolete; its detail is preserved in the change log.)*
 **Owner:** Erik (solo founder), Marysville WA area.
 
 ---
@@ -1203,7 +1203,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 - Prices more than one day behind the newest are already left out of every comparison (freshness gate), so no old Weedmaps price reads as current. The region pages did overstate their basis: "across 12 licensed Everett-area stores" counted stores that are not read any more.
 - KushMart North, 6309 Evergreen Way, now trades as Lidz Cannabis Everett North (its Dutchie page title and lidzcannabis.com/stores, same address).
 **Decision**:
-1. `server/utils/unreadableMenus.ts` lists the three stores. While such a store has no deals, `/store/<id>` says its current deals are not known, with no date. Deals that come back on Dutchie show as usual.
+1. *(Superseded by ADR-124: the stores are off the site and this file is gone.)* `server/utils/unreadableMenus.ts` lists the three stores. While such a store has no deals, `/store/<id>` says its current deals are not known, with no date. Deals that come back on Dutchie show as usual.
 2. Both price runners end with exit 1 when the scrape failed. `runProductScrape` returns `ok: false` when no store returned a single product, like the Weedmaps run.
 3. Region clusters carry `pricedStoreCount`, the members that supplied a price, and the `/compare` region pages quote that. `storeCount` still decides whether a region exists.
 4. The store's name becomes "Lidz Cannabis - Everett North". Its id stays `kushmart-north`, so its page address, price history and links do not change.
@@ -1236,6 +1236,20 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 5. `version-check.yml` runs the page tests with `NODE_OPTIONS=--no-experimental-webstorage`. Node 25 and later have an empty `localStorage` of their own, which hid the one the tests bring along, so the first run of ADR-122's version test failed on Node 26 for a reason that has nothing to do with the site.
 **Consequences**: Visitors see no difference. The price counts in the baseline wait for the first calculation from the new prices (2026-12-27, 3 AM).
 **Testing**: Server and client tests and the full root build after each removal. The client tests also pass with the new Node option.
+
+### ADR-124: Stores whose menus cannot be read are off the site
+**Status**: Accepted (2026-12-26). Replaces decision 1 of ADR-121.
+**Date**: 2026-12-26
+**Context**: Jet Cannabis, Salish Coast Cannabis and The Vault left Dutchie, and Remedy Tulalip's site shows automated visitors a check (ADR-119, ADR-121). Each still had a `/store/<id>` page without deals, a place in the sitemap and in `llms.txt`, and Remedy caused the home page's "1 source unavailable" line. Erik: "Take the 4 pages down".
+**Decision**:
+1. `server/utils/takenDownStores.ts` is the one list. Deleting a line brings a store back.
+2. `buildApiData` leaves listed stores out. Everything that shows stores reads from it, so their pages answer 404 (no redirect), and they are gone from the home page, `/api/data`, the sitemap, `llms.txt` and the city names on the area pages.
+3. `deriveFactsRun` leaves their products out of every price file, so that they cannot return to the price pages if a menu fills up again while the store is still listed. The extraction-health report still covers them, because collection goes on.
+4. `/status/deals` skips the same list. Its own exception for Remedy and `unreadableMenus.ts` with its page texts are removed.
+5. The hourly and nightly scrapes and the records in `data.json` are unchanged.
+**Rationale**: 404 and not 410: the stores may come back, and a page that returns under the same address should be picked up again.
+**Consequences**: 14 stores, 37 pages in the sitemap (was 41). `alertGate` reads `/api/data`, so Remedy no longer turns every hourly run red; a red run means something again. The nightly link check reads the same address and checks 14 links. The price files committed before the next calculation still name Jet Cannabis and Salish Coast on some price pages; the calculation at 3 AM removes them. Search engines drop the four addresses the next time they visit them.
+**Testing**: `takenDownStores` tests run the real routes on the committed `data.json`; `deriveFactsRun` has a case for the price files. A crawl of the built site with the price files calculated from the December 26 prices finds none of the four names on any page.
 
 ---
 
@@ -1272,8 +1286,8 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 - ~~**Dutchie sources not yet live (4.3 live pass pending):**~~ **RESOLVED:** Dutchie stores are live; Kush21 gives deals, Jet Cannabis has since left Dutchie (ADR-121). Original note: `jet-cannabis-everett` and `kush21-everett-evergreen` ship with an unresolved embed id (`STORE_ID=''`) and report Stale until discovered live; the Dutchie `GetSpecialMenuCards`→`Deal[]` transform is validated only against a synthesized fixture and must be reconciled against a real capture (discount unit fraction-vs-percent, time-window field path). Requires the Python Scraper service (`C:\Users\erikc\Dev\Scraper`, :8000) running. See `epic-4-retro-2026-06-13.md` and `deferred-work.md`.
 - **Scraped-data boundary hardening not done:** `useDeals`/ingestion validation of dispensary shape (null/NaN `distanceMiles`, null array elements can crash `DealCard`) and zero-length-window normalization were deferred to "Epic 4" by 2.3/2.5/2.6 reviews but not implemented — promoted to a follow-up story in the Epic 4 retrospective.
 - **Dutchie price collection stopped 2026-10-13; Weedmaps collection stopped about 2026-08-01:** causes and fixes in ADR-120. Dutchie collects again since 2026-12-26. Weedmaps refuses every request (HTTP 406) and is not worked around (ADR-121).
-- **Jet Cannabis, Salish Coast and The Vault left Dutchie:** no deals or prices are collected for them. See ADR-121.
-- **Remedy Tulalip returns no deals since late October 2026:** its site shows automated visitors a verification page. Needs the store's permission. See ADR-119.
+- **Jet Cannabis, Salish Coast and The Vault left Dutchie:** no deals or prices are collected for them. Off the site since ADR-124.
+- **Remedy Tulalip returns no deals since late October 2026:** its site shows automated visitors a verification page. Needs the store's permission. Off the site since ADR-124.
 - **`EIA_API_KEY`:** needed on Render for the daily gas price; whether it is set there was not checked on 2026-12-26. Without it the server warns and keeps the seed gas price until the key is added.
 
 ---
@@ -1313,6 +1327,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 
 ## Change Log
 
+| 2026-12-26 | **ADR-124 — four stores off the site.** Jet Cannabis, Salish Coast, The Vault and Remedy Tulalip: pages answer 404, and nothing else on the site lists them. One list: `server/utils/takenDownStores.ts`. `unreadableMenus.ts` removed. |
 | 2026-12-26 | **ADR-123 — new baseline, unused code removed.** `docs/baseline.md` replaces `docs/project-overview.md`; the other docs corrected. Removed: `runScrapers` and its log, `scrape-weedmaps.yml`, `Badge`, starter leftovers, three unread fixtures, ten re-exports. The page tests in `version-check.yml` run on Node 26. |
 | 2026-12-26 | **ADR-122 — three safeguards that run as scripts.** `/status/deals` and `/status/prices` answer 503 when the data is old, for an outside monitor; a window on Q names a scheduled task that failed or stopped; a monthly GitHub job tries newer versions and the window shows the result. Files: `server/utils/dataFreshness.ts`, `server/routes/statusRoute.ts`, `scripts/{task-alert,*-local}.ps1`, `.github/workflows/version-check.yml`, `scripts/version-check-scraper.sh`, `server/scripts/versionCheckReport.ts`. |
 | 2026-12-26 | **ADR-121 — an empty menu is not "no deals"; a failed scrape fails its task.** Store pages of three stores that left Dutchie say their deals are not known; region pages count only stores that supplied a price; both price runners pass a failed scrape on to the Scheduled Task; KushMart North renamed to Lidz Cannabis - Everett North (id unchanged). |

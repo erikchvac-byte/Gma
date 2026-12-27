@@ -570,6 +570,23 @@ describe('deriveFacts (ADR-077 Phase 1 regression guard)', () => {
     expect(typeof written.generatedAt).toBe('string')
   })
 
+  it('leaves a store that was taken off the site out of every price file (ADR-124)', () => {
+    const file = populatedFile()
+    file.products['jet-cannabis-everett::bd'] = rec({ productId: 'bd', dispensaryId: 'jet-cannabis-everett' })
+    const db = openProductsDb(dbPath)
+    importProductsFile(db, file)
+    db.close()
+
+    const outcome = deriveFacts({ dbPath, dataPath, derivedDir })
+    for (const [name, file] of Object.entries(outcome)) {
+      // The health report is about the collection, which goes on, and no page shows it.
+      if (!name.endsWith('Path') || name === 'extractionHealthPath') continue
+      expect(readFileSync(String(file), 'utf-8')).not.toContain('jet-cannabis-everett')
+    }
+    expect(outcome.totalRecords).toBe(2)
+    expect(readFileSync(outcome.extractionHealthPath, 'utf-8')).toContain('jet-cannabis-everett')
+  })
+
   it('disparity-rollups geo merge reaches both the private WEEDMAPS_STORES registry and data.json through the real wiring (derivation-1.4)', () => {
     // 'western-bud-burlington' is a real non-overlap entry in WEEDMAPS_STORES (its own committed
     // coords, absent from data.json). 'store-only-in-datajson' is a fixture id present ONLY in

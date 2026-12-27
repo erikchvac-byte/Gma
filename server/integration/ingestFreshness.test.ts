@@ -116,16 +116,16 @@ describe('ingest → freshness → alert (integration)', () => {
   })
 
   it('a good push is written and immediately visible to GET /api/data as ok + active deals', async () => {
-    seed([store('remedy-tulalip', new Date(Date.now() - 7 * HOUR_MS).toISOString())]) // was stale
+    seed([store('example-store', new Date(Date.now() - 7 * HOUR_MS).toISOString())]) // was stale
     const app = makeApp()
 
-    const ingest = await post(app, { stores: [{ dispensaryId: 'remedy-tulalip', deals: [liveDeal] }] })
+    const ingest = await post(app, { stores: [{ dispensaryId: 'example-store', deals: [liveDeal] }] })
     expect(ingest.status).toBe(200)
-    expect(ingest.body).toEqual({ results: { 'remedy-tulalip': 'ok' } })
+    expect(ingest.body).toEqual({ results: { 'example-store': 'ok' } })
 
     const data = await request(app).get('/api/data')
     expect(data.status).toBe(200)
-    const d = data.body.dispensaries.find((x: Dispensary) => x.id === 'remedy-tulalip')
+    const d = data.body.dispensaries.find((x: Dispensary) => x.id === 'example-store')
     expect(d.status).toBe('ok') // 7h-stale store flipped fresh by the ingest
     expect(d.deals).toHaveLength(1)
     expect(d.deals[0].description).toBe('20% off all flower')
@@ -134,16 +134,16 @@ describe('ingest → freshness → alert (integration)', () => {
 
   it('an empty/invalid push keeps last-known-good: deals, status, and run marker unchanged', async () => {
     const fresh = new Date().toISOString()
-    seed([store('remedy-tulalip', fresh, [{ ...liveDeal, description: 'prior deal' }])])
+    seed([store('example-store', fresh, [{ ...liveDeal, description: 'prior deal' }])])
     const app = makeApp()
     const runMarkerBefore = readData().meta.lastScraperRun
 
-    const ingest = await post(app, { stores: [{ dispensaryId: 'remedy-tulalip', deals: [junkDeal] }] })
+    const ingest = await post(app, { stores: [{ dispensaryId: 'example-store', deals: [junkDeal] }] })
     expect(ingest.status).toBe(200)
-    expect(ingest.body).toEqual({ results: { 'remedy-tulalip': 'stale' } }) // rejected, not applied
+    expect(ingest.body).toEqual({ results: { 'example-store': 'stale' } }) // rejected, not applied
 
     const data = await request(app).get('/api/data')
-    const d = data.body.dispensaries.find((x: Dispensary) => x.id === 'remedy-tulalip')
+    const d = data.body.dispensaries.find((x: Dispensary) => x.id === 'example-store')
     expect(d.deals[0].description).toBe('prior deal') // good data NOT overwritten
     expect(d.status).toBe('ok') // lastFetchedAt untouched, still recent
     expect(readData().meta.lastScraperRun).toBe(runMarkerBefore) // freshness not falsely bumped
@@ -153,28 +153,28 @@ describe('ingest → freshness → alert (integration)', () => {
     // The happy-time-mt-vernon scenario: expired promos frozen for days because
     // an honest zero-specials store could never advance lastFetchedAt.
     const daysDark = new Date(Date.now() - 10 * 24 * HOUR_MS).toISOString()
-    seed([store('remedy-tulalip', daysDark, [{ ...liveDeal, description: 'expired june promo' }])])
+    seed([store('example-store', daysDark, [{ ...liveDeal, description: 'expired june promo' }])])
     const app = makeApp()
 
     const ingest = await post(app, {
-      stores: [{ dispensaryId: 'remedy-tulalip', deals: [], confirmedEmpty: true }],
+      stores: [{ dispensaryId: 'example-store', deals: [], confirmedEmpty: true }],
     })
     expect(ingest.status).toBe(200)
-    expect(ingest.body).toEqual({ results: { 'remedy-tulalip': 'empty' } })
+    expect(ingest.body).toEqual({ results: { 'example-store': 'empty' } })
 
     const data = await request(app).get('/api/data')
-    const d = data.body.dispensaries.find((x: Dispensary) => x.id === 'remedy-tulalip')
+    const d = data.body.dispensaries.find((x: Dispensary) => x.id === 'example-store')
     expect(d.deals).toEqual([]) // dead promo dropped, not served as current
     expect(d.status).toBe('ok') // freshness advanced → no more persistent-stale alert
     expect(Date.now() - Date.parse(d.lastFetchedAt)).toBeLessThan(60 * 1000)
   })
 
   it('a rejected push (bad secret) writes nothing — data.json is byte-identical', async () => {
-    seed([store('remedy-tulalip', new Date().toISOString(), [liveDeal])])
+    seed([store('example-store', new Date().toISOString(), [liveDeal])])
     const app = makeApp()
     const before = readFileSync(path.join(holder.dir, 'data.json'), 'utf-8')
 
-    const res = await post(app, { stores: [{ dispensaryId: 'remedy-tulalip', deals: [liveDeal] }] }, 'wrong-secret-x')
+    const res = await post(app, { stores: [{ dispensaryId: 'example-store', deals: [liveDeal] }] }, 'wrong-secret-x')
     expect(res.status).toBe(401)
     expect(readFileSync(path.join(holder.dir, 'data.json'), 'utf-8')).toBe(before)
   })
@@ -193,13 +193,13 @@ describe('ingest → freshness → alert (integration)', () => {
 
   it('§6 alert gate over the live /api/data payload: one fresh store + a persistently dark one → targeted alert', async () => {
     seed([
-      store('remedy-tulalip', EPOCH), // never ingested → fed by the push below
+      store('example-store', EPOCH), // never ingested → fed by the push below
       store('kush21', new Date(Date.now() - 7 * HOUR_MS).toISOString(), [liveDeal]), // ingested before, now dark
       store('the-joint', EPOCH, []), // never ingested → excluded from the stale check
     ])
     const app = makeApp()
 
-    await post(app, { stores: [{ dispensaryId: 'remedy-tulalip', deals: [liveDeal] }] })
+    await post(app, { stores: [{ dispensaryId: 'example-store', deals: [liveDeal] }] })
     const data = await request(app).get('/api/data')
 
     // The alert gate consumes exactly what /api/data serves.

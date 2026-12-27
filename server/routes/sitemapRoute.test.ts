@@ -13,6 +13,7 @@ import {
   ROBOTS_TXT,
 } from './sitemapRoute.js'
 import { categorySlug } from './compareRoute.js'
+import { isTakenDown } from '../utils/takenDownStores.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROLLUPS_PATH = path.join(__dirname, '../data/derived/disparity-rollups.json')
@@ -112,9 +113,9 @@ describe('GET /sitemap.xml', () => {
 
   it('lists one /store/<id> URL per live store', async () => {
     const res = await request(app).get('/sitemap.xml')
-    const ids = JSON.parse(readFileSync(DATA_PATH, 'utf-8')).dispensaries.map(
-      (d: { id: string }) => d.id,
-    )
+    const ids = JSON.parse(readFileSync(DATA_PATH, 'utf-8'))
+      .dispensaries.map((d: { id: string }) => d.id)
+      .filter((id: string) => !isTakenDown(id))
     expect(ids.length).toBeGreaterThan(0)
     for (const id of ids) {
       expect(res.text).toContain(`<loc>https://gmaslist.com/store/${id}</loc>`)
@@ -172,10 +173,9 @@ describe('GET /llms.txt', () => {
 
   it('links one /store/<id> URL per live store under a Stores section', async () => {
     const res = await request(app).get('/llms.txt')
-    const stores = JSON.parse(readFileSync(DATA_PATH, 'utf-8')).dispensaries as {
-      id: string
-      name: string
-    }[]
+    const stores = (
+      JSON.parse(readFileSync(DATA_PATH, 'utf-8')).dispensaries as { id: string; name: string }[]
+    ).filter((s) => !isTakenDown(s.id))
     expect(stores.length).toBeGreaterThan(0)
     expect(res.text).toContain('## Stores')
     for (const s of stores) {
