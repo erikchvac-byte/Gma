@@ -1,30 +1,647 @@
 {
   "data": {
-    "events": [],
-    "totalProducts": 50895,
-    "startCount": 0,
-    "endCount": 0,
-    "unchangedCount": 0,
-    "gapCount": 50895,
-    "firstObservationCount": 0
+    "events": [
+      {
+        "dispensaryId": "hangar-420-everett",
+        "productId": "6a2c37862a3c9b5ce329f478",
+        "name": "TORUS Cherry Amaretto",
+        "category": "Flower",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "68debe64160d8d9dbb20ef55",
+        "name": "Canna Organix: Blue Lobster - Live Resin Cartridge 1g",
+        "category": "Vaporizers",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "hangar-420-west",
+        "productId": "6994d1948ec278d2c415ac7b",
+        "name": "OWE Wedding Cake Hydrocarbon Concentrate 1g",
+        "category": "Concentrate",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "cannazone-old-hwy-99",
+        "productId": "6723f40fb2079aa4ac6aebf9",
+        "name": "Wyld: Huckleberry (H) 10pk/100mg",
+        "category": "Edible",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "cannazone-old-hwy-99",
+        "productId": "6723f40fb2079aa4ac6aebfb",
+        "name": "Wyld: Raspberry (S) 10pk/100mg",
+        "category": "Edible",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "67293dbfadeacbea726e19a2",
+        "name": "Supers Seattle Berry 1g infused joint (Juicy Joints)",
+        "category": "Pre-Rolls",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "6980e7aff82f577680b20105",
+        "name": "Watermelon Zkittlez 1g FLV Blunt (1988)",
+        "category": "Pre-Rolls",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "67293dbfadeacbea726e19a1",
+        "name": "Supers Georgia Peach 1g infused joint (Juicy Joints)",
+        "category": "Pre-Rolls",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "69681303376e3ca0ea96fc62",
+        "name": "Cotton Candy .08g FLV Infused Preroll (Juicy Joint)",
+        "category": "Pre-Rolls",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "68a3b8e3aef3ad2bfbc7abb1",
+        "name": "CBD Seattle Berry .8g (Juicy Joint)",
+        "category": "Pre-Rolls",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "68a3b8e3aef3ad2bfbc7abb0",
+        "name": "CBD Mango .8g (Juicy Joint)",
+        "category": "Pre-Rolls",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "67254dc2f62ad4f4ae225839",
+        "name": "Northern Lights 1g Cartridge (Herb's Oil)",
+        "category": "Vaporizers",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "69fe1a1adcd209f388b2886a",
+        "name": "Lemon Haze 1g Cartridge (Herb's Oil)",
+        "category": "Vaporizers",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "6736b348f913250f64f666f6",
+        "name": "Watermelon 100mg THC shot (HOT SHOTZ) 2oz",
+        "category": "Edible",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "694998cb47e123e681a4785d",
+        "name": "Sun Infused Day Time Gummy 3:2:1 Watermelon | 600mg",
+        "category": "Edible",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "692ddff24dd1749ce0d8b474",
+        "name": "Rootbeer Soda 6oz 100mg (Blaze)",
+        "category": "Edible",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "67095e504910e95f09b01930",
+        "name": "Kiwi Strawberry CBD 500mg Gummies (Marmas)",
+        "category": "Edible",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "67095e504910e95f09b0198b",
+        "name": "Hot Shotz - Huckleberry 50mg CBN/100mg THC",
+        "category": "Edible",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "67095e504910e95f09b0198a",
+        "name": "Hot Shotz - Dragon Fruit THC | THC 1pk | (100mg)",
+        "category": "Edible",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "69ea47da9445fb04b723d0ba",
+        "name": "Good Night Grape (0 Sugar) \"Sleep\" 10pk Gummy (Blaze)",
+        "category": "Edible",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "6793c633ffc37a92cf5b28f6",
+        "name": "Energy Hot Shotz - Green Apple | Energy 1pk | (100mg)",
+        "category": "Edible",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "6736b348f913250f64f666f4",
+        "name": "Energy Hot Shotz - Blue Raspberry | Energy 1pk | (100mg)",
+        "category": "Edible",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "6980e7aff82f577680b200c1",
+        "name": "Blueberry Lemonade 100mg Shot MAX (Wildside)",
+        "category": "Edible",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "69e9109ea2e2efe7469f67a6",
+        "name": "Blue Raspberry 10pk/100mg Marmas Gummies (NWCS)",
+        "category": "Edible",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "67d37110df131282d56ec4f3",
+        "name": "Blood Orange Live Resin Gummiez - Sativa | 10pk | (100mg)",
+        "category": "Edible",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "6851fe2652cfe862ecf4e3f9",
+        "name": "Big Bang Blue Raspberry 10pk Cosmic Candy Sativa (Cosmic Candy)",
+        "category": "Edible",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "67095e504910e95f09b01937",
+        "name": "1:1 Huckleberry Gummiez | CBN/THC | 10pk | (100mg CBN/100mg THC)",
+        "category": "Edible",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "6a42f14cb89fa70007da3a1d",
+        "name": "Girl Scout Cookies 1g RSO Syringe (Herb's Oil)",
+        "category": "Concentrate",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "69a5ed44c7e0fd0c93c9b6fb",
+        "name": "Fruity Pebbles 1g RSO Syringe (Herb's Oil)",
+        "category": "Concentrate",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "69a5ed44c7e0fd0c93c9b6fa",
+        "name": "Cookies 1g RSO Syringe (Herb's Oil)",
+        "category": "Concentrate",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "6a5a7657f4754c00077c1aaf",
+        "name": "Banana Runtz 1g Wax (Green Envy)",
+        "category": "Concentrate",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "69a5ed44c7e0fd0c93c9b6f9",
+        "name": "AK-47 1g RSO Syringe (Herb's Oil)",
+        "category": "Concentrate",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "674fa16c4f0f2fbcd8cbf437",
+        "name": "9# Hammer 1g Wax (Green Envy)",
+        "category": "Concentrate",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "hangar-420-everett",
+        "productId": "68e6d3dc9849ec9dfaaf7a2b",
+        "name": "Lemon Diesel - Cadet Liquid Live Resin- Cartridge - 1g",
+        "category": "Vaporizers",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "hangar-420-west",
+        "productId": "6809537ca9c5200910c6d323",
+        "name": "EH BLAZE Root Beer Beverage 6oz 100mg",
+        "category": "Edible",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "hangar-420-west",
+        "productId": "68f6b4b0dff982de6fc19b8b",
+        "name": "SWELL Tubular Tangerine Sativa Fruit Burst 100mg 10pk",
+        "category": "Edible",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "6a5d5d58fe97a100075617b5",
+        "name": "GMO 1g HTE Live Resin Disposable (Optimum Extracts)",
+        "category": "Vaporizers",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "686ed094d6bfcb750a0af655",
+        "name": "The Glue 2x0.5g Sauced And Tossed (Canna Organix)",
+        "category": "Pre-Rolls",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "693b13e267c7dc5ed589de6a",
+        "name": "Canna Organix: The Glue - HTE Cartridge 1g",
+        "category": "Vaporizers",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "684b5b0e1dee83bc39b9fef1",
+        "name": "Forbidden Fruit 1g Live Resin Disposable (Canna Organix)",
+        "category": "Vaporizers",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "68a4cd42b9bdf1ec073edd09",
+        "name": "MAC 2x.5g Preroll (Western Cultured)",
+        "category": "Pre-Rolls",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "cannazone-bellingham",
+        "productId": "6a15eaa8370f73e88980f638",
+        "name": "Phat Panda Firecracker: Berry Gelato (H) 1pk/",
+        "category": "Pre-Rolls",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "671fe9d10b73240b97d87bee",
+        "name": "Golden Pineapple Live Resin Gummiez - Indica | 10pk | (100mg)",
+        "category": "Edible",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "682772d2dd6de0b677fd682d",
+        "name": "Kandy Kush Pops 1g Cartridge (Herb's Oil)",
+        "category": "Vaporizers",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "67254dc2f62ad4f4ae225834",
+        "name": "Green Crack 1g Cartridge (Herb's Oil)",
+        "category": "Vaporizers",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "67254dc2f62ad4f4ae22582f",
+        "name": "Blackberry Kush 1g Cartridge (Herb's Oil)",
+        "category": "Vaporizers",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "6a63f4f293c3cc00071fd09c",
+        "name": "Bubble Runtz 1g Cartridge (Herb's Oil)",
+        "category": "Vaporizers",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "cannazone-old-hwy-99",
+        "productId": "6723f40fb2079aa4ac6aebfc",
+        "name": "Wyld: Sour Apple (S) 10pk/100mg",
+        "category": "Edible",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "6851fe2652cfe862ecf4e3f8",
+        "name": "Big Bang Indica Blue Raspberry 10pk/100mg Gummies (Cosmic Candy)",
+        "category": "Edible",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "6a6b8012883e6a00071a64a3",
+        "name": "Jack the Ripper 8g Micro Buds (Hustler's Ambition)",
+        "category": "Flower",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "hangar-420-west",
+        "productId": "689d1583043febd9f87abb32",
+        "name": "SWELL Mystery Monsoon Sativa Fruit Burst 100mg 10pk",
+        "category": "Edible",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "hangar-420-west",
+        "productId": "689d1583043febd9f87abb2d",
+        "name": "SWELL Blue Razz Rush Sativa Fruit Burst 100mg 10pk",
+        "category": "Edible",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "69b47523c329d1f1f869712e",
+        "name": "Sun Infused Day Time Gummy 3:2:1 Pineapple | 600mg",
+        "category": "Edible",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "694998cb47e123e681a4785a",
+        "name": "Sun Infused Day Time Gummy 3:2:1 Peach | 600mg",
+        "category": "Edible",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "6a060a20fd857e5d08f1f5ca",
+        "name": "GP 1g Live Resin Disposable (Canna Organix)",
+        "category": "Vaporizers",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "cannazone-old-hwy-99",
+        "productId": "672e46fb2b6de379fba70414",
+        "name": "Cheap Ounce: 9lb Hammer (I)",
+        "category": "Flower",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "hangar-420-everett",
+        "productId": "6a33028f73cea3a39afc929a",
+        "name": "OE Presidential Pink Cookies Moon Rock Pre Roll (I) 1g",
+        "category": "Pre-Rolls",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "cannazone-old-hwy-99",
+        "productId": "6255dc246dc108000c1ea4c9",
+        "name": "Shatter J's: Cotton Candy 5pk/ - Infused Preroll",
+        "category": "Pre-Rolls",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "cannazone-bellingham",
+        "productId": "6aa1eb7441356300076b0847",
+        "name": "Honey Tree: Apple Crisp (H) HTE Cartridge",
+        "category": "Vaporizers",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "cannazone-bellingham",
+        "productId": "6aa054ede8e60400077d5a24",
+        "name": "Skord: Mintwoods (H) Reserve PHO",
+        "category": "Concentrate",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "6abd547a77828f002372dfc7",
+        "name": "Wedding Cake 28g Flower (Sunnco)",
+        "category": "Flower",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "6abd547a77828f002372dfc6",
+        "name": "Sour Diesel 28g Flower (Sunnco)",
+        "category": "Flower",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "6abd547a77828f002372dfc5",
+        "name": "OG Kush 28g Flower (Sunnco)",
+        "category": "Flower",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "6abd547a77828f002372dfc4",
+        "name": "Northern Lights 28g Flower (Sunnco)",
+        "category": "Flower",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "6abd547a77828f002372dfc3",
+        "name": "Green Crack 28g Flower (Sunnco)",
+        "category": "Flower",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "6abd547a77828f002372dfc2",
+        "name": "Animal Face 28g Flower (Sunnco)",
+        "category": "Flower",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "kushmart-north",
+        "productId": "6736b348f913250f64f666f5",
+        "name": "Hot Shotz: Golden Pineapple 2:1 THC:CBG - 2oz Beverage Shot",
+        "category": "Edible",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "hangar-420-everett",
+        "productId": "6abe7bdb628f510023e05bae",
+        "name": "Dose RUNTZ Sugar Wax 1g",
+        "category": "Concentrate",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "local-roots-everett-128th",
+        "productId": "6abff2df6a9ae500239d6dc4",
+        "name": "Animal Face 28g Flower (Value Ounce)",
+        "category": "Flower",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "local-roots-everett-128th",
+        "productId": "6abff2df6a9ae500239d6dc9",
+        "name": "Wedding Cake 28g Flower (Value Ounce)",
+        "category": "Flower",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "local-roots-everett-128th",
+        "productId": "6abff2df6a9ae500239d6dc8",
+        "name": "Sour Diesel 28g Flower (Value Ounce)",
+        "category": "Flower",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "local-roots-everett-128th",
+        "productId": "6abff2df6a9ae500239d6dc7",
+        "name": "OG Kush 28g Flower (Value Ounce)",
+        "category": "Flower",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "local-roots-everett-128th",
+        "productId": "6abff2df6a9ae500239d6dc6",
+        "name": "Northern Lights 28g Flwoer (Value Ounce)",
+        "category": "Flower",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "local-roots-everett-128th",
+        "productId": "6abff2df6a9ae500239d6dc5",
+        "name": "Green Crack 28g Flower (Value Ounce)",
+        "category": "Flower",
+        "type": "special-end",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "cannazone-old-hwy-99",
+        "productId": "68b1f0e620ede8d7c45edfbb",
+        "name": "Ooowee: Pink Zaza (I) 1pk/",
+        "category": "Pre-Rolls",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "hangar-420-west",
+        "productId": "6ac94becb05c2400231ff90a",
+        "name": "SBW Goblin Gas (H) Hash Infused Pre Roll 2pk 1g",
+        "category": "Pre-Rolls",
+        "type": "special-start",
+        "date": "2026-12-27"
+      },
+      {
+        "dispensaryId": "cannazone-old-hwy-99",
+        "productId": "6acd94c80108d70023114ed1",
+        "name": "Laff Gas: Sour Diesel (S) 1pk/ - Donut Hole Infused",
+        "category": "Pre-Rolls",
+        "type": "special-start",
+        "date": "2026-12-27"
+      }
+    ],
+    "totalProducts": 53660,
+    "startCount": 41,
+    "endCount": 36,
+    "unchangedCount": 11418,
+    "gapCount": 34877,
+    "firstObservationCount": 7288
   },
   "excluded": [
     {
       "reason": "noObservationToday",
-      "count": 50895
+      "count": 34877
     },
     {
       "reason": "firstObservation",
-      "count": 0
+      "count": 7288
     }
   ],
   "coverage": {
-    "totalProducts": 50895,
-    "startCount": 0,
-    "endCount": 0,
-    "unchangedCount": 0,
-    "gapCount": 50895,
-    "firstObservationCount": 0
+    "totalProducts": 53660,
+    "startCount": 41,
+    "endCount": 36,
+    "unchangedCount": 11418,
+    "gapCount": 34877,
+    "firstObservationCount": 7288
   },
-  "generatedAt": "2026-12-26T11:00:40.316Z"
+  "generatedAt": "2026-12-27T11:00:38.750Z"
 }
