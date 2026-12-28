@@ -17,7 +17,7 @@ import {
   BASE_URL,
   ORG_ID,
   escapeHtml,
-  storeName,
+  storeLink,
   type StoreNames,
   NO_STORE_NAMES,
   formatUsd,
@@ -51,6 +51,7 @@ import {
   slugify,
   type Region,
 } from '../utils/regionModel.js'
+import { AGE_NOTICE } from '../utils/renderShellBody.js'
 import { areaCodeKeywords, areaCodeNicknameSentence } from '../utils/areaCodes.js'
 
 // Public SEO / AI-search comparison surface (derivation-3.1, epic-derivation-3).
@@ -80,6 +81,9 @@ const MAX_CATEGORY_ROWS = 100
 // Gaps inside one company get a short list of their own under the others (ADR-140).
 const MAX_INSIDE_CATEGORY_ROWS = 25
 
+// The 21+ words, under every comparison page, as on /price-index and the store pages (ADR-141).
+const AGE_LINE = `\n      <p>${escapeHtml(AGE_NOTICE)}</p>`
+
 // Single source of truth for the index dataset. The visible <h1>/intro text and
 // the Dataset JSON-LD are built from these SAME strings so Google's "schema text
 // must match on-page text" holds by construction. Copy rule (as in aboutRoute):
@@ -103,6 +107,7 @@ export function renderIndexHtml(
   disparitiesEnv: DerivedEnvelope<MatchReport> = EMPTY_DISPARITIES_ENVELOPE,
   names: StoreNames = NO_STORE_NAMES,
   sales: StoreSale[] = [],
+  regions: Region[] = [],
 ): string {
   const canonical = `${BASE_URL}/compare`
   const asOf = dataAsOf(rollupsEnv)
@@ -169,6 +174,24 @@ ${topCheapest}
       </ul>`
         : ''
 
+    // The area pages, from the same readRegions() that serves them, and the price index (ADR-141).
+    const areaItems = regions
+      .map(
+        (r) =>
+          `        <li><a href="/compare/${r.slug}">Weed prices in the ${escapeHtml(r.label)} area</a> — ` +
+          `the lowest price on each product at ${r.storeCount} stores</li>`,
+      )
+      .join('\n')
+    const areaSection =
+      areaItems.length > 0
+        ? `
+
+      <h2>Compare by area</h2>
+      <ul>
+${areaItems}
+      </ul>`
+        : ''
+
     const storeCount =
       (rollupsEnv.coverage as { storeCount?: number } | undefined)?.storeCount ?? byStore.length
 
@@ -186,7 +209,10 @@ ${topCheapest}
       <h2>Compare by category</h2>
       <ul>
 ${categoryList}
-      </ul>${cheapestSection}
+      </ul>${areaSection}
+
+      <h2>Biggest price gaps</h2>
+      <p>The <a href="/price-index">Washington cannabis price index</a> starts with the products whose price differs most between companies.</p>${cheapestSection}
 
       <p class="accounting">Based on ${totalDisparities} same-product comparisons across ${storeCount} licensed Washington stores${current ? `, drawn from ${current.records} current product listings` : ''}. A product is compared only when two or more stores carry the same item at the same weight.${excluded}${freshnessSentence(asOf, arePricesStale(asOf))}</p>`
   }
@@ -196,7 +222,7 @@ ${categoryList}
     description: INDEX_DATASET_DESCRIPTION,
     canonical,
     jsonLd,
-    bodyHtml: body,
+    bodyHtml: body + AGE_LINE,
   })
 }
 
@@ -261,8 +287,8 @@ export function renderCategoryHtml(
       if (!gap) return `        <li>${label}: ${formatUsd(row.lowPrice)} at all ${n} stores</li>`
       return (
         `        <li>${label}: ` +
-        `${formatUsd(gap.cheapest.price)} at ${escapeHtml(storeName(gap.cheapest.dispensaryId, names))} to ` +
-        `${formatUsd(gap.priciest.price)} at ${escapeHtml(storeName(gap.priciest.dispensaryId, names))} across ${n} stores` +
+        `${formatUsd(gap.cheapest.price)} at ${storeLink(gap.cheapest.dispensaryId, names)} to ` +
+        `${formatUsd(gap.priciest.price)} at ${storeLink(gap.priciest.dispensaryId, names)} across ${n} stores` +
         `${taxMayDiffer(gap) ? '. Part of it can be tax, see below' : ''}</li>`
       )
     }
@@ -288,7 +314,7 @@ ${list.map(item).join('\n')}
     description,
     canonical,
     jsonLd,
-    bodyHtml: body,
+    bodyHtml: body + AGE_LINE,
   })
 }
 
@@ -516,7 +542,7 @@ ${catList}
     description,
     canonical,
     jsonLd,
-    bodyHtml: body,
+    bodyHtml: body + AGE_LINE,
   })
 }
 
@@ -563,9 +589,7 @@ export function renderRegionCategoryHtml(
   } else {
     const items = shown
       .map((f: RegionalFloor) => {
-        const stores = joinNames(
-          f.floorDispensaryIds.map((id) => escapeHtml(storeName(id, nameById))),
-        )
+        const stores = joinNames(f.floorDispensaryIds.map((id) => storeLink(id, nameById)))
         // A row whose every tied store has a stale/failed extraction is a last-known
         // price (ADR-111): keep it (URL durability) but never present it as currently
         // verified — mark it so no stale low reads as a fresh low (honesty inheritance).
@@ -599,7 +623,7 @@ ${items}
     description,
     canonical,
     jsonLd,
-    bodyHtml: body,
+    bodyHtml: body + AGE_LINE,
   })
 }
 
@@ -612,9 +636,9 @@ export function compareIndexRoute(_req: Request, res: Response) {
     EMPTY_DISPARITY_ROLLUPS_ENVELOPE,
   )
   const disparities = readDerived<MatchReport>(DISPARITIES_PATH, EMPTY_DISPARITIES_ENVELOPE)
-  const { nameById, sales } = readRegions()
+  const { regions, nameById, sales } = readRegions()
   res.set('Cache-Control', 'public, max-age=3600')
-  res.type('html').send(renderIndexHtml(rollups, disparities, nameById, sales))
+  res.type('html').send(renderIndexHtml(rollups, disparities, nameById, sales, regions))
 }
 
 // GET /compare/:category — per-category same-product cross-store comparisons.

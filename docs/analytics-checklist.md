@@ -30,7 +30,7 @@ What's instrumented (both LIVE as of 2026-07-24):
 
 - Single-digit numbers are noise, not trends. Wait for a consistent week before concluding anything.
 - A high Lighthouse score says nothing about crawler visibility or real traffic — different measurement.
-- `store_click` only fires from the deal-card header link (the only real click-through). The `/compare` pages and the product boxes are text, not links — nothing to click there.
+- `store_click` only fires from the deal-card header link (the only click that leaves the site and is counted). The product boxes are text, not links. On the price pages a store name leads to its `/store/<id>` page (ADR-141), so a click there shows as a `page_view` of that page, not as a `store_click`.
 
 ## Baselines (last-28-days snapshots)
 

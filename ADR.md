@@ -1538,6 +1538,27 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 
 ---
 
+### ADR-141: The price pages link to the areas, the price index and the stores
+**Status**: Accepted (2026-12-28). Adds to ADR-079, ADR-107, ADR-117 and ADR-140.
+**Date**: 2026-12-28
+**Context**: Erik asked for the weak spots in the links between the site's own pages to be examined and made right, within the rules. All 41 pages of the sitemap were counted, in the built site and on the live one:
+- `/compare`, which every page links to, led only to the four product types. It skipped the three area pages and `/price-index`.
+- `/price-index` had one page that links to it, the home page.
+- The 16 pages for a type or a type in an area led only to `/`, `/about` and `/compare`. Store names in the price rows were plain text, so a store page had two pages that link to it: the home page and its county page.
+**Decision**:
+1. `/compare` lists every area of `readRegions()`, the source the area pages come from, and links to `/price-index`.
+2. A store name in a price row, in the first sentence of `/price-index` and under "Stores most often cheapest" is a link to `/store/<id>` (`storeLink` in `ssrPage.ts`). Only a store in `buildApiData()` gets one, the list `storeRoute.ts` serves. A store taken down (ADR-124) keeps a plain name, so there is no dead link and no redirect.
+3. The name in the tax note stays plain: the store page doesn't show the statement, so a link there would look like its source.
+4. The pages under `/compare` now carry the 21+ words (`AGE_NOTICE`), as `/price-index`, the county pages and the store pages did.
+**Rules checked**:
+- ADR-066: a link to our own store page shows no store's advertising on the price page and claims nothing about health. `LocalBusiness`, `Dataset` and the price rows are unchanged.
+- WAC 314-55-155 (as amended, effective July 4, 2026) speaks of advertising by cannabis licensees and doesn't mention links. RCW 69.50.369 part 10 asks for 21+ words on "any advertisement for a cannabis business", and isn't limited to licensees on its face. The site sells nothing, and nothing in the project's files shows a payment from a store, so its pages are read here as information and not as advertising. If a store ever pays, or someone behind the site has an interest in one, this reading has to be checked again. The 21+ words are on every price page anyway. Not legal advice.
+- Google: every page that matters should have a link from another page, as an `<a href>` with words that say where it goes. There is no fixed limit on their number. The spam rules on links are about links to or from other sites, and nothing here is bought, traded or hidden.
+**Consequences**: `/compare/flower` has 233 links to 14 pages and grows from 23 to 33 KB. `internalLinks.test.ts` reads every page of the sitemap but the home page and fails on a link to a page that isn't there, on a store name without its link and on a price page without the 21+ words. Found and left as it is: the home page's text for machines links to a store's page only while the store has a deal; the pages for a type in an area don't link to their area page; store pages don't link to their county page.
+**Testing**: The new test; all client and server tests, the full root build and a count of the links of the built server before and after.
+
+---
+
 ## Technical Constraints
 
 - US only, WA-focused; distance is now user-relative (ADR-057) — measured from the visitor's device GPS or typed WA ZIP, not a fixed origin
@@ -1612,6 +1633,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 
 ## Change Log
 
+| 2026-12-28 | **ADR-141 — the price pages link to the areas, the price index and the stores.** `/compare` leads to every area and to `/price-index`; store names in price rows lead to their page; the 21+ words are on every price page. |
 | 2026-12-28 | **ADR-140 — price pages compare different companies first.** Gaps inside one company get their own section; the pages say what is known about tax; a gap reads "2.3 times the price". |
 | 2026-12-28 | **ADR-139 — one page per county.** The closest legal store to each of 66 towns and every store with address and hours; the home page text lists every store; the four closed store pages lead to their county; plain-word titles. |
 | 2026-12-28 | **ADR-138 — miles go over the bridges.** To and from Whidbey Island, Camano Island, Point Roberts and the west side of Puget Sound. Mukilteo to a Freeland store: 85.6 miles, was 15.6. |

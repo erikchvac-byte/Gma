@@ -33,7 +33,7 @@ All pages come from one web server on Render (`server/index.ts`). The code for e
 | `/store/<name>` (14) | One store: address, deals, real price drops, links to its area | `storeRoute.ts` | Deals, `price-vs-own-median.json`, `regional-price-floor.json` |
 | `/stores/<county>` (4) | Every legal store in one county and the closest one to each town (ADR-139) | `countyRoute.ts` | `storeDirectory.json`, `towns.json` |
 | `/price-index` | Widest price gaps between different companies, then inside one company; what is known about tax; gaps by product type, cheapest stores, areas (ADR-140) | `priceIndexRoute.ts` | `disparities.json`, `storeDirectory.json`, `regional-price-floor.json` |
-| `/compare` | Summary of price gaps, links to the pages below | `compareRoute.ts` | `disparity-rollups.json`, `disparities.json` |
+| `/compare` | Summary of price gaps, links to the types, the areas and `/price-index`. On all price pages a store name leads to its page (ADR-141) | `compareRoute.ts` | `disparity-rollups.json`, `disparities.json` |
 | `/compare/<type>` (4) | Same product at different stores, different companies first (ADR-140): concentrate, flower, pre-rolls, vaporizers | `compareRoute.ts` | `disparities.json`, `storeDirectory.json` |
 | `/compare/<area>` (3) | Lowest prices in Bellingham, Everett, Mount Vernon | `compareRoute.ts` | `regional-price-floor.json` |
 | `/compare/<type>/<area>` (12) | Both combined | `compareRoute.ts` | `regional-price-floor.json` |

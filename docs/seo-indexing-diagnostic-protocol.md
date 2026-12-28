@@ -61,7 +61,7 @@ Property: **`sc-domain:gmaslist.com`** in Google Search Console.
 
 ### 5. Check internal-link reachability
 - A URL with **Referring page: None detected** is discovered only via the sitemap — the lowest crawl priority.
-- Verify a **crawled** page actually links to it in its **raw HTML** (not just post-hydration). For gmaslist: homepage→store links live in `renderShellBody.ts`; store→compare in `storeRoute.ts`; about→compare in `aboutRoute.ts`.
+- Verify a **crawled** page actually links to it in its **raw HTML** (not just post-hydration). For gmaslist: homepage→store links live in `renderShellBody.ts`; store→compare in `storeRoute.ts`; about→compare in `aboutRoute.ts`; compare→areas and price index in `compareRoute.ts`; price row→store in `storeLink` (`ssrPage.ts`). `internalLinks.test.ts` checks them (ADR-141).
 - **Staleness trap (real, 2026-07-29):** if the linking page's `Last crawl` predates when the link was *added to the code*, Google hasn't seen the link yet. Check the ship date of the internal link vs the referrer's last-crawl date before concluding "internal linking is broken."
 
 ### 6. Check authority

@@ -49,6 +49,14 @@ export function storeName(dispensaryId: string, names: StoreNames = NO_STORE_NAM
     .join(' ')
 }
 
+// The store's name as a link to its page (ADR-141). Only a store in `names` has one: readRegions()
+// fills it from buildApiData(), the same list storeRoute.ts serves. Any other store, one taken down
+// (ADR-124) included, keeps a plain name, so no price page can link to a page that isn't there.
+export function storeLink(dispensaryId: string, names: StoreNames = NO_STORE_NAMES): string {
+  const name = escapeHtml(storeName(dispensaryId, names))
+  return names.has(dispensaryId) ? `<a href="/store/${encodeURIComponent(dispensaryId)}">${name}</a>` : name
+}
+
 export function formatUsd(n: number): string {
   return `$${n.toFixed(2)}`
 }
@@ -190,7 +198,7 @@ export function renderTopCheapest(
     .slice(0, limit)
     .map(
       (s) =>
-        `        <li>${escapeHtml(storeName(s.dispensaryId, names))} — cheapest on ${s.timesCheapest} of its ${s.disparityCount} compared products</li>`,
+        `        <li>${storeLink(s.dispensaryId, names)} — cheapest on ${s.timesCheapest} of its ${s.disparityCount} compared products</li>`,
     )
     .join('\n')
 }

@@ -17,7 +17,7 @@ import {
   BASE_URL,
   escapeHtml,
   formatUsd,
-  storeName,
+  storeLink,
   type StoreNames,
   NO_STORE_NAMES,
   page,
@@ -216,8 +216,8 @@ ${faqSectionHtml()}`
       // comes from the SAME store object we name, so number and store can never disagree.
       return (
         `        <li>${escapeHtml(g.row.displayName)} (${g.row.weightGrams}g): ` +
-        `${formatUsd(g.cheapest.price)} at ${escapeHtml(storeName(g.cheapest.dispensaryId, names))} to ` +
-        `${formatUsd(g.priciest.price)} at ${escapeHtml(storeName(g.priciest.dispensaryId, names))} — ` +
+        `${formatUsd(g.cheapest.price)} at ${storeLink(g.cheapest.dispensaryId, names)} to ` +
+        `${formatUsd(g.priciest.price)} at ${storeLink(g.priciest.dispensaryId, names)} — ` +
         `a ${formatUsd(g.spread)} gap, ${highAgainstLow(g.spreadPct)}, across ${n} stores` +
         `${taxMayDiffer(g) ? '. Part of it can be tax, see below' : ''}</li>`
       )
@@ -257,8 +257,8 @@ ${faqSectionHtml()}`
       `${stale ? 'When Gmas List last checked, the same product could' : 'Right now the same product can'} ` +
       `cost far more at one company's store than at another's. The biggest difference Gmas List ${stale ? 'saw' : 'sees'}: ` +
       `${escapeHtml(topByMultiple.row.displayName)} ${stale ? 'cost' : 'costs'} ${formatUsd(topByMultiple.cheapest.price)} at ` +
-      `${escapeHtml(storeName(topByMultiple.cheapest.dispensaryId, names))} and ${formatUsd(topByMultiple.priciest.price)} at ` +
-      `${escapeHtml(storeName(topByMultiple.priciest.dispensaryId, names))}, ${highAgainstLow(topByMultiple.spreadPct)}.`
+      `${storeLink(topByMultiple.cheapest.dispensaryId, names)} and ${formatUsd(topByMultiple.priciest.price)} at ` +
+      `${storeLink(topByMultiple.priciest.dispensaryId, names)}, ${highAgainstLow(topByMultiple.spreadPct)}.`
 
     // Category-list section is optional (present only when rollups have categories).
     const categorySection =

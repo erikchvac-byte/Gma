@@ -116,7 +116,7 @@ Beyond the two endpoints above, the server serves the SEO / AI-crawler surfaces 
 
 **Public, server-rendered (crawlable):**
 - `GET /about` — entity / FAQ page with Service/FAQPage/WebSite/Organization JSON-LD (ADR-078).
-- `GET /compare`, `GET /compare/:category`, `GET /compare/:region` and `GET /compare/:category/:region` — cross-store price-comparison pages with `Dataset` JSON-LD, rendered from the derived facts (ADR-079/107).
+- `GET /compare`, `GET /compare/:category`, `GET /compare/:region` and `GET /compare/:category/:region` — cross-store price-comparison pages with `Dataset` JSON-LD, rendered from the derived facts (ADR-079/107). Store names link to `/store/:slug` (ADR-141).
 - `GET /price-index` — WA Cannabis Price Index (ADR-117), gaps between different companies first (ADR-140).
 - `GET /stores/:county` — every legal store in one county and the closest one to each town: `island-county`, `skagit-county`, `snohomish-county`, `whatcom-county` (ADR-139).
 - `GET /store/:slug` — one page per store with `LocalBusiness` JSON-LD (ADR-099/100).
