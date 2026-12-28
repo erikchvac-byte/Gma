@@ -9,6 +9,8 @@ context:
   - '{project-root}/_bmad-output/planning-artifacts/ux-designs/ux-Happy-2026-06-11/DESIGN.md'
 ---
 
+> **Note, Dec 28, 2026:** the 30% line of the product boxes (ADR-131) decides which products appear; it is not a discount tier and brings no second colour.
+
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
 ## Intent

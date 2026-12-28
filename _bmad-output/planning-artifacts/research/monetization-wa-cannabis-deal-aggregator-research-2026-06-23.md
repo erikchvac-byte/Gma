@@ -11,6 +11,8 @@ web_research_enabled: true
 source_verification: true
 ---
 
+> **Note, Dec 28, 2026:** the product boxes on the store card (ADR-131) are not paid placement: a fixed calculation chooses them. ADR-066 records which advertising rules apply to this site.
+
 # Research Report: Monetization Options — WA Cannabis Deal Aggregator (Gma's Helper)
 
 **Date:** 2026-06-23

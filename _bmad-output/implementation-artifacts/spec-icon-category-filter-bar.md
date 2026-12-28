@@ -7,6 +7,8 @@ context: []
 baseline_commit: 'e4c37dd9cf0c2433939ddf63cb4ff8c3a2b46913'
 ---
 
+> **Note, Dec 28, 2026:** the product boxes on the store card (ADR-131) use the same icons but do not feed this bar. With a product button pressed, a card shows only the box of that type; buttons that name a kind of deal leave the boxes alone.
+
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
 ## Intent

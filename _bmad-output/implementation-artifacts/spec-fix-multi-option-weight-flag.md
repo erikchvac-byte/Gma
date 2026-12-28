@@ -7,6 +7,8 @@ baseline_commit: '339f358a033abeb881b3786741f42a19d2fb6578'
 context: ['{project-root}/_bmad-output/implementation-artifacts/investigations/data-pipeline-forensic-audit-2026-07-05-investigation.md']
 ---
 
+> **Note, Dec 28, 2026:** the product boxes on the store card (ADR-131) also use price per gram, so they skip records with any flag in `EXCLUDED_FLAGS`, and also those with the new flag `unverified-pack` (a single-option pack whose total weight nothing confirms).
+
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
 ## Intent

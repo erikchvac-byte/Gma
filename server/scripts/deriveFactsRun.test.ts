@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs'
+import { readdirSync, mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { deriveFacts } from './deriveFactsRun.js'
@@ -568,6 +568,70 @@ describe('deriveFacts (ADR-077 Phase 1 regression guard)', () => {
     ])
     expect(written.coverage).toMatchObject({ totalProducts: 1, totalSeries: 2, comparedCount: 1, belowMedianCount: 1, aboveMedianCount: 0 })
     expect(typeof written.generatedAt).toBe('string')
+  })
+
+  it('publishes every file it writes: each one is on the list in derive-facts-local.ps1', () => {
+    const db = openProductsDb(dbPath)
+    importProductsFile(db, populatedFile())
+    db.close()
+    deriveFacts({ dbPath, dataPath, derivedDir })
+    const script = readFileSync(new URL('../../scripts/derive-facts-local.ps1', import.meta.url), 'utf-8')
+    const listed = [...script.matchAll(/'server\/data\/derived\/([\w-]+\.json)'/g)].map((m) => m[1])
+    expect(listed.sort()).toEqual(readdirSync(derivedDir).sort())
+  })
+
+  it('price-drop-picks ranks against unmoved products and writes the winner for the store card (ADR-131)', () => {
+    const today = new Date().toISOString().slice(0, 10)
+    const todayMs = Date.parse(`${today}T00:00:00.000Z`)
+    const dayStr = (offsetDays: number) => new Date(todayMs - offsetDays * 86_400_000).toISOString().slice(0, 10)
+    const history = (usual: number, now: number) =>
+      Array.from({ length: 8 }, (_, i) => ({
+        observedAt: `${dayStr(7 - i)}T12:00:00.000Z`,
+        special: false,
+        options: [
+          {
+            option: '1/8oz',
+            weightGrams: 3.54,
+            basePrice: i === 7 ? now : usual,
+            specialPrice: null,
+            pricePerGram: null,
+            pricePerItem: null,
+            specialPricePerGram: null,
+            specialPricePerItem: null,
+            quantityAvailable: null,
+          },
+        ],
+      }))
+    const shelf: Array<[string, number, number]> = [
+      ['dear', 60, 30], // 50% down, dearest: wins
+      ['unmoved', 40, 40], // not in price-vs-own-median.json, but it decides where the top half starts
+      ['cheap', 20, 5], // 75% down, but in the cheaper half
+    ]
+
+    const db = openProductsDb(dbPath)
+    importProductsFile(db, {
+      lastUpdated: today,
+      products: Object.fromEntries(
+        shelf.map(([id, usual, now]) => [
+          `store-a::${id}`,
+          rec({ productId: id, dispensaryId: 'store-a', name: id, history: history(usual, now) }),
+        ]),
+      ),
+    })
+    db.close()
+
+    const outcome = deriveFacts({ dbPath, dataPath, derivedDir })
+    expect(outcome.priceDropPickCount).toBe(1)
+    const written = JSON.parse(readFileSync(outcome.priceDropPicksPath, 'utf-8'))
+    expect(written.data.picks).toEqual([
+      expect.objectContaining({ productId: 'dear', option: '1/8oz', currentPrice: 30, medianPrice: 60, pctVsMedian: -0.5 }),
+    ])
+    expect(written.data.storesWithDrops).toEqual(['store-a'])
+    expect(written.excluded).toContainEqual({ reason: 'lowerHalf', count: 1 })
+    expect(written.observedThrough).toBe(`${today}T12:00:00.000Z`)
+    // the older file is what it was: movers only
+    const movers = JSON.parse(readFileSync(outcome.priceVsOwnMedianPath, 'utf-8'))
+    expect(movers.data.rows.map((r: { productId: string }) => r.productId).sort()).toEqual(['cheap', 'dear'])
   })
 
   it.each([

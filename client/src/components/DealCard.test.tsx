@@ -2,8 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import DealCard, { type DealView } from './DealCard'
 import { DEAL_ICON_SRC } from '../utils/dealIconAssets'
-import { formatLastUpdated } from '../utils/formatTime'
-import type { Deal, Dispensary, PriceDropRow } from '../types'
+import type { Deal, Dispensary, PriceDropPick } from '../types'
 
 const makeDeal = (overrides: Partial<Deal>): Deal => ({
   type: 'happy_hour',
@@ -698,114 +697,56 @@ describe('DealCard — expired store (no current deals)', () => {
   })
 })
 
-// derivation-3.3: the "Real price drops" strip renders INSIDE the store's card, under its deals.
-describe('DealCard — real price drops strip', () => {
-  const dropRow = (over: Partial<PriceDropRow> = {}): PriceDropRow => ({
+// ADR-131: the product boxes stand between the gas line and the status badge.
+describe('DealCard — product boxes', () => {
+  const pick = (over: Partial<PriceDropPick> = {}): PriceDropPick => ({
     dispensaryId: 'a',
     productId: 'p1',
     name: 'Blue Dream',
-    category: 'flower',
-    option: '1/8 oz',
-    currentPrice: 32.4,
-    medianPrice: 40,
-    pctVsMedian: -0.19,
+    category: 'Flower',
+    option: '1/8oz',
+    currentPrice: 14,
+    medianPrice: 50,
+    pctVsMedian: -0.72,
     ...over,
   })
+  const daily = view({ type: 'daily', description: 'Daily special', startTime: null, endTime: null }, 'Active today', null)
+  const before = (a: Element | null, b: Element | null) =>
+    Boolean(a && b && a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
 
-  it('renders the strip under the store deals, divided from them by a hairline', () => {
-    render(
-      <DealCard
-        dispensary={makeDispensary({})}
-        deals={[view({ type: 'daily', description: 'Daily special', discountPct: 20, startTime: null, endTime: null }, 'Active today', null)]}
-        gasCostText={null}
-        drops={[dropRow()]}
-      />,
+  it('stands below the gas line and above "active today" and the deals', () => {
+    const { container } = render(
+      <DealCard dispensary={makeDispensary({})} deals={[daily]} gasCostText="$3.63" picks={[pick()]} />,
     )
-
-    const card = screen.getByRole('article')
-    // the store's banner deal AND its price drop both render inside the one card
-    expect(within(card).getByText('Daily special')).toBeInTheDocument()
-    // the strip is a plain <div> (no ARIA region landmark), reached via its <h3> heading
-    expect(within(card).getByRole('heading', { name: 'Real price drops', level: 3 })).toBeInTheDocument()
-    const strip = card.querySelector('.gma-value-drops') as HTMLElement
-    expect(within(strip).getByText('Blue Dream')).toBeInTheDocument()
-    expect(within(strip).getByText('19%')).toBeInTheDocument()
-    // strip comes AFTER the deal grid, with the divider (follows a grid)
-    expect(strip).toHaveClass('gma-value-drops--divided')
-    const grid = card.querySelector('.gma-deal-grid')
-    expect(grid && grid.compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const boxes = container.querySelector('.gma-drop-boxes')
+    expect(before(container.querySelector('.gma-gas-line'), boxes)).toBe(true)
+    expect(before(boxes, screen.getByText('active today'))).toBe(true)
+    expect(before(boxes, container.querySelector('.gma-deal-grid'))).toBe(true)
+    expect(screen.queryByText('Real price drops')).not.toBeInTheDocument()
   })
 
-  it('renders no strip when the store has no drops (byte-for-byte the old card)', () => {
+  it('stands right under the header when there is no location, so no gas line', () => {
     const { container } = render(
-      <DealCard
-        dispensary={makeDispensary({})}
-        deals={[view({ type: 'daily', description: 'Daily special', startTime: null, endTime: null }, 'Active today', null)]}
-        gasCostText={null}
-      />,
+      <DealCard dispensary={makeDispensary({ distanceMiles: undefined })} deals={[daily]} gasCostText={null} picks={[pick()]} />,
     )
-    expect(container.querySelector('.gma-value-drops')).toBeNull()
+    expect(container.querySelector('.gma-gas-line')).toBeNull()
+    expect(container.querySelector('.gma-dealcard__head')?.nextElementSibling).toHaveClass('gma-drop-boxes')
   })
 
-  it('surfaces a drop-only store (no banner deals) as a "No current deals" card that still shows the strip, no divider', () => {
-    const { container } = render(
-      <DealCard dispensary={makeDispensary({})} deals={[]} gasCostText={null} drops={[dropRow()]} />,
-    )
+  it('is the standard card when the store has no picks', () => {
+    const card = <DealCard dispensary={makeDispensary({})} deals={[daily]} gasCostText={null} />
+    const { container } = render(card)
+    expect(container.querySelector('.gma-drop-boxes')).toBeNull()
+    expect(screen.getByText('active today')).toBeInTheDocument()
+    expect(screen.getByText('Daily special')).toBeInTheDocument()
+  })
 
-    // drop-only card = the expired shell + the strip so the drop is not lost
+  it('still shows the boxes on a store without a posted deal', () => {
+    const { container } = render(
+      <DealCard dispensary={makeDispensary({})} deals={[]} gasCostText={null} picks={[pick()]} />,
+    )
     expect(screen.getByText('No current deals')).toBeInTheDocument()
     expect(container.querySelector('.gma-deal-grid')).toBeNull()
-    const strip = container.querySelector('.gma-value-drops') as HTMLElement
-    expect(within(strip).getByText('Blue Dream')).toBeInTheDocument()
-    // no deal grid above it → no divider
-    expect(strip).not.toHaveClass('gma-value-drops--divided')
-  })
-
-  it('keeps the feed a11y contract: the strip adds NO listitem to the card article', () => {
-    const { container } = render(
-      <DealCard
-        dispensary={makeDispensary({})}
-        deals={[view({ type: 'daily', description: 'Daily special', startTime: null, endTime: null }, 'Active today', null)]}
-        gasCostText={null}
-        drops={[dropRow(), dropRow({ productId: 'p2', name: 'Gelato', option: '1 g' })]}
-      />,
-    )
-    // the two drop rows live in the strip's OWN local <ul> — the card itself is not a list, and
-    // DealFeed (not tested here) keeps one <li> per store. The strip's list holds exactly its rows.
-    const strip = container.querySelector('.gma-value-drops') as HTMLElement
-    expect(within(strip).getAllByRole('listitem')).toHaveLength(2)
-  })
-
-  it('forwards dropsGeneratedAt to the strip as an honest freshness clause', () => {
-    const generatedAt = new Date(Date.now() - 60_000).toISOString()
-    const { container } = render(
-      <DealCard
-        dispensary={makeDispensary({})}
-        deals={[]}
-        gasCostText={null}
-        drops={[dropRow()]}
-        dropsGeneratedAt={generatedAt}
-      />,
-    )
-    const strip = container.querySelector('.gma-value-drops') as HTMLElement
-    // assert the rendered VALUE, not just the label — a wrong/1970 date would fail this
-    expect(
-      within(strip).getByText(
-        `Below this store's own recent typical price. Prices as of ${formatLastUpdated(generatedAt)}.`,
-      ),
-    ).toBeInTheDocument()
-  })
-
-  it('drops sub-1%/above-median rows before deciding to show the strip', () => {
-    const { container } = render(
-      <DealCard
-        dispensary={makeDispensary({})}
-        deals={[]}
-        gasCostText={null}
-        // only a sub-0.5% mover → nothing renderable → no strip, no phantom drop-only card content
-        drops={[dropRow({ pctVsMedian: -0.004 })]}
-      />,
-    )
-    expect(container.querySelector('.gma-value-drops')).toBeNull()
+    expect(screen.getByText('Down 72%')).toBeInTheDocument()
   })
 })

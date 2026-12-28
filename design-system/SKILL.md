@@ -4,6 +4,8 @@ description: Use this skill to generate well-branded interfaces and assets for G
 user-invocable: true
 ---
 
+> **Note, Dec 28, 2026:** this is the June 2026 look, kept for reference; `DESIGN.md` holds today's. Since ADR-041/042 amber marks discounts and crimson marks urgency. Since ADR-067 the store cards use Erik's own product-type icons, and since ADR-131 each card can also show up to five product boxes.
+
 Read `readme.md` and `CLAUDE.md` in this folder, then explore the files you need.
 
 For visual artifacts (mocks, prototypes, slides): copy assets out and create static HTML. For production code: link `styles.css`, load `_ds_bundle.js`, and read components off `window.GmaSHelperDesignSystem_45dd11` — or import the `.jsx` sources directly (plain React).

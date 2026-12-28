@@ -11,7 +11,7 @@ sources: []
 
 ## Why
 
-An opportunity to capture, gated by a mandate. gmaslist.com shows deals but never an actual product price — the live specials feed (`GetSpecialMenuCards`) carries only free-text percent-off. Live recon this session confirmed Dutchie's `FilteredProducts` operation exposes real per-weight prices, special prices, and pack/inventory data (verified: a 2g pre-roll 2-pack at $8, $4 on special). The goal is **not a price display** — it is a backend **price-comparison engine and a longitudinal dataset Erik owns**: normalize products to true unit economics (price per gram, price per item such as per-joint) so unlike packs compare correctly (a 3-pack vs a 5-pack are not "joints alone"), find the best deal *right now*, and track how prices move over time. This spec adds that as a **new, additive capability** that must not touch the hardened, in-production deals pipeline. Capturing whole-product pricing + quantity + inventory across 21 stores on a schedule is a materially heavier extraction than the promo feed prod runs today; that ToS/legal dimension is carried as a **non-blocking reminder** (revisit before public/commercial use), not an implementation gate.
+An opportunity to capture, gated by a mandate. gmaslist.com shows deals but never an actual product price — the live specials feed (`GetSpecialMenuCards`) carries only free-text percent-off. Live recon this session confirmed Dutchie's `FilteredProducts` operation exposes real per-weight prices, special prices, and pack/inventory data (verified: a 2g pre-roll 2-pack at $8, $4 on special). The goal of this step is **not a price display** (the site shows prices from this data since then, on the store card as product boxes, ADR-131) — it is a backend **price-comparison engine and a longitudinal dataset Erik owns**: normalize products to true unit economics (price per gram, price per item such as per-joint) so unlike packs compare correctly (a 3-pack vs a 5-pack are not "joints alone"), find the best deal *right now*, and track how prices move over time. This spec adds that as a **new, additive capability** that must not touch the hardened, in-production deals pipeline. Capturing whole-product pricing + quantity + inventory across 21 stores on a schedule is a materially heavier extraction than the promo feed prod runs today; that ToS/legal dimension is carried as a **non-blocking reminder** (revisit before public/commercial use), not an implementation gate.
 
 ## Capabilities
 
@@ -49,7 +49,7 @@ An opportunity to capture, gated by a mandate. gmaslist.com shows deals but neve
 - Storage MUST retain historical observations (a time series), not only the latest snapshot — change-tracking and dataset export are first-class, not a snapshot view.
 - The existing 177 server tests are the regression net and MUST stay green — they are the proof the specials path is unchanged.
 
-> **Reminder (non-blocking):** Whole-product pricing + live `quantityAvailable` across the store set is a materially heavier extraction than the live promo feed, with a WAC advertiser / ToS dimension. Per Erik's decision (2026-06-24), this does **NOT** gate R&D / private-dataset implementation. Keep it on the radar to review before any **public surfacing, redistribution, or commercial use** of this data.
+> **Reminder (non-blocking):** Whole-product pricing + live `quantityAvailable` across the store set is a materially heavier extraction than the live promo feed, with a WAC advertiser / ToS dimension. Per Erik's decision (2026-06-24), this does **NOT** gate R&D / private-dataset implementation. Keep it on the radar to review before any **public surfacing, redistribution, or commercial use** of this data. (ADR-066, June 30, 2026, settled this for computed facts, the product boxes included. Showing a whole menu would need a new review.)
 
 ## Non-goals
 
@@ -66,8 +66,8 @@ The engine can rank, across stores, the best real value for a comparable unit �
 ## Assumptions
 
 - Rec pricing is the launch target (Washington rec market; `recPrices`/`recSpecialPrices`), with medical/wholesale captured-but-not-surfaced.
-- Scope is three categories per store — **Pre-Rolls, Flower, Vaporizers** — not the entire menu (Edibles, Concentrate excluded at launch). All three are weight/pack-based, so no mg-THC comparison basis is needed yet.
-- Comparison normalizes to a **per-category canonical unit**: Flower and Vaporizers → $/gram; Pre-Rolls → $/gram **and** $/item (per-joint).
+- Scope is five categories per store — **Pre-Rolls, Flower, Vaporizers, Concentrates, Edibles** — not the entire menu (the last two were added after launch, ADR-071/072). The first four are weight/pack-based. Edibles have no honest price per gram; the product boxes rank them per milligram of THC (ADR-131).
+- Comparison normalizes to a **per-category canonical unit**: Flower, Vaporizers and Concentrates → $/gram; Pre-Rolls → $/gram **and** $/item (per-joint).
 - History **appends a timestamped observation every scrape** (max granularity — an unchanged price is recorded too).
 - Refresh runs at a LOWER frequency than the hourly deals cron (prices move slowly; payload is heavy), reusing the existing push-ingest path rather than new infra.
 - Live `quantityAvailable` (stock count) is captured-but-optional; the load-bearing quantity is PACK count + weight, not store stock — lean conservative on retaining live stock pending counsel.

@@ -1,5 +1,7 @@
 # Validation Report — Happy
 
+> **Note, Dec 28, 2026:** contrast ratios here are for the June 2026 colours; the gray-surface pairs pass with today's. The store card has changed since (product boxes, ADR-131).
+
 - **DESIGN.md:** `_bmad-output/planning-artifacts/ux-designs/ux-Happy-2026-06-11/DESIGN.md`
 - **EXPERIENCE.md:** `_bmad-output/planning-artifacts/ux-designs/ux-Happy-2026-06-11/EXPERIENCE.md`
 - **Run at:** 2026-06-12T07:49:54-07:00

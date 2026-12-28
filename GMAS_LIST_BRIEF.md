@@ -17,7 +17,7 @@ A no-gimmick web app that ranks **legal cannabis deals by _true cost_** — stic
 ## 1. Direction / mood
 Adjectives: **utilitarian, calm, trustworthy, dark, no-gimmick.**
 - Restraint over decoration. Clean data rows, mono numerals, one confident accent.
-- No gradients-as-decoration, no emoji, no cannabis-leaf iconography (also a legal constraint — see §7).
+- No gradients-as-decoration, no emoji, no cannabis leaf in the brand or the interface icons (also a legal constraint — see §7, which also names the one exception, Erik's product-type icons).
 - Numbers are the hero. Prices, distances, and "true cost" totals carry the UI.
 
 ---
@@ -121,18 +121,12 @@ Reference wordmark markup:
 - Small print below the card = the mandated warnings (§7).
 - ⚠️ Do **not** drive entry animations from inline `animation:` + `@keyframes` on a re-rendering root — it sticks at opacity 0. Use a mount-triggered CSS transition or no animation.
 
-### 5b. Results screen (true-cost ranking)
-- Header: wordmark + location pill ("Denver, CO" style), subline "Ranked by **true cost** — price + drive".
-- Deal cards (`--surface`, `--border`, radius 14), sorted ascending by **total**.
-- **Best card** gets a `1.5px --accent` border + a "Best true cost" badge (`--accent` bg, `--bg` text).
-- Each card: dispensary name, "Strain · ⅛ oz", big sticker price (Space Mono not required for the hero price, but the breakdown is), struck original price (`--text-faint`), and a right-aligned breakdown: `+$X drive` (Space Mono, faint) over `$Y total` (bold; `--accent` on best, `--text-muted` mid, `--danger` when it's the worst total).
-- Teaching example baked into demo data: `$21` cheapest sticker ranks **last** at `$33 total`; a `$28` deal 4.2mi away wins at `$31 total`.
-
-True-cost formula (make it explicit in code):
-```
-trueCost = salePrice + driveCost
-driveCost = roundTripMiles * costPerMile   // costPerMile from gas price ÷ MPG, default ~$0.16/mi round-trip-adjusted; expose as a setting
-```
+### 5b. Results screen (the store cards)
+- One card per store, nearest store first once a location is set. The first plan for this screen, ranking single deals by price + drive ("true cost"), was put off in ADR-037 and not built.
+- Order on a card: store name (a link), address and distance; the gas cost of the drive; up to five product boxes; the status badge ("Active today"); the store's deals.
+- Product boxes (ADR-131): at most one per product type (flower, pre-rolls, vaporizers, concentrates, edibles), for a product at least 30% below its own usual price at that store. Erik's icon for the type at the left, then the product and its size, a big "Down 72%" in amber, and "Now $14, was $50" under it (example numbers). Same gray as a deal.
+- A type with nothing good enough has no box. A store with none shows its standard card.
+- Prices are never compared between stores on a card, and nothing is called best or cheapest.
 
 ---
 
@@ -151,7 +145,7 @@ These are legal requirements, not style choices. Bake them in.
 
 - **Age gate is mandatory.** 21+ only.
 - Must display **"21+"** / "for use by persons 21 and over only" language.
-- **No depictions of cannabis plants or products** in logos, icons, or ads (smoke, leaves, buds, product imagery all prohibited). The teal-dot brand is intentionally abstract — keep it that way.
+- **No depictions of cannabis plants or products** in the logo, the brand, the interface icons, or ads (smoke, leaves, buds, product imagery all prohibited). The teal-dot brand is intentionally abstract — keep it that way. **Exception:** Erik's own product-type icons on the store cards, next to deals and in the product boxes (ADR-066, ADR-067, ADR-131).
 - Nothing designed to appeal to minors (no toys, cartoons, mascots).
 - **No** coupons, giveaways, free/branded merch, or "free/donated" language.
 - Don't target out-of-state users.
@@ -166,7 +160,7 @@ Keep the verbatim warning strings in a single constant so they're reused, not re
 ---
 
 ## 8. Don't
-- ❌ Cannabis leaves, buds, smoke, neon green, tie-dye, "420".
+- ❌ Cannabis leaves, buds, smoke, neon green, tie-dye, "420". (In the brand, the interface or ads. Erik's product-type icons: see §7.)
 - ❌ Emoji, decorative gradients, rounded-corner-with-left-accent-border cards.
 - ❌ Capitalized or icon-laden wordmark.
 - ❌ Inventing colors/fonts outside §2–§3.

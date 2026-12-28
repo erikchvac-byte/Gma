@@ -1,3 +1,5 @@
+> **Note, Dec 28, 2026:** the colours here were replaced by ADR-041/042 (amber = discount). The store card also has product boxes between the gas line and the status badge (ADR-131).
+
 
 ---
 title: 'Deal Card Redesign (Tidewater)'

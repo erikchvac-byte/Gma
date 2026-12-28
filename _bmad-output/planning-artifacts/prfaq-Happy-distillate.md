@@ -48,7 +48,7 @@ purpose: "Token-efficient context for downstream PRD creation"
 ## Scope signals
 - IN (MVP): auto-generated weekly Index page + GEO hardening + public staleness gate + Reddit participation.
 - IN (supports credibility/coverage): adding more WA stores.
-- OUT/FROZEN: engine-first expansion (more Layer-2 derived facts) while the reach bet runs.
+- OUT/FROZEN: engine-first expansion (more Layer-2 derived facts) while the reach bet runs. Exception decided by Erik on Dec 28, 2026: the product boxes on the store cards (ADR-131).
 - OUT: Product Hunt (wrong audience), directory listings (rivals), paid ads (banned for cannabis).
 
 ## Verdict findings as actionable items

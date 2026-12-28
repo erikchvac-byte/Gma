@@ -4,7 +4,7 @@
 
 ## Goal
 
-A user opens the app, confirms they are 21+, and immediately sees active cannabis deals near them — each card showing dispensary name, road distance, discount, time window, and round-trip gas cost. They can filter by distance and always see when data was last updated. This epic delivers the entire user-facing surface of the product and directly serves the core question: "is this deal worth the drive right now?" It builds on the Epic 1 API (`GET /api/data`), which already returns active-only deals pre-filtered server-side in Pacific Time.
+A user opens the app, confirms they are 21+, and immediately sees active cannabis deals near them — each card showing dispensary name, address, road distance, round-trip gas cost, up to five product boxes (ADR-131), the time window and the store's deals. They can filter by distance and always see when data was last updated. This epic delivers the entire user-facing surface of the product and directly serves the core question: "is this deal worth the drive right now?" It builds on the Epic 1 API (`GET /api/data`), which already returns active-only deals pre-filtered server-side in Pacific Time.
 
 ## Stories
 
@@ -19,13 +19,13 @@ A user opens the app, confirms they are 21+, and immediately sees active cannabi
 
 - **Age gate first**: a full-page overlay blocks ALL content until the user clicks "I am 21 or older." Deal feed must not render before confirmation. Confirmation persists in localStorage; clearing localStorage resets the gate. This is a legal compliance requirement, not a UX nicety.
 - **Sort order**: active Happy Hours first (soonest-ending first), then Daily Deals (highest discount % first). Happy Hours starting later today appear below active ones with a "Starts at HH:MM" label.
-- **Deal card content**: dispensary name, road distance (1 decimal, e.g., "12.4 miles"), gas cost (2 decimals, e.g., "$1.80"), deal description, discount %, and active window or "Active today." Discount % and gas cost appear side by side ("35% off — $1.80 to get there").
+- **Deal card content**: dispensary name, road distance (1 decimal, e.g., "12.4 miles"), gas cost (2 decimals, e.g., "$1.80"), deal description, discount %, and active window or "Active today." The gas cost comes first; the product boxes stand directly under it (ADR-131), then the active window, then the deals with their discount %.
 - **Countdown**: active Happy Hour cards show time remaining (HH:MM), ticking every 60 seconds without page reload. When the window closes, the card disappears automatically.
 - **Gas cost**: visible on every card on first load with zero user action. Formula: `(distanceMiles × 2) × (gasPrice / mpg)`. Uses `gma_vehicle_mpg` from localStorage if set, otherwise `meta.nationalMpg` (28) from the API.
 - **Distance filter**: 1–50 miles, default 25, applied client-side against the full dispensary array — no re-fetch on change. Persists as `gma_distance_miles`. Values above 50 are not settable.
 - **Last-updated timestamp** (`meta.lastScraperRun`) is visible at all times, not only in the empty state. Empty state shows a no-deals message plus this timestamp.
 - **Stale sources**: dispensaries with `stale: true` are omitted from the feed; a non-intrusive indicator shows the count of unavailable sources. Never inflate the feed by showing stale data — a smaller accurate feed beats a larger inaccurate one.
-- **Success bar (R&D)**: the test group must be able to make a go/no-go trip decision from the side-by-side discount/gas display alone, and the displayed math must hold up on real trips (gas cost within 15% of actual).
+- **Success bar (R&D)**: the test group must be able to make a go/no-go trip decision from the gas cost, the product boxes and the store's deals on one card, and the displayed math must hold up on real trips (gas cost within 15% of actual).
 
 ## Technical Decisions
 

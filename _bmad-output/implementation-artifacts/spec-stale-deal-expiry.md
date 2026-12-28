@@ -8,6 +8,8 @@ context:
   - '{project-root}/_bmad-output/specs/spec-stale-deal-expiry/SPEC.md'
 ---
 
+> **Note, Dec 28, 2026:** "no discount badge" means the store's expired deals. A product box (ADR-131) with a fresh price can still show its percent on a card that says "No current deals".
+
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
 ## Intent

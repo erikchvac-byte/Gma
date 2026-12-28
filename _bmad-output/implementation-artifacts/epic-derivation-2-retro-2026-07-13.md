@@ -1,5 +1,7 @@
 # Epic derivation-2 Retrospective — Accrual facts (the honest discount + delivered/regional value)
 
+> **Note, Dec 28, 2026:** the product boxes on the store card (ADR-131) rank edibles per milligram of THC, which serves as the size only and never as a claim about strength.
+
 **Date:** 2026-07-13
 **Participants:** Erikc (Project Lead), Amelia (Developer, facilitating), roundtable roles (PO/Senior Dev/QA)
 **Epic status:** done — 3/3 stories (2026-07-11 → 2026-07-13)

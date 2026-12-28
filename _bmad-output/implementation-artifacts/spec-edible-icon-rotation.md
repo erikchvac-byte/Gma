@@ -7,6 +7,8 @@ context: []
 baseline_commit: 'adc396b3540e84bcd83418ef04061fcfae3843fa'
 ---
 
+> **Note, Dec 28, 2026:** rotation covers the deal rows only. The edibles product box (ADR-131) always shows the same single picture and uses up none of the pool.
+
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
 ## Intent

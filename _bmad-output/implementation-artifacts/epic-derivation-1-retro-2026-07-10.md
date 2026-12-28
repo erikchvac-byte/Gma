@@ -1,5 +1,7 @@
 # Epic derivation-1 Retrospective — Honest daily relational facts, served
 
+> **Note, Dec 28, 2026:** the product boxes on the store card (ADR-131) rank only weight-based types per gram. Edibles are ranked per milligram of THC, which serves as the size only and never as a claim about strength.
+
 **Date:** 2026-07-10
 **Participants:** Erikc (Project Lead), Amelia (Developer, facilitating), roundtable roles (PO/Senior Dev/QA)
 **Epic status:** done — 11/11 stories (2026-07-07 → 2026-07-10)

@@ -24,7 +24,7 @@ Single-surface, phone-first web app. UI system = the **Gma's Helper design syste
 
 Stakes are **consumer**: real public users post-R&D. That sets the floor — WCAG AA, 44px targets, visible focus, keyboard complete, calm error states, age-gate rigor.
 
-The product answers one question — "is this deal worth the drive, right now?" — and gets out of the way. Every behavioral rule below serves scan speed and trust; nothing invites browsing.
+The product answers one question — "is this deal worth the drive, right now?" — and gets out of the way. Every behavioral rule below serves scan speed and trust; nothing invites browsing. A store card names at most one product per product type (ADR-131), never a menu.
 
 ## Information Architecture
 
@@ -32,7 +32,7 @@ The product answers one question — "is this deal worth the drive, right now?" 
 |---|---|---|
 | Age gate | First load (no `gma_age_confirmed`) | 21+ attestation with confirm + returnable decline; blocks all deal content (FR-13) |
 | Header | Persistent after the gate | `gmas list` wordmark (page `h1`) + entry to vehicle settings (gear) |
-| Deal feed | Default surface after the gate | Distance filter + sorted Active Deal cards + footnote lines (FR-1…FR-6) |
+| Deal feed | Default surface after the gate | Distance filter + sorted store cards (up to five product boxes, then the store's Active Deals) + footnote lines (FR-1…FR-6) |
 | Vehicle settings sheet | Header gear icon | Optional Year → Make → Model precision mode (FR-8) |
 
 One column, one modal layer: the sheet (or the gate) is the only thing that ever sits above the feed — modal stacks never go two deep.
@@ -112,7 +112,7 @@ The product-specific contract — what makes the page trustworthy. (ADR-009, ADR
 3. **Formats are fixed:** distance to 1 decimal ("9.8 mi"), dollars to 2 ("$1.46"), countdowns in minutes/hours ("24 min left", "1 hr 36 min left"). All in {typography.figure} — tabular, slashed-zero — so ticking values never wiggle. The Discount Display keeps its visual em-dash but the DOM reads as one sentence; an explicit `aria-label` ("30% off, $1.46 to get there") is acceptable if testing shows the dash mis-voices.
 4. **MPG precedence:** valid stored Vehicle MPG (JSON number, finite, > 0) → else National Average MPG, silently. Garbage never half-applies.
 5. **Feed honesty beats feed breadth** (SM-C1): stale sources are omitted, not badged-and-kept; the unavailable count is stated plainly; "Last updated" is always visible. A smaller true feed wins over a larger doubtful one.
-6. **Deal descriptions are third-party retailer copy, displayed under constraint:** plain text only — markup and emoji stripped, length capped (~80 characters); any description matching an operator-maintained blocklist of therapeutic-claim / youth-appeal terms is suppressed entirely, the card rendering badge + discount + window only. Descriptions are never rewritten or embellished client-side. [Pending counsel: whether republishing retailer promotional copy makes the aggregator an advertiser under WAC 314-55-155.]
+6. **Deal descriptions are third-party retailer copy, displayed under constraint:** plain text only — markup and emoji stripped, length capped (~80 characters); any description matching an operator-maintained blocklist of therapeutic-claim / youth-appeal terms is suppressed entirely, the card rendering badge + discount + window only. Descriptions are never rewritten or embellished client-side. [Pending counsel: whether republishing retailer promotional copy makes the aggregator an advertiser under WAC 314-55-155.] Product names in the product boxes are third-party text as well and go through the same function: plain text, length cap, and a product whose name matches the blocklist is not shown (ADR-131).
 
 ## Interaction Primitives
 
@@ -133,7 +133,7 @@ Behavioral; contrast and focus-ring visuals live in `DESIGN.md`. Consumer stakes
 - **Targets ≥ {spacing.tap-min}** (44px) for every interactive element; the 36px `sm` size never appears as the only way to reach an action.
 - **Visible focus always**: the 2px {colors.focus-ring} ring, offset, on every focusable element — never `outline: none` without the ring replacement.
 - **Live regions**: feed updates announce politely — the empty-state line and stale/last-updated footnotes are `role="status"` / `aria-live="polite"`; the sheet's fetch failure is `role="alert"` scoped to the panel. Card countdowns update silently — not in a live region, so screen readers aren't spammed every minute (ruled 2026-06-12; follows from calm-by-default and endorsed by the accessibility review).
-- **Icon-only controls** carry `aria-label`; deal type is conveyed by badge text, never color alone; figures use real text, not images.
+- **Icon-only controls** carry `aria-label`; deal type is conveyed by badge text, never color alone; figures use real text, not images. The product-type icon in a product box is decorative; the type is said in words in the box's accessible name.
 - **Reduced motion** honored globally (token-level: durations → 0ms).
 
 ## Responsive & Platform
@@ -144,14 +144,14 @@ Behavioral; contrast and focus-ring visuals live in `DESIGN.md`. Consumer stakes
 | Tablet / desktop | The same single column, centered on the {colors.surface-page} gray page. No layout reflow, no sidebar, no breakpoint variants. |
 | Surrounding desktop space | **Deliberately unspecced** — future consideration (possibly ads; if so, banner/sidebar only, never competing with deal information, per ADR-005). Not a layout today. Note: mainstream ad networks prohibit cannabis-content placement; any future inventory requires a cannabis-compliant network and re-review under WA advertising rules. |
 | Platform | Web only — no native app, no app-store presence (NFR-8). Mobile-first because the primary moment is a phone before getting in the car (NFR-5). |
-| Color scheme | **Dark-only** — the "Tidewater" identity (ADR-037): dark base ({colors.bg} `#0E1417`), single locked teal accent ({colors.accent} `#4FD1C5`), numbers-as-hero. `<meta name="theme-color" content="#0E1417">`. Light mode is not offered; a light variant would be a future consideration. |
+| Color scheme | **Light-only** — the "Daylight" identity (ADR-042, values in `DESIGN.md`): warm paper base, emerald accent, amber for discounts only, crimson for urgency only. A dark variant is not offered. |
 
 ## Inspiration & Anti-patterns
 
-- **Rejected — the browse paradigm (Weedmaps, Leafly):** every existing cannabis platform makes you explore stores and scroll menus. Gma's Helper refuses that job; there is no store page, no menu, nothing to discover. One question, one surface.
+- **Rejected — the browse paradigm (Weedmaps, Leafly):** every existing cannabis platform makes you explore stores and scroll menus. Gma's Helper refuses that job; it never reproduces a store's menu. A store card shows at most one product per type, and only when its price is at least 30% below its own usual price at that store (ADR-131). One question, one surface.
 - **Rejected — collapsed "you save $X" math:** dishonest without basket size (ADR-009). The side-by-side display *is* the product.
-- **Rejected — urgency theater:** no flashing countdowns, no "HURRY!", no scarcity copy. Amber + a mono countdown states the fact; the user supplies the urgency.
-- **Rejected — cannabis-culture branding:** no leaf imagery, slang, or youth-coded visuals (PRD §8). The posture is a public-utility tool.
+- **Rejected — urgency theater:** no flashing countdowns, no "HURRY!", no scarcity copy. Crimson + a mono countdown states the fact; the user supplies the urgency. Amber is for discounts only.
+- **Rejected — cannabis-culture branding:** no leaf imagery, slang, or youth-coded visuals (PRD §8). Erik's own product-type icons, on deals and product boxes, are labels and not branding (ADR-067). The posture is a public-utility tool.
 - **Lifted from finance/utility apps:** tabular mono figures, hairline tables-as-cards, calm fixed-copy errors, "last updated" honesty.
 
 ## Key Flows
@@ -162,7 +162,7 @@ UJ-2 (Linda, laptop) traverses Flow 1 identically — same centered column, no d
 
 1. Stacy opens Gma's Helper in her kitchen. She confirmed the age gate weeks ago, so the feed is first paint: slider on top (restored to her saved 10 miles), three skeleton rows pulsing.
 2. Cards resolve, sorted: a timed happy hour first ("24 min left", amber tint), an untimed "9:00 PM – close" happy hour next, daily deals below.
-3. She scans the top card: dispensary name, `4.8 mi` right-aligned, "Happy hour" badge, "Top-shelf flower, every gram."
+3. She scans the top card: dispensary name, `4.8 mi` right-aligned, the gas cost, any product boxes (product, percent down, price now and usual price), then the "Happy hour" badge, "Top-shelf flower, every gram."
 4. Below the description sits the one line the product exists for — **"30% off — $1.46 to get there."**
 5. **Climax:** Stacy reads both numbers side by side and does the only math left — thirty percent off against a buck and a half of gas, with 24 minutes on the clock. Worth it. Nothing on the page told her to go; the numbers did.
 6. She checks "Last updated Jun 10, 7:45 AM" under the feed — current — pockets the phone, and leaves. Total time on page: under thirty seconds.

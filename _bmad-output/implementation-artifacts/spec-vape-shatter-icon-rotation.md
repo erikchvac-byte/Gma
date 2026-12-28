@@ -7,6 +7,8 @@ context: []
 baseline_commit: '8cb3b8438af67a57aa554649312497ce9e8c8035'
 ---
 
+> **Note, Dec 28, 2026:** this covers the deal rows. A product box (ADR-131) always shows one fixed picture per type; for concentrates that is the concentrate icon.
+
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
 ## Intent

@@ -162,6 +162,20 @@ export function normalizeProduct(
     flags.push('unreconciled-pack')
   }
 
+  // ADR-131: a single-option pack whose total weight the menu gives no second figure for. Its label can
+  // be the weight of ONE piece ("1g" on a 2-pack), so its $/gram may be twice the real one. Only the
+  // store-card picks skip these: they choose the HIGHEST $/gram, which is exactly where such an error
+  // lands. The between-store facts keep their own rule (EXCLUDED_FLAGS), so their output is unchanged.
+  if (
+    weightBased &&
+    raw.options.length === 1 &&
+    packCount !== null &&
+    packCount > 1 &&
+    (raw.netWeightMg === null || raw.weightField === null)
+  ) {
+    flags.push('unverified-pack')
+  }
+
   const observation: ProductObservation = {
     observedAt,
     special: raw.special,

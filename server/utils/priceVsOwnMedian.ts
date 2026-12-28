@@ -67,6 +67,13 @@ export interface PriceVsOwnMedianRow {
   observedDays: number
 }
 
+// ADR-131: every COMPARED series, the ones at their own median included. The published report keeps
+// movers only; the store-card picks also need the unmoved prices, because "usual price in the top half
+// for its type and size" can only be told against all of a store's products.
+export interface PriceComparisons extends Omit<PriceVsOwnMedianReport, 'rows'> {
+  compared: PriceVsOwnMedianRow[]
+}
+
 export interface PriceVsOwnMedianReport {
   rows: PriceVsOwnMedianRow[]
   totalProducts: number
@@ -141,13 +148,13 @@ function walkSeries(
   return { observedValues, todayValue }
 }
 
-export function buildPriceVsOwnMedianReport(
+export function comparePricesToOwnMedian(
   products: PriceProductSeries[],
   today: string,
-): PriceVsOwnMedianReport {
+): PriceComparisons {
   const startDay = windowStartDay(today)
 
-  const rows: PriceVsOwnMedianRow[] = []
+  const compared: PriceVsOwnMedianRow[] = []
   let totalSeries = 0
   let comparedCount = 0
   let belowMedianCount = 0
@@ -204,26 +211,22 @@ export function buildPriceVsOwnMedianReport(
       else if (pctVsMedian > 0) aboveMedianCount++
       else atMedianCount++
 
-      // Emit rule (ratified): movers only. An at-own-median series is COUNTED (atMedianCount →
-      // envelope excluded[] as `atOwnMedian`) but not emitted, keeping the artifact bounded.
-      if (pctVsMedian !== 0) {
-        rows.push({
-          dispensaryId: product.dispensaryId,
-          productId: product.productId,
-          name: product.name,
-          category: product.category,
-          option,
-          currentPrice: round4(current),
-          medianPrice: med,
-          pctVsMedian,
-          observedDays: observedValues.length,
-        })
-      }
+      compared.push({
+        dispensaryId: product.dispensaryId,
+        productId: product.productId,
+        name: product.name,
+        category: product.category,
+        option,
+        currentPrice: round4(current),
+        medianPrice: med,
+        pctVsMedian,
+        observedDays: observedValues.length,
+      })
     }
   }
 
   // Stable output for clean daily diffs: deepest honest discount first, then a deterministic tiebreak.
-  rows.sort(
+  compared.sort(
     (a, b) =>
       a.pctVsMedian - b.pctVsMedian ||
       (a.dispensaryId < b.dispensaryId ? -1 : a.dispensaryId > b.dispensaryId ? 1 : 0) ||
@@ -232,7 +235,7 @@ export function buildPriceVsOwnMedianReport(
   )
 
   return {
-    rows,
+    compared,
     totalProducts: products.length,
     totalSeries,
     comparedCount,
@@ -243,4 +246,17 @@ export function buildPriceVsOwnMedianReport(
     noObservationTodayCount,
     noUsablePriceCount,
   }
+}
+
+// Emit rule (ratified): movers only. An at-own-median series is COUNTED (atMedianCount → envelope
+// excluded[] as `atOwnMedian`) but not emitted, keeping the artifact bounded.
+export function reportMovers({ compared, ...counts }: PriceComparisons): PriceVsOwnMedianReport {
+  return { rows: compared.filter((row) => row.pctVsMedian !== 0), ...counts }
+}
+
+export function buildPriceVsOwnMedianReport(
+  products: PriceProductSeries[],
+  today: string,
+): PriceVsOwnMedianReport {
+  return reportMovers(comparePricesToOwnMedian(products, today))
 }

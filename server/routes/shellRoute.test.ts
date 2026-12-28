@@ -129,11 +129,11 @@ describe('shellRoute', () => {
     expect(snapshot).toEqual(JSON.parse(JSON.stringify(buildApiData())))
 
     // the drops snapshot is injected too (ADR-092), exactly once, as a valid honesty
-    // envelope — hydrates useValueDrops on first render so it never reflows the feed.
+    // envelope — hydrates usePriceDropPicks on first render so it never reflows the feed.
     // (content = the real committed derived file / empty envelope; assert shape, not rows)
     expect(res.text.match(/window\.__GMA_DROPS__/g)).toHaveLength(1)
-    const drops = extractDrops(res.text) as { data?: { rows?: unknown } }
-    expect(Array.isArray(drops.data?.rows)).toBe(true)
+    const drops = extractDrops(res.text) as { data?: { picks?: unknown } }
+    expect(Array.isArray(drops.data?.picks)).toBe(true)
   })
 
   it('server-renders human-readable deal/store HTML inside #root for non-JS crawlers (Phase 0a-HTML)', async () => {

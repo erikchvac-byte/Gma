@@ -27,18 +27,18 @@ The **Derivation Engine** is the missing layer that turns the raw asset into **p
 **Non-goals.**
 - **Not new data collection** — potency/edibles collection is ADR-071/072's job, already shipping.
 - **Not the public SEO/AI surfacing itself** — that's the downstream consumer (Epic 3 / SEO spec), fed by this engine's output.
-- **Not a user-facing UI redesign** — this is the fact-production layer; surfaces consume it.
+- **Not a user-facing UI redesign** — this is the fact-production layer; surfaces consume it. The product boxes on the store card are described in ADR-131.
 - **Does not touch** the deals pipeline (`data.json`, `/api/data`, `filterActiveDeals`) or the honesty gates' behavior.
 
 ## 3. The Honesty Contract (non-negotiable requirements — the moat)
 
 Every derivation MUST obey these gates. The corpus proved them load-bearing; a derivation that violates one builds *data that lies* and forfeits the product's only durable advantage. These are hard acceptance criteria on every FR below, not guidelines.
 
-- **Gate 1 — $/gram is honest only same-product cross-store.** No whole-catalog $/gram leaderboard (it structurally surfaces trim as "cheapest").
+- **Gate 1 — $/gram is honest only same-product cross-store.** No whole-catalog $/gram leaderboard (it structurally surfaces trim as "cheapest"). Exception (Erik, 2026-12-28, ADR-131): inside one store and one product type, the usual price per gram chooses which discounted product its box shows. That figure is never shown and never compared between stores.
 - **Gate 2 — banner / product-special discount % carries no signal.** It's a flat store/brand promo rate (fix6, vindicated at scale). The only honest discount is price vs the product's *own* rolling history.
 - **Gate 3 — gap-tolerance is mandatory.** The series is uneven (Weedmaps misses days). Every trend/delta MUST distinguish "no observation" from "observed, unchanged," or it manufactures false signals.
 - **Gate 4 — missed-scrape ≠ delisting.** New/removed detection MUST flag the ambiguity, never assert removal from a single absent run.
-- **Gate 5 — potency-dependent facts gated on coverage.** A potency-per-dollar fact ships for a category only at **≥80% of that category's records populated**; terpenes (0% at source) stay blocked; every such fact reports its excluded count.
+- **Gate 5 — potency-dependent facts gated on coverage.** A potency-per-dollar fact ships for a category only at **≥80% of that category's records populated**; terpenes (0% at source) stay blocked; every such fact reports its excluded count. Exception (Erik, 2026-12-28, ADR-131): the edibles box ranks by usual price per milligram of THC at the present coverage (79% on December 27). Products without a figure cannot win and are counted, and no THC figure is shown.
 
 **Inspectability (cross-cutting).** Every fact reports what it excluded and why — extending the `MatchReport` accounting pattern — so honesty is auditable, never hidden.
 
@@ -82,17 +82,17 @@ FRs carry globally stable IDs and map to epics. Every FR inherits the §3 Honest
 
 ### Capability D — Potency gating (cross-cutting, applies to any potency fact)
 
-- **FR16.** Any potency-per-dollar fact is gated at **≥80% per-category coverage**; terpene facts stay blocked (0% source); the excluded count is reported on every potency fact (Gate 5). *(decision: 80% per-category)* THC is ~54% populated now and rising via ADR-071 accrual — flower THC/$ unlocks when its category clears the bar.
+- **FR16.** Any potency-per-dollar fact is gated at **≥80% per-category coverage**; terpene facts stay blocked (0% source); the excluded count is reported on every potency fact (Gate 5). *(decision: 80% per-category)* THC is ~54% populated now and rising via ADR-071 accrual — flower THC/$ unlocks when its category clears the bar. Exception (Erik, 2026-12-28, ADR-131): the edibles box ranks by usual price per milligram of THC at the present coverage (79% on December 27). Products without a figure cannot win and are counted, and no THC figure is shown.
 
 ### Non-Requirements — Tier 3, explicitly DO NOT BUILD
 
 Named so a future contributor doesn't "helpfully" add them:
 
-- **Whole-catalog $/gram leaderboard** — violates Gate 1 (structurally surfaces trim).
+- **Whole-catalog $/gram leaderboard** — violates Gate 1 (structurally surfaces trim). Not meant: choosing one product per type inside one store (ADR-131).
 - **Any banner-% / product-special-% "savings" math** — violates Gate 2 / fix6.
 - **Sell-out / restock analytics** — only 41 sell-out + 7 restock transitions in 10 days; `quantityAvailable` mostly null. Too sparse (first-look Finding 6).
 - **Weekly/monthly/seasonal trends** — needs months, not weeks. Revisit at accrual milestones.
-- **Any potency-per-dollar fact below the FR16 threshold** — violates Gate 5.
+- **Any potency-per-dollar fact below the FR16 threshold** — violates Gate 5. Not meant: the choice of the edibles box (exception under Gate 5).
 
 ### Non-Functional Requirements (cross-cutting)
 
@@ -118,7 +118,7 @@ Named so a future contributor doesn't "helpfully" add them:
 - **Honest-discount readiness:** FR13 accrual path shipped so the fix6 gate can reopen as history matures.
 
 **Counter-metrics (guard the moat):**
-- **Zero honesty-gate violations** shipped (no whole-catalog $/gram, no banner-% savings).
+- **Zero honesty-gate violations** shipped (no whole-catalog $/gram, no banner-% savings). The in-store choice of ADR-131 is not a violation.
 - **Zero facts that silently drop records** without reporting an excluded count (FR7).
 - **No Render request-time-compute regression** and **no deals-pipeline behavior change** (NFR2, NFR4).
 - **Site uptime independent of home machine** verified (NFR1).

@@ -3,7 +3,7 @@ import path from 'node:path'
 import type { Request, Response } from 'express'
 import { buildApiData } from '../utils/buildApiData.js'
 import { renderShellBody } from '../utils/renderShellBody.js'
-import { readPriceVsOwnMedian } from './valueRoute.js'
+import { readPriceDropPicks } from './valueRoute.js'
 
 // Escape a JSON string so it can't break out of the inline <script> or trip a pre-ES2019 JS
 // parser: "<" (so "</script>"/"<!--" can never terminate the tag) and the U+2028/U+2029 line
@@ -20,10 +20,10 @@ function escapeForScript(json: string): string {
 // render paints real cards instead of the skeleton -> fetch -> cards chain
 // that Lighthouse measured as the LCP path (ADR-081 follow-up).
 //
-// It also injects window.__GMA_DROPS__ — the precomputed "Real price drops"
-// envelope (/api/value/price-vs-own-median) — so useValueDrops hydrates on the
-// FIRST render too. Without it, that ungated post-paint fetch re-rendered the
-// feed (drop strips expand cards, a nearer drop-only store slots in at the top),
+// It also injects window.__GMA_DROPS__ — the precomputed products for the boxes
+// on the store cards (/api/value/price-drop-picks, ADR-131) — so usePriceDropPicks
+// hydrates on the FIRST render too. Without it, that ungated post-paint fetch re-rendered the
+// feed (boxes expand cards, a nearer store without deals slots in at the top),
 // shifting the first card's deal grid: the sole remaining past-gate mobile CLS
 // once fonts were fixed (ADR-090/091). ADR-092.
 //
@@ -56,14 +56,14 @@ export function makeShellRoute(clientDistPath: string) {
     try {
       // buildApiData() is the critical payload — it can throw on a malformed data.json, and when
       // it does neither snapshot is injected (the page still works via each hook's fetch
-      // fallback). readPriceVsOwnMedian() is fail-soft (missing/malformed -> empty envelope), so
+      // fallback). readPriceDropPicks() is fail-soft (missing/malformed -> empty envelope), so
       // the drops snapshot never throws on its own; it's coupled to the data path deliberately so
       // the "no __GMA_DATA__ when data is broken" contract also holds for drops.
       // ONE buildApiData() call feeds BOTH the __GMA_DATA__ snapshot and the
       // crawler-visible body HTML, so the two can never derive from different data.
       const apiData = buildApiData()
       const json = escapeForScript(JSON.stringify(apiData))
-      const dropsJson = escapeForScript(JSON.stringify(readPriceVsOwnMedian()))
+      const dropsJson = escapeForScript(JSON.stringify(readPriceDropPicks()))
       if (html.includes('</head>')) {
         // function replacement, NOT a string: String.replace expands $-patterns
         // ($$, $&, $`, $') inside string replacements, which would let scraped

@@ -8,6 +8,8 @@ context:
   - '{project-root}/investigations/positioning-footer-audit-investigation.md'
 ---
 
+> **Note, Dec 28, 2026:** the "Never" list covers the pages changed in this story. The product boxes on the store card (ADR-131) are a separate decision by Erik and rank inside one store only.
+
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
 ## Intent

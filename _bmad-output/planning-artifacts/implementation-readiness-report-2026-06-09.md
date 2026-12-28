@@ -7,6 +7,8 @@ documentsInventoried:
   ux: null
 ---
 
+> **Note, Dec 28, 2026:** the content of the store card has changed since; today it also shows up to five product boxes (ADR-131).
+
 # Implementation Readiness Assessment Report
 
 **Date:** 2026-06-09

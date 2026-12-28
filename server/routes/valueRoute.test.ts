@@ -9,6 +9,8 @@ import {
   dealScopeRoute,
   disparityRollupsRoute,
   priceVsOwnMedianRoute,
+  priceDropPicksRoute,
+  EMPTY_PRICE_DROP_PICKS_ENVELOPE,
   readDerived,
   EMPTY_DISPARITIES_ENVELOPE,
   EMPTY_DEAL_SCOPE_ENVELOPE,
@@ -215,6 +217,31 @@ describe('GET /api/value/price-vs-own-median (derivation-3.2)', () => {
     const res = await request(app).get('/api/value/price-vs-own-median')
     expect(res.body).not.toHaveProperty('dispensaries')
     expect(res.body).not.toHaveProperty('meta')
+  })
+})
+
+// ADR-131: the products in the boxes on the store cards. The file only exists after the first price
+// calculation with this version, so the live assertion holds with and without it.
+describe('GET /api/value/price-drop-picks (ADR-131)', () => {
+  const app = express()
+  app.get('/api/value/price-drop-picks', priceDropPicksRoute)
+
+  it('serves an envelope with the picks and the stores that keep their card', async () => {
+    const res = await request(app).get('/api/value/price-drop-picks')
+    expect(res.status).toBe(200)
+    expect(Array.isArray(res.body.data.picks)).toBe(true)
+    expect(Array.isArray(res.body.data.storesWithDrops)).toBe(true)
+    expect(typeof res.body.generatedAt).toBe('string')
+    for (const pick of res.body.data.picks) {
+      expect(Object.keys(pick).sort()).toEqual(
+        ['category', 'currentPrice', 'dispensaryId', 'medianPrice', 'name', 'option', 'pctVsMedian', 'productId'],
+      )
+    }
+  })
+
+  it('is empty, not an error, before the first calculation', () => {
+    const missing = path.join(__dirname, '../data/derived/__does_not_exist__.json')
+    expect(readDerived(missing, EMPTY_PRICE_DROP_PICKS_ENVELOPE)).toEqual(EMPTY_PRICE_DROP_PICKS_ENVELOPE)
   })
 })
 

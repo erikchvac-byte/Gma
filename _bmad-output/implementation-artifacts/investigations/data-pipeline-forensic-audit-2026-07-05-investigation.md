@@ -1,5 +1,7 @@
 # Investigation: Data-Collection Pipeline Forensic Audit
 
+> **Note, Dec 28, 2026:** the product boxes on the store card (ADR-131) choose by highest usual price per gram. Packs with a doubtful weight (Finding 2 and its open gaps) are left out there, with the new flag `unverified-pack` and a check on pack words.
+
 ## Hand-off Brief
 
 1. **What happened.** A read-only forensic audit of gma's two data assets (`data.json` deals, `products.json` longitudinal prices) found the pipeline is broadly sound and honesty-gated, but carries one **live silent-wrong bug** (15 multi-option pre-roll packs compute wrong $/gram, unflagged, and can leak into disparities), three **dormant collected fields** (terpenes = 0/5090 because the source never sends it; 1,206 Edible/Concentrate records collected but banner-unlinkable by design; effects/subcategory captured with no consumer), and one **near-term architecture wall** (append-only 18.8 MB single-JSON `products.json`, growing ~1.75 MB/day, hits GitHub's 50 MB push warning ~Jul 23 and the 100 MB hard push-block ~Aug 20, 2026).

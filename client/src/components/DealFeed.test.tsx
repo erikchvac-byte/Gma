@@ -3,17 +3,17 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import DealFeed from './DealFeed'
 import { useDeals } from '../hooks/useDeals'
 import { formatLastUpdated } from '../utils/formatTime'
-import type { ApiDataResponse, Deal, Dispensary, PriceDropRow } from '../types'
+import type { ApiDataResponse, Deal, Dispensary, PriceDropPick } from '../types'
 
 vi.mock('../hooks/useDeals')
 
-// The "Real price drops" data (derivation-3.3) is fetched by useValueDrops and rendered INSIDE each
-// store's card. Mock it so most DealFeed tests stay isolated from that fetch (default: no drops → no
-// strips, byte-for-byte the pre-3.3 feed). The dedicated describe block below drives real drops.
-vi.mock('../hooks/useValueDrops', () => ({ useValueDrops: vi.fn() }))
-import { useValueDrops } from '../hooks/useValueDrops'
-const mockUseValueDrops = vi.mocked(useValueDrops)
-const noDrops = { drops: [], generatedAt: null, isLoading: false, error: null }
+// The products for the boxes on the store cards (ADR-131) are fetched by usePriceDropPicks. Mock it so
+// most DealFeed tests stay isolated from that fetch (default: no boxes). The dedicated describe block
+// below drives real picks.
+vi.mock('../hooks/usePriceDropPicks', () => ({ usePriceDropPicks: vi.fn() }))
+import { usePriceDropPicks } from '../hooks/usePriceDropPicks'
+const mockPicks = vi.mocked(usePriceDropPicks)
+const noPicks = { picks: [], storesWithDrops: [], pricesAsOf: null, isLoading: false, error: null }
 
 // applyUserDistance is unit-tested in withUserDistance.test.ts. Here it is mocked
 // to an identity so these tests can inject `distanceMiles` directly and focus on
@@ -63,7 +63,7 @@ const withData = (dispensaries: Dispensary[]): ApiDataResponse => ({ meta, dispe
 describe('DealFeed', () => {
   beforeEach(() => {
     localStorage.clear()
-    mockUseValueDrops.mockReturnValue(noDrops)
+    mockPicks.mockReturnValue(noPicks)
     vi.useFakeTimers()
     vi.setSystemTime(new Date(2026, 5, 10, 23, 0))
   })
@@ -808,7 +808,7 @@ describe('DealFeed — stale deal expiry (CAP-1/CAP-2)', () => {
   // "now" to 2026-06-10 23:00 so the lastFetchedAt ages below are deterministic.
   beforeEach(() => {
     localStorage.clear()
-    mockUseValueDrops.mockReturnValue(noDrops)
+    mockPicks.mockReturnValue(noPicks)
     vi.useFakeTimers()
     vi.setSystemTime(new Date(2026, 5, 10, 23, 0))
   })
@@ -916,13 +916,12 @@ describe('DealFeed — stale deal expiry (CAP-1/CAP-2)', () => {
   })
 })
 
-// derivation-3.3: price drops are grouped by store and rendered INSIDE each store's card. A drop
-// follows its store (distance/fresh), and a fresh in-range store with a drop but no banner deal
-// still gets a card (union / no-drop-lost). System time is 2026-06-10 23:00 (see beforeEach).
-describe('DealFeed — real price drops in cards', () => {
+// ADR-131: the product boxes follow their store (distance, fresh data), and a fresh in-range store with
+// any price drop keeps its card without a posted deal. System time is 2026-06-10 23:00.
+describe('DealFeed — product boxes in cards', () => {
   beforeEach(() => {
     localStorage.clear()
-    mockUseValueDrops.mockReturnValue(noDrops)
+    mockPicks.mockReturnValue(noPicks)
     vi.useFakeTimers()
     vi.setSystemTime(new Date(2026, 5, 10, 23, 0))
   })
@@ -931,129 +930,103 @@ describe('DealFeed — real price drops in cards', () => {
     vi.clearAllMocks()
   })
 
-  const dropRow = (over: Partial<PriceDropRow> = {}): PriceDropRow => ({
+  const pick = (over: Partial<PriceDropPick> = {}): PriceDropPick => ({
     dispensaryId: 'a',
     productId: 'p1',
     name: 'Blue Dream',
-    category: 'flower',
-    option: '1/8 oz',
-    currentPrice: 32.4,
-    medianPrice: 40,
-    pctVsMedian: -0.19,
+    category: 'Flower',
+    option: '1/8oz',
+    currentPrice: 14,
+    medianPrice: 50,
+    pctVsMedian: -0.72,
     ...over,
   })
+  const show = (dispensaries: Dispensary[], picks: PriceDropPick[], storesWithDrops: string[], pricesAsOf: string | null = null) => {
+    mockUseDeals.mockReturnValue({ data: withData(dispensaries), isLoading: false, error: null })
+    mockPicks.mockReturnValue({ ...noPicks, picks, storesWithDrops, pricesAsOf })
+    return render(<DealFeed />)
+  }
 
-  it('renders a store’s drop inside that store’s card, next to its deals', () => {
-    mockUseDeals.mockReturnValue({
-      data: withData([makeDispensary('a', 'Green Fields', [makeDeal({ description: 'Daily special' })])]),
-      isLoading: false,
-      error: null,
-    })
-    mockUseValueDrops.mockReturnValue({ drops: [dropRow()], generatedAt: null, isLoading: false, error: null })
-    render(<DealFeed />)
-
-    // exactly one store card, and BOTH the banner deal and the price drop live inside it
-    const item = screen.getByRole('article')
-    expect(within(item).getByText('Green Fields')).toBeInTheDocument()
-    expect(within(item).getByText('Daily special')).toBeInTheDocument()
-    // strip is a plain <div> reached via its <h3> heading (no ARIA region landmark)
-    expect(within(item).getByRole('heading', { name: 'Real price drops', level: 3 })).toBeInTheDocument()
-    const strip = item.querySelector('.gma-value-drops') as HTMLElement
-    expect(within(strip).getByText('Blue Dream')).toBeInTheDocument()
-    expect(within(strip).getByText('19%')).toBeInTheDocument()
+  it('puts each store’s boxes in its own card only', () => {
+    show(
+      [
+        makeDispensary('a', 'Green Fields', [makeDeal({ description: 'Daily special' })]),
+        makeDispensary('b', 'Other', [makeDeal({ description: 'Other special' })]),
+      ],
+      [pick(), pick({ dispensaryId: 'b', name: 'Gelato' })],
+      ['a', 'b'],
+    )
+    const [first, second] = screen.getAllByRole('article')
+    expect(within(first).getByText('Blue Dream')).toBeInTheDocument()
+    expect(within(first).queryByText('Gelato')).not.toBeInTheDocument()
+    expect(within(second).getByText('Gelato')).toBeInTheDocument()
   })
 
-  it('threads the drops derive time (generatedAt) through to the strip freshness clause (Fix 1b)', () => {
-    // a day before the faked system time, so it is unambiguously in the past in every timezone
-    const generatedAt = '2026-06-09T12:00:00.000Z'
-    mockUseDeals.mockReturnValue({
-      data: withData([makeDispensary('a', 'Green Fields', [makeDeal({ description: 'Daily special' })])]),
-      isLoading: false,
-      error: null,
-    })
-    mockUseValueDrops.mockReturnValue({ drops: [dropRow()], generatedAt, isLoading: false, error: null })
-    render(<DealFeed />)
-
-    const strip = screen.getByRole('article').querySelector('.gma-value-drops') as HTMLElement
-    // the strip shows the DROPS derive time, sourced from useValueDrops (not the deal-scrape time)
-    expect(
-      within(strip).getByText(
-        `Below this store's own recent typical price. Prices as of ${formatLastUpdated(generatedAt)}.`,
-      ),
-    ).toBeInTheDocument()
+  it('shows when the prices were seen, not when the deals were', () => {
+    const asOf = '2026-06-09T12:00:00.000Z'
+    const { container } = show([makeDispensary('a', 'Green Fields', [makeDeal({ description: 'Daily special' })])], [pick()], ['a'], asOf)
+    expect(container.querySelector('.gma-drop-boxes__note')?.textContent).toContain(`Prices as of ${formatLastUpdated(asOf)}.`)
   })
 
-  it('surfaces a fresh in-range store with a drop but NO banner deal as a card (union / no-drop-lost)', () => {
-    mockUseDeals.mockReturnValue({
-      data: withData([makeDispensary('a', 'Green Fields', [])]), // no deals
-      isLoading: false,
-      error: null,
-    })
-    mockUseValueDrops.mockReturnValue({ drops: [dropRow()], generatedAt: null, isLoading: false, error: null })
-    render(<DealFeed />)
-
-    // it would be invisible without a drop; the drop gives it a "No current deals" card + the strip
-    const item = screen.getByRole('article')
-    expect(within(item).getByText('Green Fields')).toBeInTheDocument()
-    expect(within(item).getByText('No current deals')).toBeInTheDocument()
-    expect(within(item).getByRole('heading', { name: 'Real price drops', level: 3 })).toBeInTheDocument()
-    // the additive-empty state must NOT show — there IS a card now
-    expect(screen.queryByText('No active deals right now')).not.toBeInTheDocument()
+  it('gives a store without a posted deal its card, with its boxes', () => {
+    show([makeDispensary('a', 'Green Fields', [])], [pick()], ['a'])
+    const card = screen.getByRole('article')
+    expect(within(card).getByText('No current deals')).toBeInTheDocument()
+    expect(within(card).getByText('Down 72%')).toBeInTheDocument()
   })
 
-  it('hides a drop with its store when the store is beyond the distance slider', () => {
-    const near = { ...makeDispensary('a', 'Near', [makeDeal({ description: 'near deal' })]), distanceMiles: 5 }
-    const far = { ...makeDispensary('b', 'Far', []), distanceMiles: 40 } // drop-only, but out of range
-    mockUseDeals.mockReturnValue({ data: withData([near, far]), isLoading: false, error: null })
-    mockUseValueDrops.mockReturnValue({
-      drops: [dropRow({ dispensaryId: 'b', name: 'Far Drop' })],
-      generatedAt: null,
-      isLoading: false,
-      error: null,
-    })
-    render(<DealFeed />)
+  it('keeps the standard card of such a store when nothing earns a box (Erik, 2026-12-28)', () => {
+    const { container } = show([makeDispensary('a', 'Green Fields', [])], [], ['a'])
+    expect(within(screen.getByRole('article')).getByText('No current deals')).toBeInTheDocument()
+    expect(container.querySelector('.gma-drop-boxes')).toBeNull()
+  })
+
+  it('gives no card to a store with neither a deal nor any price drop', () => {
+    show([makeDispensary('a', 'Green Fields', [])], [], [])
+    expect(screen.queryByRole('article')).not.toBeInTheDocument()
+  })
+
+  it('hides the boxes with their store beyond the distance slider', () => {
+    show(
+      [
+        { ...makeDispensary('a', 'Near', [makeDeal({ description: 'near deal' })]), distanceMiles: 5 },
+        { ...makeDispensary('b', 'Far', []), distanceMiles: 40 },
+      ],
+      [pick({ dispensaryId: 'b', name: 'Far Drop' })],
+      ['b'],
+    )
     fireEvent.change(screen.getByRole('slider', { name: 'Within' }), { target: { value: '10' } })
-
-    // the far store's card is filtered out, so its drop is gone too (drops follow their store)
-    expect(screen.queryByText('Far')).not.toBeInTheDocument()
     expect(screen.queryByText('Far Drop')).not.toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Real price drops' })).not.toBeInTheDocument()
-    // the near store is unaffected
     expect(screen.getByText('Near')).toBeInTheDocument()
   })
 
-  it('never attaches a drops strip to a failed/stale-status store', () => {
-    const failed = { ...makeDispensary('a', 'Broken', [makeDeal({ description: 'a deal' })]), status: 'failed' as const }
-    mockUseDeals.mockReturnValue({ data: withData([failed]), isLoading: false, error: null })
-    mockUseValueDrops.mockReturnValue({ drops: [dropRow()], generatedAt: null, isLoading: false, error: null })
-    render(<DealFeed />)
-
-    // the card still shows (it has a live deal), but the status gate drops its price-drop rows
+  it.each(['failed', 'stale'] as const)('shows no boxes and gives no card for a %s store', (status) => {
+    show(
+      [
+        { ...makeDispensary('a', 'Broken', [makeDeal({ description: 'a deal' })]), status },
+        { ...makeDispensary('b', 'Broken Too', []), status },
+      ],
+      [pick(), pick({ dispensaryId: 'b' })],
+      ['a', 'b'],
+    )
     expect(screen.getByText('Broken')).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Real price drops' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Broken Too')).not.toBeInTheDocument()
     expect(screen.queryByText('Blue Dream')).not.toBeInTheDocument()
   })
 
-  it('does not surface a drop-only card while a category icon is selected', () => {
-    // a live store carrying a vape deal + a drop, plus a drop-only store
-    const vape = makeDispensary('a', 'Vape Store', [makeDeal({ description: '20% off vapes' })])
-    const dropOnly = makeDispensary('b', 'Drop Only', [])
-    mockUseDeals.mockReturnValue({ data: withData([vape, dropOnly]), isLoading: false, error: null })
-    mockUseValueDrops.mockReturnValue({
-      drops: [dropRow({ dispensaryId: 'a' }), dropRow({ dispensaryId: 'b', name: 'Lonely Drop' })],
-      generatedAt: null,
-      isLoading: false,
-      error: null,
-    })
-    render(<DealFeed />)
-
-    // both stores show unfiltered
-    expect(screen.getByText('Drop Only')).toBeInTheDocument()
+  it('narrows the boxes to the pressed product button, and hides stores without a matching deal', () => {
+    show(
+      [
+        makeDispensary('a', 'Vape Store', [makeDeal({ description: '20% off vapes' })]),
+        makeDispensary('b', 'No Deal Store', []),
+      ],
+      [pick(), pick({ category: 'Vaporizers', name: 'Live Resin Cart' }), pick({ dispensaryId: 'b', category: 'Vaporizers', name: 'Lonely Cart' })],
+      ['a', 'b'],
+    )
+    expect(screen.getByText('Blue Dream')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Vapes' }))
-    // the drop-only store has no active vape deal → it drops under the selection (like expired cards)
-    expect(screen.queryByText('Drop Only')).not.toBeInTheDocument()
-    expect(screen.queryByText('Lonely Drop')).not.toBeInTheDocument()
-    // the carded vape store keeps its own drop strip
-    expect(screen.getByText('Vape Store')).toBeInTheDocument()
+    expect(screen.getByText('Live Resin Cart')).toBeInTheDocument()
+    expect(screen.queryByText('Blue Dream')).not.toBeInTheDocument()
+    expect(screen.queryByText('Lonely Cart')).not.toBeInTheDocument()
   })
 })

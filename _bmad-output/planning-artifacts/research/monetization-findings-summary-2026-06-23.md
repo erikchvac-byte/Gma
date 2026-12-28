@@ -1,5 +1,7 @@
 # Findings: Monetization Options for a WA Cannabis Deal Aggregator (Happy / Gma's Helper)
 
+> **Note, Dec 28, 2026:** the product boxes on the store card (ADR-131) are not paid placement: a fixed calculation chooses them. ADR-066 records which advertising rules apply to this site.
+
 **Date:** 2026-06-23 · **Status:** Findings only — no implementation taken · **Not legal advice** — verify with a WA cannabis attorney and/or the WSLCB before committing to a revenue model.
 
 ---

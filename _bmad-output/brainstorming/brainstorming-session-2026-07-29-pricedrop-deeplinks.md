@@ -16,7 +16,7 @@ context_file: ''
 
 ## Session Overview
 
-**Topic:** Can we link each "real price drop" product (ValueDropStrip / price-vs-own-median) to its actual location on the store's own site, so a shopper can click through to buy it?
+**Topic:** Can we link each "real price drop" product (then ValueDropStrip, since ADR-131 the product boxes; both rest on price-vs-own-median) to its actual location on the store's own site, so a shopper can click through to buy it?
 
 **Goals:** _(to be captured)_
 

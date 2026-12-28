@@ -71,7 +71,7 @@ server/
 │   ├── filterActiveDeals.ts# strips expired/out-of-window deals on read
 │   ├── dataStore.ts        # withDataLock — serializes all data.json writers
 │   ├── atomicWrite.ts      # atomicWriteJson — temp-file + rename
-│   └── <price facts>       # crossStoreValue, disparityRollups, regionalPriceFloor, priceVsOwnMedian, … (run by deriveFactsRun)
+│   └── <price facts>       # crossStoreValue, disparityRollups, regionalPriceFloor, priceVsOwnMedian, priceDropPicks, … (run by deriveFactsRun)
 ├── scrapers/               # per-store scrapers + registry (index.ts = matrix source of truth)
 │   ├── index.ts            # scrapers registry + storeIds
 │   ├── remedy-tulalip.ts   # Axios+Cheerio (in-process, no Python needed)

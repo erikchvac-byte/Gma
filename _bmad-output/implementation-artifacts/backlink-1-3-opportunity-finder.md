@@ -2,6 +2,8 @@
 baseline_commit: 1e66563288ce54a50570bcd5b8072529acab9b21
 ---
 
+> **Note, Dec 28, 2026:** the store card shows product boxes now (ADR-131). Price drops this tool cites are still checked on the `/store/<id>` pages, which keep their full list.
+
 # Story 1.3: Opportunity finder
 
 Status: done  <!-- code-review 2026-08-07 (bmad-code-review, 3 adversarial layers): patches P1 (HIGH — NON_WA_TOKENS free-text false-drop), P5 (city word-boundary), P6 (matchFact statewide downgrade) applied; F4/F6 deferred → deferred-work.md; full findings in epic-backlink-1-code-review-2026-08-07.md. 965/965 server green, build clean. -->

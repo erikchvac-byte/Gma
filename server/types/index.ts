@@ -102,7 +102,7 @@ export interface ProductObservation {
 // A product's stable identity + descriptive fields + appended observation
 // history (CAP-6). `packCount` is parsed from `name` (null = unparseable);
 // `flags` records normalization caveats (e.g. 'unparseable-pack',
-// 'unparseable-weight', 'weight-mismatch') so a bad parse is never silent.
+// 'unparseable-weight', 'weight-mismatch', 'unverified-pack') so a bad parse is never silent.
 // Potency/effects/subcategory are RECORD-LEVEL descriptive identity — refreshed
 // to the latest scrape like `name`/`brand`, deliberately NOT per-observation
 // (spec-potency-extraction design note): listing-stable data on a file that

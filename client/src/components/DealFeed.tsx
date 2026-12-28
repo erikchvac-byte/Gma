@@ -5,7 +5,7 @@ import DistanceFilter, {
   DEFAULT_DISTANCE_MILES,
 } from './DistanceFilter'
 import { useDeals } from '../hooks/useDeals'
-import { useValueDrops } from '../hooks/useValueDrops'
+import { usePriceDropPicks } from '../hooks/usePriceDropPicks'
 import { useNow } from '../hooks/useNow'
 import { hasValidTimedWindow, isDealActive, minutesUntilEnd } from '../utils/dealTime'
 import { groupDealsByStore, byDistanceMiles, type StoreGroup } from '../utils/sortDeals'
@@ -26,11 +26,11 @@ import {
 } from '../utils/dealIconPools'
 import { formatCountdown, formatLastUpdated, formatTimeOfDay } from '../utils/formatTime'
 import { formatGasCost, isPositiveFinite, roundTripGasCost } from '../utils/gasCost'
+import { picksForCard } from '../utils/pickTypes'
 import { applyUserDistance } from '../utils/withUserDistance'
 import StaleIndicator from './StaleIndicator'
-import { renderableDrops } from './ValueDropStrip'
 import { Notice, SkeletonFeed } from './ui'
-import type { Deal, Dispensary, PriceDropRow, UserLocation } from '../types'
+import type { Deal, Dispensary, PriceDropPick, UserLocation } from '../types'
 
 interface DealFeedProps {
   // resolved vehicle MPG from App (already validated); null → no gas line
@@ -75,11 +75,9 @@ function countdownText(deal: Deal, now: Date): string | null {
 
 export default function DealFeed({ mpg = null, location = null }: DealFeedProps) {
   const { data, isLoading, error } = useDeals()
-  // derivation-3.3: product-keyed "real price drops". Additive + fail-soft (yields [] on any failure),
-  // grouped by store below and rendered INSIDE each store's DealCard. A drop follows its store: it only
-  // shows if its store's card shows (distance/fresh), and a fresh in-range store with a drop but no
-  // banner deal still gets a card (union / no-drop-lost) so the drop is never lost.
-  const { drops: allDrops, generatedAt: dropsGeneratedAt } = useValueDrops()
+  // ADR-131: the product boxes. Additive + fail-soft (no boxes on any failure). A box shows only where
+  // its store's card shows (distance, fresh data).
+  const { picks: allPicks, storesWithDrops, pricesAsOf } = usePriceDropPicks()
   const now = useNow()
   // Not saved: every visit opens at the 50-mile maximum (ADR-130). Until then a slider moved once,
   // even by accident, kept hiding stores on every later visit.
@@ -188,29 +186,32 @@ export default function DealFeed({ mpg = null, location = null }: DealFeedProps)
     dispensary,
     deals: [],
   }))
-  // derivation-3.3: group the loaded drops by store, then expose each store's RENDERABLE drops.
-  // Honesty gates (mirroring the retired standalone surface): a store whose `status` is failed/stale
-  // carries no drops; sub-1%-display + above-median rows are filtered by `renderableDrops`.
-  const dropsByStore = new Map<string, PriceDropRow[]>()
-  for (const row of allDrops) {
-    const list = dropsByStore.get(row.dispensaryId)
-    if (list === undefined) dropsByStore.set(row.dispensaryId, [row])
-    else list.push(row)
-  }
-  const dropsFor = (dispensary: Dispensary): PriceDropRow[] => {
-    if (dispensary.status === 'failed' || dispensary.status === 'stale') return []
-    return renderableDrops(dropsByStore.get(dispensary.id) ?? [])
-  }
-  // Union / no-drop-lost (ratified): a fresh, in-range store with a real drop but NO active/expired
-  // banner deal still gets a card — identity + trip + "No current deals" + the drops strip — so its
-  // drop isn't silently dropped. Category-gated exactly like expired cards (a drop-only store has no
-  // active deals to match a selection), and never a store already carded by live/expired groups.
+  // ADR-131: a store whose `status` is failed/stale carries no boxes and earns no card through a price
+  // drop: its current prices can't be trusted.
+  const hasTrustedPrices = (dispensary: Dispensary) =>
+    dispensary.status !== 'failed' && dispensary.status !== 'stale'
+  const picksFor = (dispensary: Dispensary): PriceDropPick[] =>
+    hasTrustedPrices(dispensary)
+      ? picksForCard(
+          allPicks.filter((pick) => pick.dispensaryId === dispensary.id),
+          category,
+        )
+      : []
+  // A fresh, in-range store with any price drop but NO active/expired posted deal still gets a card
+  // (ADR-088). Erik kept that rule for stores where no product earns a box (ADR-131): they show the
+  // standard card with "No current deals". Category-gated exactly like expired cards, and never a
+  // store already carded by live/expired groups.
   const baseGroups = [...liveGroups, ...expiredGroups]
   const cardedIds = new Set(baseGroups.map((group) => group.dispensary.id))
   const dropOnlyGroups: StoreGroup[] =
     category === null
       ? nearbyDispensaries
-          .filter((dispensary) => !cardedIds.has(dispensary.id) && dropsFor(dispensary).length > 0)
+          .filter(
+            (dispensary) =>
+              !cardedIds.has(dispensary.id) &&
+              hasTrustedPrices(dispensary) &&
+              storesWithDrops.includes(dispensary.id),
+          )
           .map((dispensary) => ({ dispensary, deals: [] }))
       : []
   const storeGroups = [...baseGroups, ...dropOnlyGroups].sort(byDistanceMiles)
@@ -225,8 +226,7 @@ export default function DealFeed({ mpg = null, location = null }: DealFeedProps)
       windowText: windowText(deal),
       countdown: countdownText(deal, now),
     })),
-    // derivation-3.3: this store's renderable drops, rendered as a strip inside its card
-    drops: dropsFor(dispensary),
+    picks: picksFor(dispensary),
   }))
   // Rotating sale-tag pools (dealIconPools): count each rotating family's glyph
   // occurrences per store in feed reading order, then deal every store its
@@ -284,16 +284,16 @@ export default function DealFeed({ mpg = null, location = null }: DealFeedProps)
         </Notice>
       ) : (
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 'var(--gap-feed)' }}>
-          {storeViews.map(({ dispensary, views, drops }, storeIndex) => (
-            // one listitem per STORE; deals + the price-drops strip are grouped inside the card
+          {storeViews.map(({ dispensary, views, picks }, storeIndex) => (
+            // one listitem per STORE; deals + the product boxes are grouped inside the card
             <li key={dispensary.id}>
               <DealCard
                 dispensary={dispensary}
                 deals={views}
                 gasCostText={gasCostText(dispensary.distanceMiles)}
                 rotatingIconSrcs={rotatingByStore[storeIndex]}
-                drops={drops}
-                dropsGeneratedAt={dropsGeneratedAt}
+                picks={picks}
+                pricesAsOf={pricesAsOf}
               />
             </li>
           ))}

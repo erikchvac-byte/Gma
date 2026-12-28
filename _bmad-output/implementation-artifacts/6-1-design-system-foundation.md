@@ -2,6 +2,8 @@
 baseline_commit: 229dc586f4328f85a9bf6486118d727cba8cb6c8
 ---
 
+> **Note, Dec 28, 2026:** the colours here are the June 2026 set. Since ADR-041/042 deep amber marks discounts and crimson marks urgency; see `client/src/styles/tokens.css`.
+
 # Story 6.1: Design System Foundation — Tokens, Self-Hosted Fonts, Base Styles
 
 Status: review

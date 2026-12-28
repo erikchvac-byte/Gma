@@ -1,5 +1,7 @@
 # Value Analysis — Derivations from Live Data (2026-06-24)
 
+> **Note, Dec 28, 2026:** the product boxes on the store card (ADR-131) choose one discounted product per type inside one store by highest usual price per gram. That is Erik's one exception to the ban on ranking different products per gram below; it is a price rule and not a quality claim. Records with a weight or pack flag are left out.
+
 > **Status banner (2026-07-02):** partially superseded. `FIXES.md` (adversarial review, same
 > folder) invalidates §1's banner-derived discount input, and `fix6-basePrice-verdict.md`
 > further kills product-special % as a break-even input — only price-vs-own-history (FIXES #2)

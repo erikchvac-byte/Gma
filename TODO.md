@@ -4,7 +4,7 @@ Operator / counsel follow-ups that are deliberately NOT code-blocking.
 
 ## Tune `DESCRIPTION_BLOCKLIST` as real listings warrant
 
-**File:** `server/utils/sanitizeDescription.ts` — the exported `DESCRIPTION_BLOCKLIST` constant.
+**File:** `server/utils/sanitizeDescription.ts` — the exported `DESCRIPTION_BLOCKLIST` constant. Since ADR-131 product names in the product boxes go through the same list: a product whose name matches is left out, and the next one can win.
 
 **What it is:** the operator-owned list of whole-word, case-insensitive terms that
 **suppress** a scraped `deal.description` (blank the field, keep the deal) at the ingest

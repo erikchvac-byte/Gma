@@ -464,7 +464,7 @@ happy/
 │       ├── components/
 │       │   ├── AgeGate.tsx          # FR-13: full-page overlay, localStorage check
 │       │   ├── DealFeed.tsx         # FR-1, FR-3, FR-4: deal list + empty state + stale badge
-│       │   ├── DealCard.tsx         # FR-2: single card — name, distance, gas cost, countdown
+│       │   ├── DealCard.tsx         # FR-2: single card — one store: name, address, distance, gas cost, up to 5 product boxes (ADR-131), status badge, deals
 │       │   ├── DistanceFilter.tsx   # FR-5: radius slider/input control
 │       │   ├── VehicleSelector.tsx  # FR-8: gear icon + cascading Year→Make→Model dropdowns
 │       │   └── StaleIndicator.tsx   # FR-4: non-intrusive stale source count

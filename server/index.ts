@@ -19,7 +19,7 @@ import { healthzRoute } from './routes/healthzRoute.js'
 import { dealsStatusRoute, pricesStatusRoute } from './routes/statusRoute.js'
 import { dataRoute } from './routes/dataRoute.js'
 import { ingestRoute } from './routes/ingestRoute.js'
-import { disparitiesRoute, dealScopeRoute, disparityRollupsRoute, priceVsOwnMedianRoute, regionalPriceFloorRoute } from './routes/valueRoute.js'
+import { disparitiesRoute, dealScopeRoute, disparityRollupsRoute, priceVsOwnMedianRoute, priceDropPicksRoute, regionalPriceFloorRoute } from './routes/valueRoute.js'
 import { refreshGasPrice } from './utils/refreshGasPrice.js'
 import { trailingSlashRedirect } from './middleware/trailingSlashRedirect.js'
 import { crawlerLogger } from './middleware/crawlerLogger.js'
@@ -78,6 +78,9 @@ app.get('/api/value/disparity-rollups', disparityRollupsRoute)
 // surface's data source. Same private/decoupled/fail-soft posture; served from the precomputed
 // server/data/derived/price-vs-own-median.json. Registered before the SPA fallback below.
 app.get('/api/value/price-vs-own-median', priceVsOwnMedianRoute)
+// The products in the boxes on the store cards (ADR-131). Same posture; served from the precomputed
+// server/data/derived/price-drop-picks.json.
+app.get('/api/value/price-drop-picks', priceDropPicksRoute)
 // Regional price floors + availability gaps (ADR-086), the substrate for the
 // geo-scoped /compare/<category>/<region> pages. Same private/decoupled/fail-soft posture.
 app.get('/api/value/regional-price-floor', regionalPriceFloorRoute)

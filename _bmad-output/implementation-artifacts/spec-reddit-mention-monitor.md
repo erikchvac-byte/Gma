@@ -8,6 +8,8 @@ context:
   - '{project-root}/_bmad-output/brainstorming/brainstorming-session-2026-08-09-reddit-monitoring.md'
 ---
 
+> **Note, Dec 28, 2026:** reach is still the main constraint. Erik decided the product boxes on the store card as an exception (ADR-131).
+
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
 ## Intent

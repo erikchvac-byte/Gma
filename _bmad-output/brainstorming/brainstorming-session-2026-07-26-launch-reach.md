@@ -22,7 +22,7 @@ technique_execution_complete: true
 
 ### Context Guidance
 
-- Reach is the current binding constraint (per STRATEGY.md), not the derivation engine.
+- Reach is the current binding constraint (per STRATEGY.md), not the derivation engine. Exception decided by Erik on Dec 28, 2026: the product boxes on the store cards (ADR-131).
 - On-site technical SEO largely shipped: sitemap (Google+Bing), robots.txt, /about, /compare, llms.txt, structured data. Gap = off-site demand + discovery.
 - Hard constraint: cannabis category → paid ads on Google/Meta effectively banned; GBP eligibility uncertain.
 - 2026 reality: AI answer engines (ChatGPT/Claude/Gemini/Google AI Overviews) are a real discovery channel; site's honesty-gated facts are an asset there.
@@ -65,7 +65,7 @@ Real facts available (verified in derived JSON 2026-07-27):
 A MIX: some fully auto-generated from the nightly pipeline; some tended on a set schedule (specific day/time, recurring). Erik's revealed preference: rank auto-compounding items highest.
 
 ### HONESTY / LEGAL RAILS (hard — every idea must obey)
-Relational facts only, never a store's full menu. Washington only (WAC 314-55-155). No potency, no health claims, no discount-% banners. No cannabis imagery, age gate.
+Relational facts only, never a store's full menu. Washington only (WAC 314-55-155). No potency shown or used as a quality sign (THC only chooses the edibles box and is not shown, ADR-131), no health claims, no banners built on a store's posted discount % (a percent measured against a product's own usual price at that store is allowed, ADR-131). No cannabis imagery outside the site; on the site only Erik's own type icons, behind the age gate, age gate.
 
 ## Combinations (Channel × honest-fact-skin)
 

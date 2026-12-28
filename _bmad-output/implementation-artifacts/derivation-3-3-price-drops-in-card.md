@@ -2,6 +2,8 @@
 baseline_commit: 218f203caeb3c8c351a3f7d1f2338ccc313145f5
 ---
 
+> **Note, Dec 28, 2026:** the "Real price drops" list on the store card is replaced by at most one product box per type (ADR-131). Place, look and copy described here no longer describe the card, drops that win no box are not shown there, and `ValueDropStrip` is removed. A store with a drop of 1% or more still keeps its card. The list on the `/store/<id>` pages is separate and stays.
+
 # Story 3.3: Move "Real price drops" into each store's card (Derivation Epic 3, slice 3)
 
 Status: done

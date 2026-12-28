@@ -12,7 +12,7 @@
 | Validation gate | `normalizeDeals` on every write path; `filterActiveDeals` / `normalizeDispensaries` on read |
 | Durability | ephemeral on Render (resets to seed on redeploy; the hourly job commits a fresh seed, ADR-047) |
 
-> **Separate substrate (ADR-077):** the derivation engine's product-pricing data lives in a local SQLite DB on the home machine (not in git, not on Render). The home runner precomputes small derived-fact JSON files into `server/data/derived/` that Render reads for the price pages and `/api/value/*` (fail-soft to empty). This is distinct from the `data.json` deals store modeled here. See [products-local-sqlite-ingest.md](./products-local-sqlite-ingest.md).
+> **Separate substrate (ADR-077):** the derivation engine's product-pricing data lives in a local SQLite DB on the home machine (not in git, not on Render). The home runner precomputes small derived-fact JSON files into `server/data/derived/` (the picks for the product boxes included, ADR-131) that Render reads for the home page, the price pages and `/api/value/*` (fail-soft to empty). This is distinct from the `data.json` deals store modeled here. See [products-local-sqlite-ingest.md](./products-local-sqlite-ingest.md).
 
 ## Core entities
 

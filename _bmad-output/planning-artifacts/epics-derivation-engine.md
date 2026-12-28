@@ -20,7 +20,7 @@ This document decomposes the **Derivation Engine PRD** into implementable storie
 **Capability A — Derivation runner & served-artifact infrastructure (Epic 1 foundation)**
 
 FR1: A derivation runner executes on the home machine against `products.db` on each daily run and emits bounded JSON artifacts to `server/data/derived/`, committed back `[skip ci]` (mirrors the residential-scrape runner pattern).
-FR2: Render serves derived artifacts read-only and never opens a live connection to the home DB, never recomputes a fact at request time. *(load-bearing rule)*
+FR2: Render serves derived artifacts read-only and never opens a live connection to the home DB, never recomputes a fact at request time. The picks for the product boxes (ADR-131) are therefore made in the daily calculation and served as a finished list. *(load-bearing rule)*
 FR3: All artifacts are additive — new files, no change to `data.json`, the deals pipeline, or existing types' behavior (mirrors ADR-053 decoupling).
 FR4: `/api/products` is removed; Render serves only derived facts. *(also resolves ADR-077 Phase 1 story open decision #2)*
 FR5: All facts are recomputed on one daily derivation run (uniform freshness); ~24h banner→SKU staleness accepted.
@@ -43,7 +43,7 @@ FR15 (D8): Regional price floor + availability gap — per category, per geo clu
 
 **Capability D — Potency gating (cross-cutting)**
 
-FR16: Any potency-per-dollar fact is gated at ≥80% per-category coverage; terpene facts blocked (0% source); excluded count reported (Gate 5).
+FR16: Any potency-per-dollar fact is gated at ≥80% per-category coverage; terpene facts blocked (0% source); excluded count reported (Gate 5). Exception (Erik, 2026-12-28, ADR-131): the edibles box ranks by usual price per milligram of THC at the present coverage (79% on December 27). Products without a figure cannot win and are counted, and no THC figure is shown.
 
 ### NonFunctional Requirements
 
@@ -68,11 +68,11 @@ None. This is a fact-production layer; user-facing surfaces are Epic 3 (out of s
 
 ### Cross-cutting Acceptance Criteria (the Honesty Contract — hard ACs on EVERY story)
 
-- **Gate 1** — $/gram honest only same-product cross-store; no whole-catalog leaderboard.
+- **Gate 1** — $/gram honest only same-product cross-store; no whole-catalog leaderboard. Exception (Erik, 2026-12-28, ADR-131): inside one store and one product type, the usual price per gram chooses which discounted product its box shows. That figure is never shown and never compared between stores.
 - **Gate 2** — banner / product-special discount % carries no signal (fix6); the only honest discount is vs the product's own rolling history.
 - **Gate 3** — gap-tolerance mandatory; distinguish "no observation" from "observed, unchanged."
 - **Gate 4** — missed-scrape ≠ delisting; flag the ambiguity, never assert removal from one absent run.
-- **Gate 5** — potency-dependent facts gated on ≥80% per-category coverage; terpenes blocked at 0%.
+- **Gate 5** — potency-dependent facts gated on ≥80% per-category coverage; terpenes blocked at 0%. THC is never used as a sign of quality. Exception (Erik, 2026-12-28, ADR-131): the edibles box ranks by usual price per milligram of THC at the present coverage (79% on December 27). Products without a figure cannot win and are counted, and no THC figure is shown.
 - **Inspectability** — every fact reports what it excluded and why (FR7).
 
 ### FR Coverage Map
@@ -92,7 +92,7 @@ FR12: Epic 1 — brand→store matrix (Story 1.6)
 FR13: Epic 2 — price vs own rolling median (Story 2.1)
 FR14: Epic 2 — cheapest-delivered input fact (Story 2.2)
 FR15: Epic 2 — regional price floor + availability gap (Story 2.3)
-FR16: Epic 2 cross-cutting — type-gate AC on every Epic 2 story (Erik's ruling: no dedicated FR16 story); potency facts stay blocked until ≥80% per-category coverage
+FR16: Epic 2 cross-cutting — type-gate AC on every Epic 2 story (Erik's ruling: no dedicated FR16 story); potency facts stay blocked until ≥80% per-category coverage The one exception is the edibles box (Gate 5 above).
 
 ## Epic List
 
@@ -439,7 +439,7 @@ So that the only honest discount (fix6 keystone) is surfaced, instead of the mea
 **Then** the banner/product-special % is not an input; the discount is computed only vs the SKU's own history.
 
 **Given** the input type (FR16 cross-cutting gate)
-**Then** potency fields and the flat banner rate are unreachable (decision F pattern) — the breach does not compile.
+**Then** potency fields and the flat banner rate are unreachable (decision F pattern) — the breach does not compile. Choosing the products for the product boxes (ADR-131) is a separate step that reads this comparison; this fact itself stays free of THC and weight.
 
 **Given** the fact
 **Then** it emits the honesty envelope with `excluded[]`/coverage (FR7) and has strict-typed tests covering gap, below-floor, unsorted-input, and window-boundary cases (NFR6).
@@ -458,7 +458,7 @@ So that delivered cost composes user-relatively downstream via the existing `rou
 **And** NO origin, distance, or gas cost is baked in at derivation time (ADR-057 user-relative rule); composition happens downstream with `roundTripGasCost` (verified reusable).
 
 **Given** any $/gram dimension
-**Then** it is gated by `WEIGHT_BASED_CATEGORIES` + `EXCLUDED_FLAGS` (the mg/count parse lesson: `"100mg"→0.1g` must not leak)
+**Then** it is gated by `WEIGHT_BASED_CATEGORIES` + `EXCLUDED_FLAGS` (the mg/count parse lesson: `"100mg"→0.1g` must not leak). The same gate applies to the per-gram choice for the product boxes (ADR-131): flower, pre-rolls, vaporizers and concentrates only; edibles are never ranked by gram.
 **And** cells rest on the same-product match-key, ≥2-store cells only (Gate 1).
 
 **Given** the input type (FR16 gate)

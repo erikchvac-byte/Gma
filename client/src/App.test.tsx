@@ -206,9 +206,9 @@ describe('App — crawler-visible feed behind the onboarding gate (AC7)', () => 
   beforeEach(() => {
     localStorage.clear()
     localStorage.setItem('gma_age_confirmed', 'true') // past the age gate
-    // valid injected snapshots → useDeals/useValueDrops hydrate synchronously, no fetch
+    // valid injected snapshots → useDeals/usePriceDropPicks hydrate synchronously, no fetch
     window.__GMA_DATA__ = SNAPSHOT
-    window.__GMA_DROPS__ = { data: { rows: [] } }
+    window.__GMA_DROPS__ = { data: { picks: [], storesWithDrops: [] } }
   })
 
   afterEach(() => {

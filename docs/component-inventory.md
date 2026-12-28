@@ -13,12 +13,12 @@
 | `VehicleBar` | Navigation / form | Persistent labeled control; no vehicle → "Set your vehicle…" CTA, set → "label · NN MPG" + Change; opens `VehicleSelector` (CAP-5, ADR-058). |
 | `LocationInput` | Form | Shared two-door input (GPS button + WA-ZIP field) used by `LocationOnboarding` and `LocationBar` (ADR-057). |
 | `DealFeed` | Container | Fetches via `useDeals`, applies user-relative distance, resolves MPG, computes gas cost, sorts/groups, renders `DealCard`s; owns loading/error/empty states. |
-| `DealCard` | Display | One deal: discount, distance pill, gas line, "off" label, (deferred) happy-hour badge. |
+| `DealCard` | Display | One store: name, address, distance pill, gas line, up to five product boxes (ADR-131), status badge, its deals. |
 | `DealCategoryFilter` | Form / filter | Chip filter over product categories. |
 | `DistanceFilter` | Form / filter | Distance slider. Opens at 50 mi, its maximum, on every visit; not saved (ADR-130). |
 | `VehicleSelector` | Form / sheet | Bottom sheet to pick vehicle/MPG; drives gas math. Shows a form to type the MPG when the car list doesn't answer (ADR-130). Opened by `VehicleBar`. |
 | `StaleIndicator` | Display | Flags dispensaries whose last scrape failed (`stale:true`). |
-| `ValueDropStrip` | Display | Per-store "real price drops" strip inside a store's card — SKUs below their own rolling median, from the derived facts via `useValueDrops` (ADR-088). |
+| `DropBoxes` | Display | The product boxes in a store's card: at most one per product type, with Erik's icon, the product, "Down N%", and the price now and the usual price (ADR-131). |
 | `DisclaimerFooter` | Layout / legal | Renders verbatim mandated warnings from `constants/legal.ts`. |
 
 ## UI primitives (`components/ui/`)
@@ -47,7 +47,7 @@ Reusable design-system building blocks (exported via `ui/index.ts`):
 | `useLocalStorage` | Generic persisted-state hook. |
 | `useNow` | Ticking "now" for time-window/countdown logic. |
 | `useLocation` | Resolve + persist the user's location (GPS or WA ZIP → coords); drives distance (ADR-057). |
-| `useValueDrops` | Read the derived "real price drops" fact (SKU vs own rolling median) for the in-card strip (ADR-087). |
+| `usePriceDropPicks` | Read the picks for the product boxes, already chosen by the daily calculation (ADR-131). |
 
 ## Logic utilities (`utils/`)
 

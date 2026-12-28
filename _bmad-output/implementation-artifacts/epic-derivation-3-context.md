@@ -2,11 +2,11 @@
 
 <!-- Compiled from planning artifacts. Edit freely. Regenerate with compile-epic-context if planning docs change. -->
 <!-- SCOPE NARROWED: only the SEO / AI-search comparison-pages surface is in scope this run.
-     The other Epic-3 goal (in-app value cards) is DEFERRED — it depends on the parked Epic 2. -->
+     The other Epic-3 goal (in-app price facts) shipped later: the 30-day history (ADR-084) and the drops on the store card (ADR-088), replaced on 2026-12-28 by at most one box per product type (ADR-131). -->
 
 ## Goal
 
-Epic 3 turns the honest relational facts already produced by the Epic 1 derivation engine into the product's public, discoverable surface: server-rendered comparison pages that expose the cross-store price-disparity facts as extractable HTML plus structured data (AggregateOffer / Dataset JSON-LD), so AI-search crawlers and Google can find, cite, and understand gmaslist.com. This run builds ONLY the SEO comparison-pages slice — the in-app value cards (the other Epic-3 goal) are deferred because they depend on Epic 2's D6 rolling-median history, which is parked. This slice extends the already-shipped `/about` + FAQ entity surface (ADR-078) with a second class of server-rendered page whose content is the derived disparity facts rather than static copy.
+Epic 3 turns the honest relational facts already produced by the Epic 1 derivation engine into the product's public, discoverable surface: server-rendered comparison pages that expose the cross-store price-disparity facts as extractable HTML plus structured data (AggregateOffer / Dataset JSON-LD), so AI-search crawlers and Google can find, cite, and understand gmaslist.com. This run builds ONLY the SEO comparison-pages slice — the in-app price facts (the other Epic-3 goal) were built afterwards on Epic 2's 30-day history and are now the product boxes on the store card (ADR-131). This slice extends the already-shipped `/about` + FAQ entity surface (ADR-078) with a second class of server-rendered page whose content is the derived disparity facts rather than static copy.
 
 ## Stories
 
@@ -15,7 +15,7 @@ Not yet decomposed at story granularity for this slice. Orient around one delive
 ## Requirements & Constraints
 
 - Publish COMPUTED RELATIONAL FACTS, never verbatim menus or inventory. This is both the legal posture and the search-value strategy — reproducing store menus is redistribution risk and low information-gain; publishing derived disparity/spread facts is transform-not-copy and higher RAG value.
-- Honesty Contract (hard on every fact surfaced): Gate 1 — $/gram comparisons are honest ONLY same-product cross-store; never a whole-catalog leaderboard. Gate 2 — the flat banner/product-special discount % carries no signal; do not present it as "how good a deal is." Gate 3 — gap-tolerance (a missing observation day is not "unchanged"). Gate 4 — a missed scrape is not a delisting. Gate 5 — potency-dependent facts are gated at ≥80% category coverage (potency is a NON-GOAL here; do not add a potency dimension). Inspectability — anything surfaced should trace back to the fact's own `excluded[]`/coverage accounting.
+- Honesty Contract (hard on every fact surfaced): Gate 1 — a $/gram comparison BETWEEN stores is honest ONLY for the same product; never a whole-catalog leaderboard. Exception (Erik, 2026-12-28, ADR-131): inside one store and one product type, the usual price per gram chooses which discounted product its box shows. That figure is never shown and never compared between stores. Gate 2 — the flat banner/product-special discount % carries no signal; do not present it as "how good a deal is." Gate 3 — gap-tolerance (a missing observation day is not "unchanged"). Gate 4 — a missed scrape is not a delisting. Gate 5 — potency-dependent facts are gated at ≥80% category coverage (potency is a NON-GOAL here; do not add a potency dimension to the comparison pages; the edibles box of ADR-131 is the one exception and shows no THC). Inspectability — anything surfaced should trace back to the fact's own `excluded[]`/coverage accounting.
 - Local/regional framing only. gmaslist.com serves ~21 licensed Washington stores; `areaServed` is Washington State. WAC 314-55-155 forbids out-of-state targeting — do not optimize for national reach, do not emit US-wide schema.
 - No health claims, nothing deceptive/unfair (WA UDAP still applies to the aggregator). Do not host or transfer licensee ad creative.
 - Do not generate per-deal URLs (deals churn hourly → thin, rotting pages). Stable entities only (categories, stores, brands — things that don't churn).
@@ -38,7 +38,7 @@ Not yet decomposed at story granularity for this slice. Orient around one delive
 
 - Depends on the shipped Epic 1 derived artifacts (`disparities.json`, `disparity-rollups.json`) and the `readDerived`/envelope machinery in `valueRoute.ts` — already live; this surface only reads them.
 - Extends ADR-078's server-rendered entity surface (`/about`, FAQ, entity JSON-LD) — same SSR pattern, new content class.
-- The in-app value-cards half of Epic 3 is DEFERRED behind Epic 2 (D6 rolling-median history, parked). Do not build it in this run.
+- The in-app half of Epic 3 is no longer deferred: Epic 2's 30-day history shipped (ADR-084), and the store card shows its drops as at most one box per product type (ADR-131). It is not part of this run.
 
 ## Gaps found
 

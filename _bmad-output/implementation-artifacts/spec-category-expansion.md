@@ -6,6 +6,8 @@ status: 'done'
 baseline_commit: '9e15c76'
 ---
 
+> **Note, Dec 28, 2026:** the product boxes on the store card (ADR-131) rank flower, pre-rolls, vaporizers and concentrates by usual price per gram, and edibles, which have no gram weight, per milligram of THC.
+
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
 ## Intent

@@ -9,6 +9,8 @@ context:
   - '{project-root}/_bmad-output/specs/spec-location-distance-and-card-revisions/mechanism.md'
 ---
 
+> **Note, Dec 28, 2026:** the product boxes on the store card (ADR-131) sit between the gas line and the status badge; without a gas line they sit directly under the header.
+
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
 ## Intent

@@ -7,6 +7,8 @@ context: []
 baseline_commit: '1d423e6a2befbab4fe908be9f4e04d1caba6713d'
 ---
 
+> **Note, Dec 28, 2026:** between the gas line and the status badge the card can now also show up to five product boxes, one per product type (ADR-131).
+
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
 ## Intent

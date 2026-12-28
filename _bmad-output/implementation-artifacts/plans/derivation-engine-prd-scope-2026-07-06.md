@@ -28,11 +28,11 @@ GmaS collects a strong, honest, longitudinal dataset but **derives almost nothin
 
 Every derivation MUST obey the gates the corpus proved load-bearing. A derivation that violates these builds "data that lies":
 
-1. **$/gram is honest only same-product cross-store.** No whole-catalog $/gram leaderboard (structurally surfaces trim).
+1. **$/gram is honest only same-product cross-store.** No whole-catalog $/gram leaderboard (structurally surfaces trim). Exception (Erik, 2026-12-28, ADR-131): inside one store and one product type, the usual price per gram chooses which discounted product its box shows. That figure is never shown and never compared between stores.
 2. **Discount % from banners/product-specials carries no signal** — it's a flat store/brand promo rate (fix6, vindicated at scale). The *only* honest discount is **price vs the product's own rolling history**.
 3. **Gap-tolerance is mandatory.** The series is uneven (Weedmaps misses days). Every trend/delta must distinguish "no observation" from "unchanged," or it manufactures false signals.
 4. **Missed-scrape ≠ delisting.** New/removed detection must flag the ambiguity, not assert removal from a single absent run.
-5. **Potency-dependent facts gated on coverage.** THC is ~54% populated, terpenes 0% (source-empty), edible $/mg needs ADR-071 accrual. Don't ship a fact that silently drops half the catalog.
+5. **Potency-dependent facts gated on coverage.** THC is ~54% populated, terpenes 0% (source-empty), edible $/mg needs ADR-071 accrual. Don't ship a fact that silently drops half the catalog. Exception (Erik, 2026-12-28, ADR-131): the edibles box ranks by usual price per milligram of THC at the present coverage (79% on December 27). Products without a figure cannot win and are counted, and no THC figure is shown.
 
 ---
 
@@ -58,11 +58,11 @@ Every derivation MUST obey the gates the corpus proved load-bearing. A derivatio
 
 ### TIER 3 — Do NOT build (honesty gates forbid, or data too sparse)
 
-- Whole-catalog $/gram leaderboard (Gate 1).
+- Whole-catalog $/gram leaderboard (Gate 1). Not meant: choosing one product per type inside one store (ADR-131).
 - Any banner-%/product-special-% "savings" math (Gate 2 / fix6).
 - Sell-out/restock analytics — only 41 sell-out + 7 restock transitions in 10 days; `quantityAvailable` mostly null. Too sparse (first-look Finding 6).
 - Weekly/monthly/seasonal trends — needs months, not weeks. Revisit at accrual milestones.
-- Any potency-per-dollar fact until coverage clears a threshold (Gate 5).
+- Any potency-per-dollar fact until coverage clears a threshold (Gate 5). Exception: the edibles box of ADR-131.
 
 ---
 

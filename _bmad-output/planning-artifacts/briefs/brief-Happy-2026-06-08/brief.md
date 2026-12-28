@@ -25,7 +25,7 @@ Set a distance, and Gma's Helper shows every active happy-hour deal currently ru
 
 ## What Makes This Different
 
-Every existing cannabis platform is built to make you browse — explore stores, scroll menus, discover new shops. Gma's Helper refuses that job entirely. It exists to answer one question and get out of your way: *is this worth the drive, right now?* That single-purpose stubbornness is the differentiator — not a bigger database or a slicker map, but the discipline to leave out everything that isn't "should I go."
+Every existing cannabis platform is built to make you browse — explore stores, scroll menus, discover new shops. Gma's Helper refuses that job entirely. It exists to answer one question and get out of your way: *is this worth the drive, right now?* That single-purpose stubbornness is the differentiator — not a bigger database or a slicker map, but the discipline to leave out everything that isn't "should I go." (Since Dec 28, 2026 up to five boxes per store card, one standout price drop per product type, count as part of that answer, ADR-131.)
 
 The gas-cost-vs-savings comparison is the sharpest edge of that: nothing in the market — in cannabis or any deals vertical we could find — pairs a live discount against the real cost of getting to it. It's a simple calculation, which is exactly why no one's bothered to build it as the centerpiece of a product. Here, it *is* the product.
 
@@ -63,7 +63,7 @@ This is deliberately a validation bar, not a launch bar — it exists to prove t
 - An interface that's simply easy and intuitive to use — clarity and low friction for everyone, not a "simplified for seniors" design treatment
 
 **Explicitly out for v1:**
-- Store browsing, menu exploration, or any discovery flow beyond "what's active near me right now"
+- Store browsing, menu exploration, or any discovery flow beyond "what's active near me right now" (the product boxes on a store card, at most five, are not menu browsing: no new page and no list to scroll, ADR-131)
 - Manual deal curation or dispensary self-submission/partnership pipelines
 - Native mobile apps or app-store presence
 - User accounts, profiles, saved favorites, order history

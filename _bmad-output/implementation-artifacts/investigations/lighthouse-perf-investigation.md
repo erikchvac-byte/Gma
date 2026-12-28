@@ -1,5 +1,7 @@
 # Investigation: Lighthouse Performance on gmaslist.com (mobile)
 
+> **Note, Dec 28, 2026:** the product boxes on the store card (ADR-131) sit above the badge and the deals, so their data comes with the first page load (`window.__GMA_DROPS__`) and their icons have a fixed size. Otherwise the layout jump of Finding 3 would return.
+
 ## Hand-off Brief
 
 1. **What happened.** Two mobile Lighthouse runs of `gmaslist.com/` score Performance 76 (age gate showing) and 64 (past the age gate); Accessibility, Best Practices, and SEO are all 100 — Performance is the only gap. *(Confirmed)*

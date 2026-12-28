@@ -1,5 +1,7 @@
 # Accessibility Review — Happy (consumer stakes, WCAG 2.2 AA)
 
+> **Note, Dec 28, 2026:** contrast ratios here are for the June 2026 colours. With today's colours, muted text on the gray surface measures 5.99:1 and amber on it passes AA too.
+
 Reviewer: adversarial accessibility lens. Contract under review: `DESIGN.md` + `EXPERIENCE.md` (status: draft). Ratios below are computed from the hex values in DESIGN.md frontmatter (WCAG relative-luminance arithmetic), not taken from the spec's own claims.
 
 ## Verdict

@@ -1,5 +1,7 @@
 # Gmas List — Design & Build Brief
 
+> **Note, Dec 28, 2026:** this is the imported June copy. The brief in force is `GMAS_LIST_BRIEF.md` in the project root. Erik's own product-type icons (ADR-067) are used on deal rows and in the product boxes (ADR-131).
+
 > Single source of truth for implementation. Where this doc and older notes conflict, **this doc wins**.
 > Hand this to Claude Code as the canonical spec. Pronounced "G-ma's" (grandma's) — but never lean on that; the brand text is always `gmas list`.
 

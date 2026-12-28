@@ -102,7 +102,7 @@ Beyond the two endpoints above, the server serves the SEO / AI-crawler surfaces 
 - `GET /price-index` — WA Cannabis Price Index (ADR-117).
 - `GET /store/:slug` — one page per store with `LocalBusiness` JSON-LD (ADR-099/100).
 - `GET /robots.txt`, `GET /sitemap.xml`, `GET /llms.txt` — crawler policy + sitemap + llms manifest (ADR-080/081).
-- The SPA shell route injects `window.__GMA_DATA__` (deal feed) and `window.__GMA_DROPS__` (price drops) so the client hydrates without a boot fetch (ADR-082/092).
+- The SPA shell route injects `window.__GMA_DATA__` (deal feed) and `window.__GMA_DROPS__` (the picks for the product boxes, ADR-131) so the client hydrates without a boot fetch (ADR-082/092).
 
 **For monitors:**
 - `GET /status/deals`, `GET /status/prices` — 200 while the data is current, 503 when it is old; body `{ ok, message, asOf, ageHours }` (ADR-122).
@@ -112,7 +112,8 @@ Beyond the two endpoints above, the server serves the SEO / AI-crawler surfaces 
 - `GET /api/value/disparities` — same-SKU cross-store price disparities.
 - `GET /api/value/disparity-rollups` — rollups over the disparities (by category / by store). No caller in this repo.
 - `GET /api/value/regional-price-floor` — lowest price per product in each area (ADR-086/107).
-- `GET /api/value/price-vs-own-median` — the flagship "real price drop" fact (a SKU below its OWN rolling median).
+- `GET /api/value/price-vs-own-median` — the flagship "real price drop" fact (a SKU below its OWN rolling median). Read by the `/store/<id>` pages.
+- `GET /api/value/price-drop-picks` — the product boxes on the store cards: at most one product per type and store, and the stores with any drop of 1% or more (ADR-131).
 - `GET /api/value/deal-scope` — deal → SKU scope-bridge report (ADR-070). No caller in this repo.
 
 ---

@@ -1,5 +1,7 @@
 # Gma's Helper — Design System
 
+> **Note, Dec 28, 2026:** this is the June 2026 look, kept for reference; `DESIGN.md` holds today's. Since ADR-041/042 amber marks discounts and crimson marks urgency. Since ADR-067 the store cards use Erik's own product-type icons, and since ADR-131 each card can also show up to five product boxes.
+
 This folder is the **Gma's Helper Design System** — a standalone CSS + React component library for the *Happy* app ("is this cannabis happy-hour deal worth the drive?"). Link `styles.css`, load `_ds_bundle.js`, and build.
 
 **Authority:** this folder implements the finalized UX spines at `Happy/_bmad-output/planning-artifacts/ux-designs/ux-Happy-2026-06-11/` (`DESIGN.md` + `EXPERIENCE.md`, status final). **The spines win on conflict with anything here**, including this file.

@@ -8,6 +8,8 @@ inputDocuments:
   - _bmad-output/planning-artifacts/price-index-execution-plan.md
 ---
 
+> **Note, Dec 28, 2026:** NFR2 covers the `/price-index` page only. The product boxes on the store card have their own rules (ADR-131).
+
 # Implementation Readiness Assessment Report
 
 **Date:** 2026-08-08

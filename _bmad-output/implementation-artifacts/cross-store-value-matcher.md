@@ -2,6 +2,8 @@
 baseline_commit: ed5446dbe7b99b2c00f25a1b0acb0f10483415cf
 ---
 
+> **Note, Dec 28, 2026:** the product boxes on the store card (ADR-131) use the usual price per gram inside one store and one product type, only to choose which product is shown. That is Erik's exception to the "$/gram only same-product cross-store" rule below. This matcher itself is unchanged.
+
 # Story: Cross-Store Value Matcher (Phase 0 honesty hardening + A1 keystone)
 
 Status: review

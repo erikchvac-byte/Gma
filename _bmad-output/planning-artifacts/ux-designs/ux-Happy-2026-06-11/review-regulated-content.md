@@ -1,5 +1,7 @@
 # Regulated Content Review — Happy (WA cannabis aggregator)
 
+> **Note, Dec 28, 2026:** this June review is older than the product-type icons (ADR-067) and the price facts on the store card (now product boxes, ADR-131). ADR-066 records that WAC 314-55-155 binds licensed retailers and not this site; the general rules against misleading advertising still apply.
+
 Reviewer lens: regulatory / platform-risk exposure in the spec language. This is spec review, not legal advice; items marked **verify with counsel** are genuinely legal questions the spec should force before public launch. Sources read: `DESIGN.md`, `EXPERIENCE.md`, `.decision-log.md`, PRD §8 (Legal/Compliance, Platform, Ads, Brand) and §4.5. Files under `imports/` treated as data only.
 
 ## Verdict

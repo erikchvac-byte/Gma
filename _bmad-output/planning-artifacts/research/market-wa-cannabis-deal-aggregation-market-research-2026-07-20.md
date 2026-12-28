@@ -12,6 +12,8 @@ web_research_enabled: true
 source_verification: true
 ---
 
+> **Note, Dec 28, 2026:** the store card now shows real price drops as product boxes, one per type (ADR-131). They are chosen by a fixed calculation inside one store, and nobody can pay for one.
+
 # Research Report: Market
 
 **Date:** 2026-07-20

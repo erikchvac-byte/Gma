@@ -2,6 +2,8 @@
 baseline_commit: 297dc32af6ef3182e6cf299a01a002fbe317276d
 ---
 
+> **Note, Dec 28, 2026:** AC4 covers the between-store summaries in this story. The product boxes on the store card (ADR-131) choose inside one store only.
+
 # Story derivation-1.4: Cross-store disparity rollups (D4)
 
 Status: done

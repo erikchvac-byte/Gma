@@ -8,7 +8,7 @@
 
 ## Hand-off Brief (15-second read)
 
-GmaS already holds the raw material for genuinely proprietary data — three reachable sources (20 Dutchie embeds, 1 static site, and now-confirmed Weedmaps static JSON) that, **stitched on product identity**, yield cross-store price disparities, a cheapest-*delivered* (price + real fuel) index, brand→store matrices, and regional gaps that exist on no competitor. The single highest-leverage move is **identity-matching the same SKU across stores** — it is the one place the data is honest (quality held constant) and the one fact AI search will cite GmaS for instead of the store. The binding constraint is not technical: publishing raw redistributed menus collides with ToS/WA-advertising exposure, so the plan publishes **computed relational facts, not copied menus** — which is simultaneously the lower-risk path and the higher "information-gain" path Google's 2026 RAG models reward.
+GmaS already holds the raw material for genuinely proprietary data — three reachable sources (20 Dutchie embeds, 1 static site, and now-confirmed Weedmaps static JSON) that, **stitched on product identity**, yield cross-store price disparities, a cheapest-*delivered* (price + real fuel) index, brand→store matrices, and regional gaps that exist on no competitor. The single highest-leverage move is **identity-matching the same SKU across stores** — it is the one place a price comparison between stores is honest (quality held constant) and the one fact AI search will cite GmaS for instead of the store. The binding constraint is not technical: publishing raw redistributed menus collides with ToS/WA-advertising exposure, so the plan publishes **computed relational facts, not copied menus** — which is simultaneously the lower-risk path and the higher "information-gain" path Google's 2026 RAG models reward.
 
 ---
 
@@ -26,9 +26,9 @@ GmaS already holds the raw material for genuinely proprietary data — three rea
 
 **Honesty gates (load-bearing — violating these is how you build data that lies):**
 1. **Discount % is a flat storewide/brand-tier promo rate** (`fix6-basePrice-verdict`) → carries no per-item signal. Do **not** feed product-special discount % into break-even or "savings" claims.
-2. **Whole-catalog $/gram ranking lies** — no quality/potency field exists, so cheapest-$/gram structurally finds trim every time. $/gram is honest **only same-product cross-store** (quality constant).
+2. **Whole-catalog $/gram ranking lies** — no quality/potency field exists, so cheapest-$/gram structurally finds trim every time. $/gram is honest **only same-product cross-store** (quality constant). Exception (Erik, 2026-12-28, ADR-131): inside one store and one product type, the usual price per gram chooses which discounted product its box shows. That figure is never shown and never compared between stores.
 3. **Price history is day-0.** Trendlines/"vs own median" produce signal only after multi-day accrual; the pipeline exists, the time does not.
-4. **$/gram parse bug** on ~17% (multipack/infused "2pk"→1g). Fixable in code; must be fixed before any per-gram surface.
+4. **$/gram parse bug** on ~17% (multipack/infused "2pk"→1g). Fixable in code; must be fixed before any per-gram surface. (Since then such records are flagged, and every use of $/gram, the product boxes of ADR-131 included, leaves flagged records out.)
 5. **3 Dutchie stores epoch/never-fetched**; Weedmaps does not rescue them.
 
 ---
@@ -40,7 +40,7 @@ Ranked by (defensibility × buildable-now × information-gain). Each is a **new 
 ### Tier A — Build now, honest today, no competitor has it
 
 **A1. Same-SKU cross-store price disparity (the keystone).**
-Match a product identity across all stores (Dutchie + Weedmaps), emit `{product, lowPrice, highPrice, spread%, storesCarrying[]}`. This is the **only** place $/gram is honest (quality held constant). It is the single most-citable fact: "Brand X 1g cart ranges $7.20–$14 across 6 stores near you."
+Match a product identity across all stores (Dutchie + Weedmaps), emit `{product, lowPrice, highPrice, spread%, storesCarrying[]}`. This is the **only** place $/gram is honest for comparing stores (quality held constant). It is the single most-citable fact: "Brand X 1g cart ranges $7.20–$14 across 6 stores near you."
 - *Match key:* normalize `brand + strain + category + weight` → fuzzy key; Weedmaps `slug` carries brand when JSON `brand` is null. Reconcile pack-count from `Name` (fix the 365 weight-mismatch records first).
 - *Confidence:* High once the matcher exists; identity-matching is the only real engineering risk.
 
@@ -64,9 +64,9 @@ For stores on both, cross-validate special price vs Weedmaps list/`gramUnitPrice
 
 ### Tier C — Defer (evidence says don't)
 
-- Whole-catalog $/gram leaderboard — **don't build** (honesty gate 2).
+- Whole-catalog $/gram leaderboard — **don't build** (honesty gate 2). The choice of one discounted product per type inside one store (ADR-131) is not a leaderboard: no ranking and no $/gram is shown.
 - Banner-discount-driven savings math — **don't build** (gate 1; `FIXES` #1).
-- Anything depending on potency/grade — field does not exist.
+- Anything depending on potency/grade — field does not exist. (Since July THC is collected. It is never shown or used as quality; its one use is choosing the edibles box, ADR-131.)
 
 ---
 

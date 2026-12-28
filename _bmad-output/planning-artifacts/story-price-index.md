@@ -2,6 +2,8 @@
 baseline_commit: 4cf84a46723115e0a35e4219f950b0b425e4aed7
 ---
 
+> **Note, Dec 28, 2026:** "no discount %, no category leaderboard" in Task 4 is about the `/price-index` page. The product boxes on the store card (ADR-131) are a separate decision by Erik, also an exception to "What this freezes"; they do not change this page.
+
 # Story: WA Cannabis Price Index — flagship citable asset + distribution
 
 **Source:** `prfaq-Happy.md`, `prfaq-Happy-distillate.md`, `price-index-execution-plan.md` (2026-08-08)

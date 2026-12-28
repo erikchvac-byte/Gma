@@ -6,6 +6,7 @@ import type { MatchReport } from '../utils/crossStoreValue.js'
 import type { DealScopeReport } from '../types/index.js'
 import type { DisparityRollupsReport } from '../utils/disparityRollups.js'
 import type { PriceVsOwnMedianReport } from '../utils/priceVsOwnMedian.js'
+import type { PriceDropPicksReport } from '../utils/priceDropPicks.js'
 import type { RegionalPriceFloorReport } from '../utils/regionalPriceFloor.js'
 import { isEnvelope, type DerivedEnvelope } from '../utils/derivedEnvelope.js'
 
@@ -25,6 +26,7 @@ const DISPARITIES_PATH = path.join(DERIVED_DIR, 'disparities.json')
 const DEAL_SCOPE_PATH = path.join(DERIVED_DIR, 'deal-scope.json')
 const DISPARITY_ROLLUPS_PATH = path.join(DERIVED_DIR, 'disparity-rollups.json')
 const PRICE_VS_OWN_MEDIAN_PATH = path.join(DERIVED_DIR, 'price-vs-own-median.json')
+const PRICE_DROP_PICKS_PATH = path.join(DERIVED_DIR, 'price-drop-picks.json')
 const REGIONAL_PRICE_FLOOR_PATH = path.join(DERIVED_DIR, 'regional-price-floor.json')
 
 // derivation-1.1: served artifacts are wrapped in the honesty envelope (decision E). The
@@ -68,6 +70,23 @@ export const EMPTY_DEAL_SCOPE_ENVELOPE: DerivedEnvelope<DealScopeReport> = {
 // derivation-1.4
 export const EMPTY_DISPARITY_ROLLUPS_ENVELOPE: DerivedEnvelope<DisparityRollupsReport> = {
   data: { byCategory: [], byStore: [], totalDisparities: 0, missingGeoCount: 0 },
+  excluded: [],
+  coverage: {},
+  generatedAt: EMPTY_GENERATED_AT,
+}
+
+// ADR-131: the products in the boxes on the store cards, at most one per store and product type.
+export const EMPTY_PRICE_DROP_PICKS_ENVELOPE: DerivedEnvelope<PriceDropPicksReport> = {
+  data: {
+    picks: [],
+    storesWithDrops: [],
+    consideredCount: 0,
+    bigDropCount: 0,
+    unclearSizeCount: 0,
+    blockedNameCount: 0,
+    onlyOneOfItsSizeCount: 0,
+    lowerHalfCount: 0,
+  },
   excluded: [],
   coverage: {},
   generatedAt: EMPTY_GENERATED_AT,
@@ -152,15 +171,24 @@ export function disparityRollupsRoute(_req: Request, res: Response) {
   res.json(readDerived<DisparityRollupsReport>(DISPARITY_ROLLUPS_PATH, EMPTY_DISPARITY_ROLLUPS_ENVELOPE))
 }
 
-// GET /api/value/price-vs-own-median (derivation-3.2, FR13/D6 — the in-app "Real price drops"
-// surface). Serves the precomputed flagship fact from server/data/derived/price-vs-own-median.json.
+// GET /api/value/price-drop-picks (ADR-131 — the product boxes on the store cards). Same private/
+// fail-soft posture. The shell injects the same envelope as window.__GMA_DROPS__, so the boxes are
+// there on the first render and never push the deals below them down (ADR-092).
+export function readPriceDropPicks(): DerivedEnvelope<PriceDropPicksReport> {
+  return readDerived<PriceDropPicksReport>(PRICE_DROP_PICKS_PATH, EMPTY_PRICE_DROP_PICKS_ENVELOPE)
+}
+
+export function priceDropPicksRoute(_req: Request, res: Response) {
+  res.json(readPriceDropPicks())
+}
+
+// GET /api/value/price-vs-own-median (derivation-3.2, FR13/D6 — the "Real price drops" on the
+// /store/<id> pages). Serves the precomputed flagship fact from server/data/derived/price-vs-own-median.json.
 // Same private/decoupled/fail-soft posture: never a 500, never a read of the raw dataset. This is
 // the one honest discount the engine can compute (a SKU below its OWN rolling median); the flat
 // banner % (Gate 2) is deliberately NOT in this fact and must not reach any surface.
-// Shared reader for the price-vs-own-median envelope — used by the route above AND by the shell
-// snapshot injector (shellRoute) so the in-app "Real price drops" surface can hydrate from
-// window.__GMA_DROPS__ on the FIRST client render instead of an ungated post-paint fetch that
-// reflowed the deal feed (ADR-092 CLS fix). Same fail-soft posture: missing/malformed → empty.
+// Shared reader for the price-vs-own-median envelope — used by the route below and the store pages.
+// Same fail-soft posture: missing/malformed → empty.
 export function readPriceVsOwnMedian(): DerivedEnvelope<PriceVsOwnMedianReport> {
   return readDerived<PriceVsOwnMedianReport>(PRICE_VS_OWN_MEDIAN_PATH, EMPTY_PRICE_VS_OWN_MEDIAN_ENVELOPE)
 }

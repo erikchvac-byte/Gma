@@ -32,7 +32,8 @@ import { socialMetaTags } from '../utils/socialMeta.js'
 // - "Real price drops" (price-vs-own-median, FR13/Gate 2) are the ONE honest discount the
 //   engine computes — a SKU priced below its OWN rolling median, NOT a banner/promo % (which
 //   carries no per-item signal). Rendered as plain prose only, never Offer/Product schema.
-//   Same gates as the in-app card (ValueDropStrip / DealFeed): a failed/stale store carries
+//   This page keeps the full list; the store card shows product boxes instead (ADR-131). Same
+//   store gate as the card (DealFeed): a failed/stale store carries
 //   NO drops (its current price — the drop's numerator — is itself untrustworthy), and a
 //   sub-1%-display mover is suppressed. Fail-soft: a missing artifact yields no drops section.
 
@@ -65,7 +66,7 @@ function isHttpUrl(u: unknown): u is string {
   return typeof u === 'string' && /^https?:\/\//i.test(u)
 }
 
-// ---- price-drop helpers (mirror client/src/components/ValueDropStrip.tsx verbatim) ----
+// ---- price-drop helpers ----
 
 // At most this many drops on one page — deepest discounts first. A store can carry dozens of
 // movers after full-menu capture; the page shows the biggest honest drops, not an exhaustive list.
@@ -80,7 +81,7 @@ function money(n: number): string {
   return `$${n.toFixed(2)}`
 }
 
-// The one render filter (mirrors ValueDropStrip.renderableDrops): only honest-discount rows
+// The one render filter: only honest-discount rows
 // (`pctVsMedian < 0`) whose displayed whole-number percent is at least 1% survive. A sub-0.5%
 // mover would render "0% below its usual" — a claimed drop with no visible magnitude — so it is
 // suppressed (Honest Math).

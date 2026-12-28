@@ -17,10 +17,12 @@ import { buildBrandPersonas, type BrandProductSeries } from '../utils/brandPerso
 import { buildBrandStoreMatrix, type BrandStoreProduct, type BrandStoreOption } from '../utils/brandStoreMatrix.js'
 import { buildNewArrivalDormancyReport } from '../utils/newArrivalDormancy.js'
 import {
-  buildPriceVsOwnMedianReport,
+  comparePricesToOwnMedian,
+  reportMovers,
   windowStartDay,
   type PriceProductSeries,
 } from '../utils/priceVsOwnMedian.js'
+import { buildPriceDropPicks } from '../utils/priceDropPicks.js'
 import { buildCheapestDeliveredReport } from '../utils/cheapestDelivered.js'
 import {
   buildRegionalPriceFloorReport,
@@ -89,6 +91,7 @@ export interface DeriveOutcome {
   priceVsOwnMedianPath: string
   cheapestDeliveredPath: string
   regionalPriceFloorPath: string
+  priceDropPicksPath: string
   suspectedCount: number
   insufficientHistoryCount: number
   startCount: number
@@ -120,6 +123,8 @@ export interface DeriveOutcome {
   regionalSingleStoreFloorCount: number
   regionalUnclusteredStoreCount: number
   regionalSuppressedGapClusterCount: number
+  priceDropPickCount: number
+  priceDropPickStoreCount: number
 }
 
 // The product-scraper roster (AC1) — every store actively attempted, not just ids that happen
@@ -166,6 +171,7 @@ export function deriveFacts(opts: DeriveOptions = {}): DeriveOutcome {
   const priceVsOwnMedianPath = path.join(derivedDir, 'price-vs-own-median.json')
   const cheapestDeliveredPath = path.join(derivedDir, 'cheapest-delivered.json')
   const regionalPriceFloorPath = path.join(derivedDir, 'regional-price-floor.json')
+  const priceDropPicksPath = path.join(derivedDir, 'price-drop-picks.json')
 
   const collected = readProductsFromDbPath(dbPath)
   // These stores stay out of every price file (ADR-124, ADR-129). They are still
@@ -428,7 +434,8 @@ export function deriveFacts(opts: DeriveOptions = {}): DeriveOutcome {
       s.entries.push({ observedAt: row.observedAt, option: opt.option, effectivePrice })
     }
   }
-  const priceVsOwnMedian = buildPriceVsOwnMedianReport([...priceSeriesByKey.values()], today)
+  const priceComparisons = comparePricesToOwnMedian([...priceSeriesByKey.values()], today)
+  const priceVsOwnMedian = reportMovers(priceComparisons)
 
   const priceVsOwnMedianEnvelope = wrapEnvelope(
     priceVsOwnMedian,
@@ -510,6 +517,33 @@ export function deriveFacts(opts: DeriveOptions = {}): DeriveOutcome {
 
   atomicWriteJson(regionalPriceFloorPath, regionalPriceFloorEnvelope)
 
+  // ADR-131: the products in the boxes on the store cards. Chosen HERE and not on the site, because the
+  // "top half for its type and size" rule needs every compared price, the unmoved ones included, and
+  // price-vs-own-median.json leaves those out. Written LAST (the 1.2.5 write-ordering discipline).
+  const priceDropPicks = buildPriceDropPicks(
+    priceComparisons.compared,
+    (row) => productsFile.products[`${row.dispensaryId}::${row.productId}`],
+  )
+
+  const priceDropPicksEnvelope = wrapEnvelope(
+    priceDropPicks,
+    [
+      { reason: 'unclearSize', count: priceDropPicks.unclearSizeCount },
+      { reason: 'blockedName', count: priceDropPicks.blockedNameCount },
+      { reason: 'onlyOneOfItsSize', count: priceDropPicks.onlyOneOfItsSizeCount },
+      { reason: 'lowerHalf', count: priceDropPicks.lowerHalfCount },
+    ],
+    {
+      considered: priceDropPicks.consideredCount,
+      bigDrops: priceDropPicks.bigDropCount,
+      picks: priceDropPicks.picks.length,
+      storesWithDrops: priceDropPicks.storesWithDrops.length,
+    },
+    observedThrough,
+  )
+
+  atomicWriteJson(priceDropPicksPath, priceDropPicksEnvelope)
+
   return {
     disparities: report.disparities.length,
     totalRecords: report.totalRecords,
@@ -557,6 +591,9 @@ export function deriveFacts(opts: DeriveOptions = {}): DeriveOutcome {
     regionalSingleStoreFloorCount: regionalPriceFloor.singleStoreFloorCount,
     regionalUnclusteredStoreCount: regionalPriceFloor.unclusteredStoreCount,
     regionalSuppressedGapClusterCount: regionalPriceFloor.suppressedGapClusterCount,
+    priceDropPicksPath,
+    priceDropPickCount: priceDropPicks.picks.length,
+    priceDropPickStoreCount: new Set(priceDropPicks.picks.map((p) => p.dispensaryId)).size,
   }
 }
 
@@ -588,6 +625,9 @@ function main(): void {
   )
   console.log(
     `[derive] regional-price-floor: ${r.regionalClusterCount} clusters / ${r.regionalFloorCount} floors (${r.regionalSingleStoreFloorCount} single-store, ${r.regionalUnclusteredStoreCount} unclustered, ${r.regionalSuppressedGapClusterCount} gap-suppressed) → ${r.regionalPriceFloorPath}`,
+  )
+  console.log(
+    `[derive] price-drop-picks: ${r.priceDropPickCount} boxes at ${r.priceDropPickStoreCount} stores → ${r.priceDropPicksPath}`,
   )
   console.log('[derive] ✓ derived facts written')
 }

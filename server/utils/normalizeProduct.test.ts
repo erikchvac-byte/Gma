@@ -297,6 +297,29 @@ describe('normalizeProduct — Edible / Concentrate basis (spec-category-expansi
   })
 })
 
+describe('normalizeProduct — single-option pack nothing confirms (ADR-131)', () => {
+  const pack = (over: Partial<Parameters<typeof preRoll>[0]>) =>
+    normalizeProduct(
+      preRoll({
+        name: 'Haze 2pk',
+        weightField: null,
+        netWeightMg: null,
+        options: [{ option: '1g', basePrice: 12, specialPrice: null, quantityAvailable: 5 }],
+        ...over,
+      }),
+      'store',
+      AT,
+    ).flags
+  it('flags a counted pack whose total weight has no second figure', () => {
+    expect(pack({})).toContain('unverified-pack')
+    expect(pack({ netWeightMg: 1000 })).toContain('unverified-pack')
+  })
+  it('leaves a confirmed pack and a single joint alone', () => {
+    expect(pack({ netWeightMg: 1000, weightField: 500 })).toEqual([])
+    expect(pack({ name: 'Haze' })).toEqual(['assumed-single'])
+  })
+})
+
 describe('normalizeProduct — multi-option pack guard (audit 2026-07-05 Finding 2)', () => {
   it('flags a multi-option per-unit PACK (packCount > 1) as unreconciled-pack', () => {
     // "Fire Bros 2 Pack": per-unit "1g" label on a 2-pack computes $12/g when 2×1g=2g → true

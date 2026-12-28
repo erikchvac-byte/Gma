@@ -15,7 +15,7 @@ The site has two separate sets of data.
 | What it is | Each store's current specials | Every product and price on each store's menu |
 | Collected by | A job on GitHub, every hour | A task on Q, every day at 10:00 AM |
 | Kept in | `server/data/data.json` | `products.db` on Q only; the results go to `server/data/derived/` |
-| Pages that use it | Home, store pages | Price index, all compare pages, price drops on home and store pages |
+| Pages that use it | Home, store pages | Price index, all compare pages, product boxes on the home page, price drops on store pages |
 | Works when Q is off | Yes | The pages stay up with the last prices |
 
 14 stores are on the site, all with deals and 13 with prices (Starbuds without, section 3). Four more were taken off because their menus can't be read (section 3).
@@ -28,7 +28,7 @@ All pages come from one web server on Render (`server/index.ts`). The code for e
 
 | Page | What a visitor sees | Code | Data |
 |---|---|---|---|
-| `/` | Stores with today's deals, nearest first once a location is set. Gas cost shows only with a location and a vehicle. | `client/`, `shellRoute.ts` | Deals, `price-vs-own-median.json` |
+| `/` | Stores with today's deals, nearest first once a location is set. Each card can hold up to five product boxes, one per type, for products at least 30% below their usual price there (ADR-131). Gas cost shows only with a location and a vehicle. | `client/`, `shellRoute.ts` | Deals, `price-drop-picks.json` |
 | `/store/<name>` (14) | One store: address, deals, real price drops, links to its area | `storeRoute.ts` | Deals, `price-vs-own-median.json`, `regional-price-floor.json` |
 | `/price-index` | Widest price gaps, gaps by product type, cheapest stores, areas | `priceIndexRoute.ts` | `disparities.json`, `disparity-rollups.json`, `regional-price-floor.json` |
 | `/compare` | Summary of price gaps, links to the pages below | `compareRoute.ts` | `disparity-rollups.json`, `disparities.json` |
@@ -45,7 +45,7 @@ A deal older than 24 hours is not shown. The store then reads "No current deals"
 Addresses that only programs use:
 
 - `/api/data` (home page) and `/api/ingest` (the GitHub job sends deals here, with a secret).
-- `/api/value/price-vs-own-median` (home page), `/api/value/disparities` and `/api/value/regional-price-floor` (the hourly job checks that prices are fresh).
+- `/api/value/price-drop-picks` (home page), `/api/value/price-vs-own-median`, `/api/value/disparities` and `/api/value/regional-price-floor` (the hourly job checks that prices are fresh).
 - `/api/value/deal-scope` and `/api/value/disparity-rollups`: nothing in this project calls them.
 
 ## 3. Stores
@@ -130,7 +130,7 @@ The store counts fell because the old ones included stores that no longer give p
 3. **The Mount Vernon pages promise more than they show.** They say each product is sold at two or more Mount Vernon stores. That is true for 1 of the 162 products listed. The others are at one Mount Vernon store and at stores elsewhere. The same happens less often elsewhere: 182 of 792 products on the Bellingham pages and 80 of 638 on the Everett pages are at only one store in that area. ADR-126: each area page now says how many of its products two or more of its stores sell.
 4. **The Joint (9 products) and Evolve (43)** are still low. Days when only the first screen of a menu was read go back to July (105 to 122 products instead of about 2,000 and 1,171), so this is most likely on our side: the walk through the numbered menu pages added nothing. ADR-126 changes how the walk starts and logs whether it worked. The first run with that version, on December 27 at 4:34 PM, read 1,943 and 1,385 products.
 5. **"Drawn from 53,660 product listings"** on `/compare` and `/price-index` counts every product ever seen, not today's 18,783. ADR-126: only current listings are counted, from the first calculation with that version.
-6. **Price drops stay empty for about a week.** A drop needs 7 days of prices within 30 days, and the gap from October 13 to December 26 broke that.
+6. **Product boxes and price drops stay empty until about January 2, 2027.** Both need 7 days of prices within 30 days, and the gap from October 13 to December 26 broke that.
 
 ## 5. What runs, and when
 

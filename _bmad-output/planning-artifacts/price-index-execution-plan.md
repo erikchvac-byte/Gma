@@ -60,7 +60,7 @@ If the AI-citation monitor still reads ~0 after **8–12 weeks** of the Index be
 
 ## What this consciously freezes
 
-Engine-first expansion (more Layer-2 derived facts) pauses while the reach bet runs — except adding WA stores, which directly improves coverage/credibility and helps the reach goal.
+Engine-first expansion (more Layer-2 derived facts) pauses while the reach bet runs — except adding WA stores, which directly improves coverage/credibility and helps the reach goal. Exception decided by Erik on Dec 28, 2026: the product boxes on the store cards (ADR-131).
 
 ## Sequencing summary
 

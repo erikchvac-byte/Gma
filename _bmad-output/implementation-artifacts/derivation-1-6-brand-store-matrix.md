@@ -2,6 +2,8 @@
 baseline_commit: d8c30355f5a27580b565fcc32b4ff3cfba392c8b
 ---
 
+> **Note, Dec 28, 2026:** the product boxes on the store card (ADR-131) choose one product per type inside a single store and make no cheapest-store claim, so this story's cross-store rule still holds. Edibles are ranked per milligram of THC, never by an mg label read as grams.
+
 # Story derivation-1.6: Brand→store matrix (D5)
 
 Status: done

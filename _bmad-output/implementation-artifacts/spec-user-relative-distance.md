@@ -9,6 +9,8 @@ context:
   - '{project-root}/_bmad-output/specs/spec-location-distance-and-card-revisions/mechanism.md'
 ---
 
+> **Note, Dec 28, 2026:** the product boxes on the store card (ADR-131) go below the gas line; with no location there is no gas line and they follow the store name and address.
+
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
 ## Intent

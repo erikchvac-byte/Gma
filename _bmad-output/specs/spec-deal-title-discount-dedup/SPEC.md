@@ -36,7 +36,7 @@ A pain to solve, hitting every shopper on the deal feed. Each discount deal card
 
 ## Success signal
 
-On a discount deal card the magnitude appears exactly once: the styled badge plus a clean title (e.g. badge "50% off" + title "Select Brands"), with no doubled "50% off" stutter anywhere in the card.
+On each deal row the deal's magnitude appears exactly once: the styled badge plus a clean title (e.g. badge "50% off" + title "Select Brands"), with no doubled "50% off" stutter anywhere in the card. (A product box on the same card shows its own percent, measured against the product's usual price, ADR-131.)
 
 ## Assumptions
 

@@ -7,6 +7,8 @@ baseline_commit: 'd5902f7'
 context: ['{project-root}/_bmad-output/implementation-artifacts/epic-derivation-3-context.md']
 ---
 
+> **Note, Dec 28, 2026:** this covers the `/compare` pages. The product boxes on the store card (ADR-131) follow their own rules; there milligrams of THC serve only as the size of an edible and are not shown.
+
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
 ## Intent

@@ -1,5 +1,7 @@
 # What 10 Days of products.json Already Shows — 2026-07-03
 
+> **Note, Dec 28, 2026:** on a store-wide sale day most products of a store can pass the 30% line of the product boxes (ADR-131). They still show one product per type, against its own usual price.
+
 **Input:** `server/data/products.json` — 3,634 products, 24 stores, 377 brands, 23,760 observations, 2026-06-24 → 2026-07-03. Analysis script: session scratchpad (read-only, nothing committed). Companion to `data-collection-audit-2026-07-03.md`.
 
 ## Coverage first (caveat that scopes everything below)

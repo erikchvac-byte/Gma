@@ -2,6 +2,8 @@
 baseline_commit: 53b9c73678c060c301c5568e12205a284454cb54
 ---
 
+> **Note, Dec 28, 2026:** the in-app "Real price drops" list named below is replaced by the product boxes on each store card (ADR-131).
+
 # Story: Geo-page sitemap/URL durability (decouple citable URL existence from request-time freshness)
 
 Status: review

@@ -2,6 +2,8 @@
 baseline_commit: b688a1b98c54575a0ff8d1e8c8f5fe43f0a19984
 ---
 
+> **Note, Dec 28, 2026:** the product boxes on the store card (ADR-131) also use price per gram, inside one store only. The weight and flag checks apply there too; the "two or more stores" condition does not. Edibles are not ranked per gram.
+
 # Story derivation-2.2: Cheapest-delivered input fact (D7 / FR14)
 
 Status: done

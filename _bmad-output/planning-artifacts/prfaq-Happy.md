@@ -37,11 +37,11 @@ Go to gmaslist.com and ask what you're looking for, or read this week's WA Canna
 
 ### Q: How is this different from Weedmaps or Leafly? They already show me menus and deals.
 
-A: Weedmaps and Leafly show you one store's menu at a time — you still do the comparing. And dispensaries pay them for placement, so what floats to the top isn't the best price, it's the biggest ad budget. Gmaslist does the opposite: it reads every store's menu, compares the same product across all of them, and shows you the cheapest — nobody can pay to rank higher, because ranking is just price, lowest first.
+A: Weedmaps and Leafly show you one store's menu at a time — you still do the comparing. And dispensaries pay them for placement, so what floats to the top isn't the best price, it's the biggest ad budget. Gmaslist does the opposite: it reads every store's menu, compares the same product across all of them, and shows you the cheapest — nobody can pay to rank higher: between stores, ranking is just price, lowest first. Inside one store's card, the product boxes are chosen by a fixed calculation, never by payment.
 
 ### Q: Is the price you show actually current, or will I drive there and find it's wrong or sold out?
 
-A: Prices are read from each store's live menu and refreshed regularly; every figure carries the date it was captured, and if a store's data goes stale we hold the old number back rather than show you a stale "deal." That said, we're a price record, not a reservation — inventory can sell out between our read and your visit. The honest promise is: the price was real and current when we recorded it, and we tell you exactly when that was.
+A: Prices are read from each store's live menu and refreshed regularly; every figure carries the date it was captured (on a store card, one "Prices as of" line covers all its product boxes), and if a store's data goes stale we hold the old number back rather than show you a stale "deal." That said, we're a price record, not a reservation — inventory can sell out between our read and your visit. The honest promise is: the price was real and current when we recorded it, and we tell you exactly when that was.
 
 ### Q: Do you cover MY town, or just a few areas?
 
@@ -49,7 +49,7 @@ A: Honestly — right now, not everywhere. Gmaslist tracks 18 Washington dispens
 
 ### Q: Can I actually buy at that price, or is it a first-time-only or loyalty-members trick?
 
-A: The price we show is the regular menu price for that item — not a first-visit gimmick or a members-only rate. Loyalty programs and one-time promos can get you even lower at the register, but we don't count those, because they're not something everyone can get. What you see is the price anyone walking in can pay.
+A: The price we show is the menu price anyone walking in can pay that day, the store's own sale price included — not a first-visit gimmick or a members-only rate. Loyalty programs and one-time promos can get you even lower at the register, but we don't count those, because they're not something everyone can get. What you see is the price anyone walking in can pay.
 
 ### Q: Who's behind this, and how do you make money? Are dispensaries paying you?
 
@@ -76,7 +76,7 @@ A: This is the fair one. Today, yes — 18 stores is a slice, not the whole stat
 - No business model: accepted/honest for launch; becomes an Internal-FAQ question (sustainability).
 - Loyalty/promo prices excluded: accepted trade-off (equity of access), stated plainly.
 
-**Competitive intel reinforced:** The single sharpest, defensible differentiator vs Weedmaps/Leafly = **no pay-for-placement; ranking is price alone.** This should likely be pulled up into the press release positioning.
+**Competitive intel reinforced:** The single sharpest, defensible differentiator vs Weedmaps/Leafly = **no pay-for-placement; between stores, ranking is price alone.** This should likely be pulled up into the press release positioning.
 
 **Awaiting Erik:** (1) confirm narrowing the "statewide" claim; (2) confirm no-paid-placement / no-data-selling are true and safe to state publicly; (3) confirm the "one person in Marysville" attribution is how he wants to be identified.
 
@@ -110,7 +110,7 @@ A: Not from AI citations first — that channel is real but slow and uncertain. 
 
 ### Q: What does this cannibalize, and what do you say no to?
 
-A: It says no to more engine work — more derived facts, more Layer-2 features, engine-first polish. Strategy already says reach is the binding constraint, so this is the correct priority, but it means consciously freezing engine expansion (beyond adding stores, which directly helps coverage/credibility) while the reach bet runs.
+A: It says no to more engine work — more derived facts, more Layer-2 features, engine-first polish. Strategy already says reach is the binding constraint, so this is the correct priority, but it means consciously freezing engine expansion (beyond adding stores, which directly helps coverage/credibility) while the reach bet runs. Exception decided by Erik on Dec 28, 2026: the product boxes on the store cards (ADR-131).
 
 ### Q: What actually kills this?
 

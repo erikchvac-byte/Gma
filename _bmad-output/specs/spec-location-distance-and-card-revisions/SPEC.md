@@ -22,8 +22,8 @@ A **pain to fix in what already shipped.** The live app (gmaslist.com) shows dis
   success: Every card renders the store's real street address in the top-right at the same text size as a deal title, above the distance pill and gas line; with no location set the address is the only top-right element; no card shows a fabricated or placeholder address.
 
 - id: CAP-2
-  intent: A user sees a distance and a gas-cost figure only after they have provided a location; with no location, no distance or dollar figure is shown or computed anywhere.
-  success: With no stored location, zero cards display a distance pill or a gas line, yet the feed still lists every store's deals.
+  intent: A user sees a distance and a gas-cost figure only after they have provided a location; with no location, no distance or gas-cost figure is shown or computed anywhere (product prices do not depend on a location and still show).
+  success: With no stored location, zero cards display a distance pill or a gas line, yet the feed still lists every store's deals and product boxes (the boxes then sit directly under the card header, ADR-131).
 
 - id: CAP-3
   intent: A user can set their location by one-tap device GPS or by typing a ZIP, after which every store's distance is measured from that location instead of a fixed origin.
@@ -57,7 +57,7 @@ A **pain to fix in what already shipped.** The live app (gmaslist.com) shows dis
 
 ## Success signal
 
-A WA user clears the age gate and sees store cards — each showing the store's address in the card header (top-right, above the gas line) — but no distances or dollar figures anywhere. They tap "Use my location" (or type their ZIP) and pick their vehicle from an obvious control; every in-range card now shows a real distance from where they actually are and an accurate round-trip gas cost. Nowhere does a 28-MPG default or a fixed-origin distance appear, and a user who skips the vehicle step still sees distances but no gas dollars.
+A WA user clears the age gate and sees store cards — each showing the store's address in the card header (top-right, above the gas line) — but no distances or gas-cost figures anywhere. They tap "Use my location" (or type their ZIP) and pick their vehicle from an obvious control; every in-range card now shows a real distance from where they actually are and an accurate round-trip gas cost. Nowhere does a 28-MPG default or a fixed-origin distance appear, and a user who skips the vehicle step still sees distances but no gas dollars.
 
 ## Assumptions
 

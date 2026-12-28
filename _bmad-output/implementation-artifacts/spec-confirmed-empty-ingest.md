@@ -8,6 +8,8 @@ context:
   - '_bmad-output/implementation-artifacts/investigations/retro-parallel-outages-investigation.md'
 ---
 
+> **Note, Dec 28, 2026:** since ADR-088 a store with no deals but with a price drop does get a card. ADR-131 (product boxes) keeps that.
+
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
 ## Intent

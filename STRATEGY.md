@@ -27,7 +27,7 @@ The corpus already found this: proprietary-data value and AI-search pickup are t
 
 Reach and the engine are co-equal. Neither is "polish on top of" the other.
 
-Right now, reach is the binding constraint. The engine is ahead of its audience — there is more computed value in the file than there are people to see it (18 users / 28 days; the site spent months with zero indexed pages). The scarce resource is people, not facts.
+Right now, reach is the binding constraint. The engine is ahead of its audience — there is more computed value in the file than there are people to see it (18 users / 28 days; the site spent months with zero indexed pages). The scarce resource is people, not facts. **Exception, decided by Erik on 2026-12-28:** the product boxes on the store cards (ADR-131).
 
 This overrides the default that has held in practice, where the engine took the sequential dev spine and AI-search shipped in the gaps. From here, AI-search / crawler visibility is a first-class track, not a side quest.
 
@@ -42,6 +42,6 @@ Therefore the marginal founder hour goes to reach until traffic justifies otherw
 
 ## What this does not change
 
-- The brief still governs brand, UX, and legal (WAC 314-55-155, age gate, no cannabis imagery, no out-of-state targeting).
+- The brief still governs brand, UX, and legal (WAC 314-55-155, age gate, no cannabis imagery in the brand, logo or ads (Erik's own product-type icons on the store cards are the one exception, ADR-067), no out-of-state targeting).
 - Honesty gates stay load-bearing — never surface a fact the data cannot honestly support.
 - The data-buy question stays closed (ADR-095). Do not re-litigate.

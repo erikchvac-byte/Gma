@@ -2,6 +2,8 @@
 baseline_commit: b0e25061548a699ac71c1d5c11d5aef1cae2d3e9
 ---
 
+> **Note, Dec 28, 2026:** product names in the product boxes on the store card (ADR-131) go through this same filter: a product whose name matches the word list is not shown.
+
 # Story: Compliance Launch Gate — WAC advertiser status, WA warnings, age-gate posture
 
 Status: done

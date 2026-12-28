@@ -4,7 +4,7 @@
 
 ## Project Overview
 
-- **What:** lists legal WA cannabis deals nearest store first, with the gas cost of the drive, and compares prices between stores.
+- **What:** lists legal WA cannabis deals nearest store first, with the gas cost of the drive and each store's best price drops by product type, and compares prices between stores.
 - **Type:** multi-part monorepo with 3 code parts + 1 design reference bundle.
 - **Primary languages:** TypeScript (client + server), Python (scraper).
 - **Architecture:** single Render Node web service (React build + Express API, one origin); deals refreshed by an hourly GitHub Actions cron pushing to `POST /api/ingest` (ADR-034), prices by nightly tasks on Erik's PC that push `server/data/derived/` (ADR-077).

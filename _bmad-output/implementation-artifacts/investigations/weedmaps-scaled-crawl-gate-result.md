@@ -1,5 +1,7 @@
 # Weedmaps Scaled-Crawl Gate — Test Result (Phase 2 prerequisite)
 
+> **Note, Dec 28, 2026:** a shallow crawl is enough for matching products between stores, but not for the product boxes (ADR-131), which need the full menu of each product type to find the top half.
+
 **Date:** 2026-06-29
 **Purpose:** Close the Phase 2 deployment gate from `ai-search-data-strategy-investigation.md`
 (line 123 "Run the scaled-crawl test first"; Missing-Evidence line 112 "Weedmaps scaled-crawl
