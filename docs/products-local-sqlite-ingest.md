@@ -59,6 +59,9 @@ re-triggering Actions.
 
 ## Scheduling (run each setup script once from the main checkout)
 
+> The Weedmaps task is switched off since 2026-12-28 (ADR-135). Running its setup script again would
+> switch it back on, so leave that line out.
+
 The three daily runs are registered as Windows Scheduled Tasks by three idempotent setup scripts
 (each mirrors the others: dedicated worktree → `npm install` → `Register-ScheduledTask -Force`).
 Run each **once**; re-running is safe. They are staggered so derive reads a freshly-accrued DB:
@@ -71,12 +74,12 @@ pwsh -NoProfile -File scripts/setup-derive-task.ps1      # 'GmaS Derive Facts'  
 
 Dutchie is collected at 10:00 AM, in opening hours, because four stores switch their store-wide sale
 off at night (ADR-128). Dutchie and Derive keep these times all year. The Weedmaps task does not follow
-the change to winter time, so in winter it runs at 2:30 AM. All of them run only while Erik is signed in
+the change to winter time, so in winter it ran at 2:30 AM. All of them run only while Erik is signed in
 to Windows.
 
 Weedmaps has refused every request from Q since about 2026-08-01 (HTTP 406
 for all 11 stores). We do not work around it (ADR-121).
-The task still runs every night and adds nothing.
+The task ran every night and added nothing until Erik switched it off on 2026-12-28 (ADR-135).
 
 `-StartWhenAvailable` means a run missed while the PC was off simply runs at next wake. Verify the whole set
 with `Get-ScheduledTask | ? TaskName -match 'GmaS'`. **If Dutchie accrual ever silently stalls, the
@@ -94,7 +97,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/task-alert.ps1 -List
 ```
 
 A new runner must start it the same way, before its first `exit` (guarded by `taskAlert.test.ts`).
-Weedmaps refusing every request is the one failure that gets no warning of its own (ADR-121).
+Weedmaps refusing every request is the one failure that gets no warning of its own (ADR-121). Its task is
+switched off since 2026-12-28, and the window skips disabled tasks.
 
 If Q is off, or none of the tasks run any more, no window can open. Then `/status/prices` on the
 live site turns to an error after three days, and the outside monitor on it sends an email.

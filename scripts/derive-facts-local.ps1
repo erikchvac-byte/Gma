@@ -57,14 +57,8 @@ $serverDir    = Join-Path $WorktreePath 'server'
 $derivedFiles = @(
     'server/data/derived/disparities.json',
     'server/data/derived/deal-scope.json',
-    'server/data/derived/extraction-health.json',
-    'server/data/derived/special-events.json',
     'server/data/derived/disparity-rollups.json',
-    'server/data/derived/brand-personas.json',
-    'server/data/derived/brand-store-matrix.json',
-    'server/data/derived/new-arrival-dormancy.json',
     'server/data/derived/price-vs-own-median.json',
-    'server/data/derived/cheapest-delivered.json',
     'server/data/derived/regional-price-floor.json',
     'server/data/derived/price-drop-picks.json'
 )

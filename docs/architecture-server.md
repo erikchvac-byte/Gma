@@ -13,10 +13,10 @@ An Express 5 service that (a) serves the public read API `GET /api/data`, (b) se
 | Language | TypeScript | ^5 | ESM (`"type": "module"`), strict |
 | HTTP framework | Express | ^5.0 | path-to-regexp v8 — note SPA-fallback RegExp |
 | Scrape HTTP | axios | ^1.0 | to Python scraper + ingest POST |
-| HTML parse | cheerio | ^1.0 | Axios+Cheerio stores (e.g. remedy-tulalip) |
+| HTML parse | cheerio | ^1.0 | Axios+Cheerio stores (e.g. remedy-tulalip), in the deals job only; the web server doesn't load it (ADR-133) |
 | Config | dotenv | ^16 | `EIA_API_KEY`, `INGEST_SECRET`, `SCRAPER_URL` |
 | Runtime/build | tsx (dev), tsc + copyData.mjs (build) | — | output to `dist/server/index.js` |
-| Testing | Vitest + supertest | ^3 / ^7 | route + util unit/integration tests |
+| Testing | Vitest + supertest | ^4.1 / ^7 | route + util unit/integration tests |
 
 ## Architecture pattern
 

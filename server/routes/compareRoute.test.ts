@@ -10,7 +10,6 @@ import {
   renderIndexHtml,
   renderCategoryHtml,
   categorySlug,
-  categoriesFrom,
   INDEX_DATASET_NAME,
   INDEX_DATASET_DESCRIPTION,
 } from './compareRoute.js'
@@ -32,8 +31,7 @@ app.get('/compare/:category', compareCategoryRoute)
 // test asserts against live-shaped data rather than a hard-coded guess.
 function aRealCategory(): string {
   const env = JSON.parse(readFileSync(DISPARITIES_PATH, 'utf-8'))
-  const cats = categoriesFrom(env.data)
-  return cats[0]
+  return env.data.disparities.map((d: { category: string }) => d.category).sort()[0]
 }
 
 // Visible text as a crawler's extractor sees it: scripts/styles removed, tags

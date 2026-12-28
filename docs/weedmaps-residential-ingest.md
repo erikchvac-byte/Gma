@@ -1,8 +1,9 @@
 # Weedmaps residential-IP ingestion (AI-search Phase 3)
 
-> **State on 2026-12-26: collects nothing.** Weedmaps has refused every request from Q since about
-> 2026-08-01 (HTTP 406 for all 11 stores). We do not work around it (ADR-121). The task still runs
-> every night and ends with an error. No Weedmaps price is on any page.
+> **State on 2026-12-28: switched off (ADR-135).** Weedmaps has refused every request from Q since
+> about 2026-08-01 (HTTP 406 for all 11 stores). We do not work around it (ADR-121). The Windows task
+> is disabled, not deleted, and the code stays. No Weedmaps price is on any page. The rest of this page
+> describes how the task works when it is on.
 
 Nightly collection of Weedmaps product prices, run from a **residential IP** because Weedmaps refused
 GitHub-Actions / datacenter IPs (confirmed 2026-06-29: 44/44 requests; the same fetch returned 200

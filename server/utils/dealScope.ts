@@ -1,6 +1,5 @@
 import { canonicalWeightGrams } from './productMatchKey.js'
 import { EXCLUDED_FLAGS } from './crossStoreValue.js'
-import { isDealActive } from './filterActiveDeals.js'
 import type {
   DealScope,
   DealScopeLink,
@@ -260,12 +259,4 @@ export function buildDealScopeLinks(
     unresolvedCount,
     zeroMatchCount,
   }
-}
-
-// "Is this SKU on a banner deal RIGHT NOW" (AC3). Delegates to the SHARED isDealActive
-// (filterActiveDeals.ts) so the day/time-window logic — overnight windows, the 'everyday'
-// rule — lives in exactly one place and cannot drift from /api/data. The link carries the
-// temporal fields it inherited from its deal, which is all isDealActive reads.
-export function isDealScopeLinkActive(link: DealScopeLink, now: Date = new Date()): boolean {
-  return isDealActive(link, now)
 }

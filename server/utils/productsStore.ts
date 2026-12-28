@@ -72,15 +72,6 @@ export function applyProductObservations(
   return { lastUpdated: now, products }
 }
 
-// Look up one product's full record (incl. observation history) by identity.
-export function getProduct(
-  file: ProductsFile,
-  dispensaryId: string,
-  productId: string,
-): ProductRecord | undefined {
-  return file.products[PRODUCT_KEY(dispensaryId, productId)]
-}
-
 // Read → apply → atomic write, serialized against other writers via withDataLock.
 // The single write path used by the scrape/commit-back CLI.
 export async function persistProductObservations(

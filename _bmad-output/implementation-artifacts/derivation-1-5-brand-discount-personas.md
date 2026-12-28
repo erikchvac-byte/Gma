@@ -2,6 +2,8 @@
 baseline_commit: 7c37603f7624e89895d1e9b8ca1fb1bae3e944ff
 ---
 
+> **Note, Dec 28, 2026:** this fact (`brand-personas.json`) is no longer calculated, because no page used it. Its code and tests are removed (ADR-134); they can be brought back from git. The shared `brandKey.ts` went with it.
+
 # Story derivation-1.5: Brand discount personas (D2)
 
 Status: done

@@ -7,15 +7,10 @@ import {
   readWindowedObservationsFromDbPath,
   DEFAULT_PRODUCTS_DB_PATH,
 } from '../utils/productsDb.js'
-import { buildMatchReport, globalMaxObservedAt, globalMaxObservedDay, EXCLUDED_FLAGS } from '../utils/crossStoreValue.js'
-import { WEIGHT_BASED_CATEGORIES } from '../utils/normalizeProduct.js'
+import { buildMatchReport, globalMaxObservedAt, globalMaxObservedDay } from '../utils/crossStoreValue.js'
 import { buildDealScopeLinks } from '../utils/dealScope.js'
 import { buildExtractionHealthReport } from '../utils/extractionHealth.js'
-import { buildSpecialEventsReport } from '../utils/specialEvents.js'
 import { buildDisparityRollups, buildStoreGeoLookup } from '../utils/disparityRollups.js'
-import { buildBrandPersonas, type BrandProductSeries } from '../utils/brandPersonas.js'
-import { buildBrandStoreMatrix, type BrandStoreProduct, type BrandStoreOption } from '../utils/brandStoreMatrix.js'
-import { buildNewArrivalDormancyReport } from '../utils/newArrivalDormancy.js'
 import {
   comparePricesToOwnMedian,
   reportMovers,
@@ -23,13 +18,11 @@ import {
   type PriceProductSeries,
 } from '../utils/priceVsOwnMedian.js'
 import { buildPriceDropPicks } from '../utils/priceDropPicks.js'
-import { buildCheapestDeliveredReport } from '../utils/cheapestDelivered.js'
 import {
   buildRegionalPriceFloorReport,
   type StoreCategoryPresence,
 } from '../utils/regionalPriceFloor.js'
 import type { StoreHealthStatus } from '../utils/extractionHealth.js'
-import { canonicalWeightGrams, deriveMatchKey } from '../utils/productMatchKey.js'
 import { wrapEnvelope } from '../utils/derivedEnvelope.js'
 import { isTakenDown } from '../utils/takenDownStores.js'
 import { hasOutdatedMenu } from '../utils/outdatedMenus.js'
@@ -82,42 +75,19 @@ export interface DeriveOutcome {
   totalDeals: number
   disparitiesPath: string
   dealScopePath: string
-  extractionHealthPath: string
-  specialEventsPath: string
   disparityRollupsPath: string
-  brandPersonasPath: string
-  brandStoreMatrixPath: string
-  newArrivalDormancyPath: string
   priceVsOwnMedianPath: string
-  cheapestDeliveredPath: string
   regionalPriceFloorPath: string
   priceDropPicksPath: string
   suspectedCount: number
   insufficientHistoryCount: number
-  startCount: number
-  endCount: number
   categoryCount: number
   storeCount: number
-  alwaysOnSpecialCount: number
-  neverDiscountedCount: number
-  intermittentCount: number
-  brandInsufficientHistoryCount: number
-  nullBrandProductCount: number
-  matrixTotalBrands: number
-  multiStoreBrandCount: number
-  cheapestCellCount: number
-  matrixNullBrandProductCount: number
-  unmatchedProductCount: number
-  newArrivalCount: number
-  dormantCount: number
   priceComparedCount: number
   priceBelowMedianCount: number
   priceAboveMedianCount: number
   priceAtMedianCount: number
   priceBelowFloorCount: number
-  deliveredCellCount: number
-  deliveredStoreOfferCount: number
-  deliveredMissingGeoCount: number
   regionalClusterCount: number
   regionalFloorCount: number
   regionalSingleStoreFloorCount: number
@@ -162,14 +132,8 @@ export function deriveFacts(opts: DeriveOptions = {}): DeriveOutcome {
 
   const disparitiesPath = path.join(derivedDir, 'disparities.json')
   const dealScopePath = path.join(derivedDir, 'deal-scope.json')
-  const extractionHealthPath = path.join(derivedDir, 'extraction-health.json')
-  const specialEventsPath = path.join(derivedDir, 'special-events.json')
   const disparityRollupsPath = path.join(derivedDir, 'disparity-rollups.json')
-  const brandPersonasPath = path.join(derivedDir, 'brand-personas.json')
-  const brandStoreMatrixPath = path.join(derivedDir, 'brand-store-matrix.json')
-  const newArrivalDormancyPath = path.join(derivedDir, 'new-arrival-dormancy.json')
   const priceVsOwnMedianPath = path.join(derivedDir, 'price-vs-own-median.json')
-  const cheapestDeliveredPath = path.join(derivedDir, 'cheapest-delivered.json')
   const regionalPriceFloorPath = path.join(derivedDir, 'regional-price-floor.json')
   const priceDropPicksPath = path.join(derivedDir, 'price-drop-picks.json')
 
@@ -241,40 +205,12 @@ export function deriveFacts(opts: DeriveOptions = {}): DeriveOutcome {
   atomicWriteJson(dealScopePath, dealScopeEnvelope)
 
   const today = new Date().toISOString().slice(0, 10)
+  // Which stores' collection looks broken. Not written to a file since ADR-134: the area prices
+  // below read it (a store in trouble says nothing about what an area lacks), and so does the log.
   const extractionHealth = buildExtractionHealthReport(collected, productScraperRoster(), today)
-
-  const extractionHealthEnvelope = wrapEnvelope(
-    extractionHealth,
-    [{ reason: 'insufficientHistory', count: extractionHealth.insufficientHistoryCount }],
-    {
-      totalStores: extractionHealth.totalStores,
-      okCount: extractionHealth.okCount,
-      suspectedCount: extractionHealth.suspectedCount,
-      insufficientHistoryCount: extractionHealth.insufficientHistoryCount,
-    },
+  const storeStatus = new Map<string, StoreHealthStatus>(
+    extractionHealth.entries.map((e) => [e.dispensaryId, e.status]),
   )
-
-  atomicWriteJson(extractionHealthPath, extractionHealthEnvelope)
-
-  const specialEvents = buildSpecialEventsReport(productsFile, today)
-
-  const specialEventsEnvelope = wrapEnvelope(
-    specialEvents,
-    [
-      { reason: 'noObservationToday', count: specialEvents.gapCount },
-      { reason: 'firstObservation', count: specialEvents.firstObservationCount },
-    ],
-    {
-      totalProducts: specialEvents.totalProducts,
-      startCount: specialEvents.startCount,
-      endCount: specialEvents.endCount,
-      unchangedCount: specialEvents.unchangedCount,
-      gapCount: specialEvents.gapCount,
-      firstObservationCount: specialEvents.firstObservationCount,
-    },
-  )
-
-  atomicWriteJson(specialEventsPath, specialEventsEnvelope)
 
   // derivation-1.4: rollups over the ALREADY-computed `report.disparities` (decision A — a
   // separate artifact, no second buildMatchReport call, no mutation of disparities.json).
@@ -296,125 +232,14 @@ export function deriveFacts(opts: DeriveOptions = {}): DeriveOutcome {
 
   atomicWriteJson(disparityRollupsPath, disparityRollupsEnvelope)
 
-  // derivation-1.5: brand discount personas (D2/FR9). Project the full ProductRecord DOWN to the
-  // narrowed BrandProductSeries at THIS boundary — the only place prices/potency are dropped — so
-  // the pure buildBrandPersonas never sees a price (decision F, Gate 2/5). Written last, after
-  // every pre-existing write, preserving the ordering discipline from 1.2.5's review.
-  const brandSeries: BrandProductSeries[] = Object.values(productsFile.products).map((r) => ({
-    productId: r.productId,
-    brand: r.brand,
-    history: r.history.map((o) => ({ observedAt: o.observedAt, special: o.special })),
-  }))
-  const brandPersonas = buildBrandPersonas(brandSeries, today)
-
-  const brandPersonasEnvelope = wrapEnvelope(
-    brandPersonas,
-    [
-      { reason: 'nullBrand', count: brandPersonas.nullBrandProductCount },
-      { reason: 'insufficientHistory', count: brandPersonas.insufficientHistoryCount },
-    ],
-    {
-      totalBrands: brandPersonas.totalBrands,
-      alwaysOnSpecialCount: brandPersonas.alwaysOnSpecialCount,
-      neverDiscountedCount: brandPersonas.neverDiscountedCount,
-      intermittentCount: brandPersonas.intermittentCount,
-      insufficientHistoryCount: brandPersonas.insufficientHistoryCount,
-    },
-  )
-
-  atomicWriteJson(brandPersonasPath, brandPersonasEnvelope)
-
-  // derivation-1.6: brand→store matrix (D5/FR12). Project the full ProductRecord DOWN to the
-  // narrowed BrandStoreProduct at THIS boundary — the ONLY place prices/potency are dropped and
-  // the per-option reductions happen — so the pure buildBrandStoreMatrix never sees a price PAIR
-  // or potency (decision F, Gates 2/5). Cross-sectional: latest observation only (history.at(-1)),
-  // like crossStoreValue.ts — no gap logic, no 1.2 helper. Each option's canonical weight comes
-  // from canonicalWeightGrams (mg-labelled Edible options → null, dropped so they contribute no
-  // weight tier/cell), a reported sold-out offer is dropped (Gate 4, matching crossStoreValue),
-  // and price is the single reduced specialPrice ?? basePrice (Gate 3). Written last, after every
-  // pre-existing write, preserving the ordering discipline from 1.2.5's review.
-  const matrixProducts: BrandStoreProduct[] = Object.values(productsFile.products).map((rec) => {
-    const mk = deriveMatchKey(rec)
-    const matchKey = 'key' in mk ? mk.key : null
-    // A weight tier / cheapest cell may only be built from a record with an HONEST weight axis —
-    // the same two gates crossStoreValue.ts applies. Gate 5: only WEIGHT_BASED_CATEGORIES (Flower/
-    // Vaporizers/Pre-Rolls/Concentrate) carry a real gram weight; an Edible option label is mg-THC
-    // or a count, which canonicalWeightGrams would parse as a BOGUS gram weight (e.g. "100mg" → 0.1g)
-    // and leak a "$/gram" cell — the exact lie Gate 5 forbids. Gate 1: a record whose weight is
-    // flagged untrustworthy (weight-mismatch / unparseable-* / unreconciled-pack) is dropped from
-    // weight comparison. Such a product still counts toward AVAILABILITY (its store stocks the brand)
-    // but contributes NO tier and NO cheapest cell — exactly the edible-only-brand behaviour
-    // Grounding §7 intends (achieved by an explicit gate, since canonicalWeightGrams does NOT return
-    // null for mg/count labels — the story's §7 premise was factually wrong; see Change Log).
-    const weightComparable =
-      WEIGHT_BASED_CATEGORIES.has(rec.category) && !rec.flags.some((f) => EXCLUDED_FLAGS.has(f))
-    const options: BrandStoreOption[] = []
-    if (weightComparable) {
-      const latest = rec.history.at(-1)
-      for (const opt of latest?.options ?? []) {
-        const weightGrams = canonicalWeightGrams(opt.option)
-        if (weightGrams === null) continue // no usable weight on this option label
-        if (opt.quantityAvailable !== null && opt.quantityAvailable <= 0) continue // Gate 4: sold-out
-        const price = opt.specialPrice ?? opt.basePrice // Gate 3: real price paid (never the pair)
-        if (price === null || !Number.isFinite(price) || price <= 0) continue
-        options.push({ weightGrams, price })
-      }
-    }
-    return { brand: rec.brand, dispensaryId: rec.dispensaryId, matchKey, name: rec.name, options }
-  })
-  const brandStoreMatrix = buildBrandStoreMatrix(matrixProducts)
-
-  const brandStoreMatrixEnvelope = wrapEnvelope(
-    brandStoreMatrix,
-    [
-      { reason: 'nullBrand', count: brandStoreMatrix.nullBrandProductCount },
-      { reason: 'unmatchedProduct', count: brandStoreMatrix.unmatchedProductCount },
-    ],
-    {
-      totalBrands: brandStoreMatrix.totalBrands,
-      multiStoreBrandCount: brandStoreMatrix.multiStoreBrandCount,
-      cheapestCellCount: brandStoreMatrix.cheapestCellCount,
-    },
-  )
-
-  atomicWriteJson(brandStoreMatrixPath, brandStoreMatrixEnvelope)
-
-  // derivation-1.7: new-arrival & dormancy feed (D3/FR10, Gate 4) — the LAST and most dangerous
-  // Tier-1 fact. First real consumer of 1.2.5's extraction-health: build the store-status map from
-  // the ALREADY-computed `extractionHealth.entries` (in-process — no re-read, no recompute) and pass
-  // it into the pure function, which emits dormancy ONLY for `ok` stores (the outage gate) and never
-  // from a single absent run. Presence-only output (no price/potency). Written last, after every
-  // pre-existing write, preserving the ordering discipline from 1.2.5's review (a new fallible step
-  // ahead of existing writes could silently drop them on a throw).
-  const storeStatus = new Map<string, StoreHealthStatus>(
-    extractionHealth.entries.map((e) => [e.dispensaryId, e.status]),
-  )
-  const newArrivalDormancy = buildNewArrivalDormancyReport(productsFile, storeStatus, today)
-
-  const newArrivalDormancyEnvelope = wrapEnvelope(
-    newArrivalDormancy,
-    [
-      { reason: 'suppressedUnhealthyStore', count: newArrivalDormancy.suppressedUnhealthyStoreCount },
-      { reason: 'belowThreshold', count: newArrivalDormancy.belowThresholdCount },
-      { reason: 'onboardingStore', count: newArrivalDormancy.onboardingStoreArrivalCount },
-    ],
-    {
-      totalProducts: newArrivalDormancy.totalProducts,
-      newArrivalCount: newArrivalDormancy.newArrivalCount,
-      dormantCount: newArrivalDormancy.dormantCount,
-    },
-  )
-
-  atomicWriteJson(newArrivalDormancyPath, newArrivalDormancyEnvelope)
-
   // derivation-2.1: price vs own rolling median (D6/FR13) — the fix6 keystone, and the FIRST real
   // consumer of the (product_key, observedAt) index: a BOUNDED time-range read (readWindowed...),
   // not the whole-file reconstruction the facts above share. Project each parsed
   // ProductOptionObservation DOWN at THIS boundary — the ONLY place the base/special PAIR exists —
   // to a single reduced `effectivePrice` per option-day, so the pure buildPriceVsOwnMedianReport
   // never sees the pair, the banner rate, or potency (decision F, Gate 2/FR16). A reported sold-out
-  // offer is dropped (Gate 4, crossStoreValue/brandStoreMatrix precedent — an unbuyable price is not
-  // a price paid); a null/≤0 effectivePrice is passed THROUGH so the pure fn owns the noUsablePrice
+  // offer is dropped (Gate 4, crossStoreValue precedent — an unbuyable price is not a price
+  // paid); a null/≤0 effectivePrice is passed THROUGH so the pure fn owns the noUsablePrice
   // count the envelope restates (never invented here). Written LAST, after every pre-existing write,
   // preserving the 1.2.5 write-ordering discipline (a new fallible step must never gate the others).
   const sinceIso = `${windowStartDay(today)}T00:00:00.000Z`
@@ -456,34 +281,11 @@ export function deriveFacts(opts: DeriveOptions = {}): DeriveOutcome {
 
   atomicWriteJson(priceVsOwnMedianPath, priceVsOwnMedianEnvelope)
 
-  // derivation-2.2: cheapest-DELIVERED INPUT fact (D7/FR14). The structural twin of 1.4 — a pure
-  // consumer of the ALREADY-computed `report.disparities` oracle + the ALREADY-built `geoLookup`
-  // (both reused straight from above, no recompute, no second DB read, no weight re-parse). It emits
-  // every qualifying store's real price + committed geo per like-for-like cell so the client can
-  // compose delivered cost user-relatively with roundTripGasCost (ADR-057 — NO baked-in origin here).
-  // All honesty gates are inherited from buildMatchReport (a Disparity is already a same-product,
-  // same-weight, ≥2-store, sold-out-excluded cell). Written LAST, after every pre-existing write,
-  // preserving the 1.2.5 write-ordering discipline (a new fallible step must never gate the others).
-  const cheapestDelivered = buildCheapestDeliveredReport(report.disparities, geoLookup)
-
-  const cheapestDeliveredEnvelope = wrapEnvelope(
-    cheapestDelivered,
-    [{ reason: 'missingGeo', count: cheapestDelivered.missingGeoCount }],
-    {
-      totalCells: cheapestDelivered.totalCells,
-      totalStoreOffers: cheapestDelivered.totalStoreOffers,
-      offersWithGeo: cheapestDelivered.offersWithGeo,
-    },
-    observedThrough,
-  )
-
-  atomicWriteJson(cheapestDeliveredPath, cheapestDeliveredEnvelope)
-
-  // derivation-2.3: regional price floor + availability gap (D8/FR15) — the third sibling of 1.4/2.2
+  // derivation-2.3: regional price floor + availability gap (D8/FR15) — the sibling of 1.4
   // and the FINAL Epic-2 accrual fact. A pure consumer of already-in-scope runner inputs: the
   // `report.disparities` oracle (floors, Gate-1-honest by inheritance), the already-built `geoLookup`
-  // (the ONLY geo source — AC1), the already-built `storeStatus` map (suspected-store gap suppression,
-  // reused from 1.7 — no rebuild), and a NEW narrowed presence projection. Project the full
+  // (the ONLY geo source — AC1), the already-built `storeStatus` map (suspected-store gap
+  // suppression), and a NEW narrowed presence projection. Project the full
   // ProductRecord DOWN to `{ dispensaryId, category }` at THIS boundary — the ONLY place the full
   // record is visible — so the pure fn never sees a price, the base/special pair, or potency (decision
   // F, FR16). Written LAST, after every pre-existing write, preserving the 1.2.5 write-ordering
@@ -551,40 +353,17 @@ export function deriveFacts(opts: DeriveOptions = {}): DeriveOutcome {
     totalDeals: dealScope.totalDeals,
     disparitiesPath,
     dealScopePath,
-    extractionHealthPath,
-    specialEventsPath,
     disparityRollupsPath,
-    brandPersonasPath,
-    brandStoreMatrixPath,
-    newArrivalDormancyPath,
     suspectedCount: extractionHealth.suspectedCount,
     insufficientHistoryCount: extractionHealth.insufficientHistoryCount,
-    startCount: specialEvents.startCount,
-    endCount: specialEvents.endCount,
     categoryCount: disparityRollups.byCategory.length,
     storeCount: disparityRollups.byStore.length,
-    alwaysOnSpecialCount: brandPersonas.alwaysOnSpecialCount,
-    neverDiscountedCount: brandPersonas.neverDiscountedCount,
-    intermittentCount: brandPersonas.intermittentCount,
-    brandInsufficientHistoryCount: brandPersonas.insufficientHistoryCount,
-    nullBrandProductCount: brandPersonas.nullBrandProductCount,
-    matrixTotalBrands: brandStoreMatrix.totalBrands,
-    multiStoreBrandCount: brandStoreMatrix.multiStoreBrandCount,
-    cheapestCellCount: brandStoreMatrix.cheapestCellCount,
-    matrixNullBrandProductCount: brandStoreMatrix.nullBrandProductCount,
-    unmatchedProductCount: brandStoreMatrix.unmatchedProductCount,
-    newArrivalCount: newArrivalDormancy.newArrivalCount,
-    dormantCount: newArrivalDormancy.dormantCount,
     priceComparedCount: priceVsOwnMedian.comparedCount,
     priceBelowMedianCount: priceVsOwnMedian.belowMedianCount,
     priceAboveMedianCount: priceVsOwnMedian.aboveMedianCount,
     priceAtMedianCount: priceVsOwnMedian.atMedianCount,
     priceBelowFloorCount: priceVsOwnMedian.belowFloorCount,
     priceVsOwnMedianPath,
-    cheapestDeliveredPath,
-    deliveredCellCount: cheapestDelivered.totalCells,
-    deliveredStoreOfferCount: cheapestDelivered.totalStoreOffers,
-    deliveredMissingGeoCount: cheapestDelivered.missingGeoCount,
     regionalPriceFloorPath,
     regionalClusterCount: regionalPriceFloor.totalClusters,
     regionalFloorCount: regionalPriceFloor.totalFloors,
@@ -602,26 +381,13 @@ function main(): void {
   console.log(`[derive] disparities: ${r.disparities} (from ${r.totalRecords} records) → ${r.disparitiesPath}`)
   console.log(`[derive] deal-scope links: ${r.links} (from ${r.totalDeals} deals) → ${r.dealScopePath}`)
   console.log(
-    `[derive] extraction-health: ${r.suspectedCount} suspected, ${r.insufficientHistoryCount} insufficient-history → ${r.extractionHealthPath}`,
+    `[derive] extraction-health: ${r.suspectedCount} suspected, ${r.insufficientHistoryCount} insufficient-history`,
   )
-  console.log(`[derive] special-events: ${r.startCount} started, ${r.endCount} ended → ${r.specialEventsPath}`)
   console.log(
     `[derive] disparity-rollups: ${r.categoryCount} categories, ${r.storeCount} stores → ${r.disparityRollupsPath}`,
   )
   console.log(
-    `[derive] brand-personas: ${r.alwaysOnSpecialCount} always / ${r.neverDiscountedCount} never / ${r.intermittentCount} intermittent / ${r.brandInsufficientHistoryCount} insufficient (${r.nullBrandProductCount} null-brand excluded) → ${r.brandPersonasPath}`,
-  )
-  console.log(
-    `[derive] brand-store-matrix: ${r.matrixTotalBrands} brands / ${r.multiStoreBrandCount} multi-store / ${r.cheapestCellCount} cheapest cells (${r.matrixNullBrandProductCount} null-brand, ${r.unmatchedProductCount} unmatched excluded) → ${r.brandStoreMatrixPath}`,
-  )
-  console.log(
-    `[derive] new-arrival-dormancy: ${r.newArrivalCount} new arrivals / ${r.dormantCount} dormant → ${r.newArrivalDormancyPath}`,
-  )
-  console.log(
     `[derive] price-vs-own-median: ${r.priceBelowMedianCount} below / ${r.priceAboveMedianCount} above own median (${r.priceAtMedianCount} at-median, ${r.priceBelowFloorCount} below-floor) → ${r.priceVsOwnMedianPath}`,
-  )
-  console.log(
-    `[derive] cheapest-delivered: ${r.deliveredCellCount} cells / ${r.deliveredStoreOfferCount} store-offers (${r.deliveredMissingGeoCount} missing-geo) → ${r.cheapestDeliveredPath}`,
   )
   console.log(
     `[derive] regional-price-floor: ${r.regionalClusterCount} clusters / ${r.regionalFloorCount} floors (${r.regionalSingleStoreFloorCount} single-store, ${r.regionalUnclusteredStoreCount} unclustered, ${r.regionalSuppressedGapClusterCount} gap-suppressed) → ${r.regionalPriceFloorPath}`,

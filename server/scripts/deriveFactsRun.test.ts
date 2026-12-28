@@ -79,7 +79,6 @@ describe('deriveFacts (ADR-077 Phase 1 regression guard)', () => {
     for (const p of [
       outcome.disparitiesPath,
       outcome.disparityRollupsPath,
-      outcome.cheapestDeliveredPath,
       outcome.regionalPriceFloorPath,
     ]) {
       expect(JSON.parse(readFileSync(p, 'utf-8')).observedThrough).toMatch(/^2026-07-01T/)
@@ -91,30 +90,10 @@ describe('deriveFacts (ADR-077 Phase 1 regression guard)', () => {
     expect(typeof dealScopeWritten.coverage).toBe('object')
     expect(typeof dealScopeWritten.generatedAt).toBe('string')
 
-    const extractionHealthWritten = JSON.parse(readFileSync(outcome.extractionHealthPath, 'utf-8'))
-    expect(Array.isArray(extractionHealthWritten.data.entries)).toBe(true)
-    expect(typeof extractionHealthWritten.data.totalStores).toBe('number')
-    expect(Array.isArray(extractionHealthWritten.excluded)).toBe(true)
-    expect(typeof extractionHealthWritten.coverage).toBe('object')
-    expect(typeof extractionHealthWritten.generatedAt).toBe('string')
-    // store-a/store-b (this fixture's dispensaryIds) aren't in the real product-scraper
-    // roster, so every entry in the real roster is a zero-history store here — proving a
-    // roster store absent from productsFile.products degrades to insufficient-history, not a
-    // throw (derivation-1.2.5 AC1/AC5).
-    expect(extractionHealthWritten.data.entries.length).toBeGreaterThan(0)
-    expect(extractionHealthWritten.data.entries.every((e: { status: string }) => e.status === 'insufficient-history')).toBe(true)
-
-    const specialEventsWritten = JSON.parse(readFileSync(outcome.specialEventsPath, 'utf-8'))
-    expect(Array.isArray(specialEventsWritten.data.events)).toBe(true)
-    expect(typeof specialEventsWritten.data.totalProducts).toBe('number')
-    expect(Array.isArray(specialEventsWritten.excluded)).toBe(true)
-    expect(typeof specialEventsWritten.coverage).toBe('object')
-    expect(typeof specialEventsWritten.generatedAt).toBe('string')
-    // populatedFile()'s two records each have a single observation dated 2026-07-01 (special:
-    // false), well before the real wall-clock `today` this test runs with — every entry is a
-    // 'gap' today, proving the wiring reaches the pure function without throwing (derivation-1.3).
-    expect(specialEventsWritten.data.gapCount).toBe(2)
-    expect(specialEventsWritten.data.events).toHaveLength(0)
+    // Neither fixture store is in the real product-scraper roster, so every roster store has no
+    // history here: that is "too young to judge", never a throw (derivation-1.2.5 AC1/AC5).
+    expect(outcome.insufficientHistoryCount).toBeGreaterThan(0)
+    expect(outcome.suspectedCount).toBe(0)
 
     // derivation-1.4: store-a/store-b (fixture-only ids, absent from data.json AND the real
     // WEEDMAPS_STORES registry) form exactly one disparity row (same Blue Dream/Acme/3.5g key
@@ -127,94 +106,6 @@ describe('deriveFacts (ADR-077 Phase 1 regression guard)', () => {
     expect(Array.isArray(rollupsWritten.excluded)).toBe(true)
     expect(typeof rollupsWritten.coverage).toBe('object')
     expect(typeof rollupsWritten.generatedAt).toBe('string')
-
-    // derivation-1.5: populatedFile()'s two records are both brand 'Acme', special:false, one
-    // observed day each → one normalized brand 'acme' with 2 observed product-days (< the
-    // MIN_OBSERVED_PRODUCT_DAYS=10 floor) → insufficient-history, and zero null-brand products.
-    // Proves the projection + wiring reach the pure function without throwing.
-    const brandPersonasWritten = JSON.parse(readFileSync(outcome.brandPersonasPath, 'utf-8'))
-    expect(Array.isArray(brandPersonasWritten.data.personas)).toBe(true)
-    expect(brandPersonasWritten.data.totalBrands).toBe(1)
-    expect(brandPersonasWritten.data.personas[0].brandKey).toBe('acme')
-    expect(brandPersonasWritten.data.personas[0].persona).toBe('insufficient-history')
-    expect(brandPersonasWritten.data.personas[0].specialDayFraction).toBeNull()
-    expect(brandPersonasWritten.data.nullBrandProductCount).toBe(0)
-    expect(Array.isArray(brandPersonasWritten.excluded)).toBe(true)
-    expect(typeof brandPersonasWritten.coverage).toBe('object')
-    expect(typeof brandPersonasWritten.generatedAt).toBe('string')
-
-    // derivation-1.6: populatedFile()'s two records are brand 'Acme' at store-a/store-b, both the
-    // same 'Blue Dream' 3.5g product (basePrice 40) → one normalized brand 'acme' carried at 2
-    // stores, and one like-for-like (matchKey, 3.5g) cell at 2 stores (a natural ≥2-store cheapest
-    // cell). Proves the boundary projection (matchKey + canonicalWeightGrams + specialPrice ??
-    // basePrice reduction) and the wiring reach the pure function without throwing.
-    const matrixWritten = JSON.parse(readFileSync(outcome.brandStoreMatrixPath, 'utf-8'))
-    expect(Array.isArray(matrixWritten.data.brands)).toBe(true)
-    expect(matrixWritten.data.totalBrands).toBe(1)
-    expect(matrixWritten.data.multiStoreBrandCount).toBe(1)
-    expect(matrixWritten.data.nullBrandProductCount).toBe(0)
-    expect(matrixWritten.data.unmatchedProductCount).toBe(0)
-    const acme = matrixWritten.data.brands[0]
-    expect(acme.brandKey).toBe('acme')
-    expect(acme.storesCarrying).toEqual(['store-a', 'store-b'])
-    expect(acme.tiers).toEqual([3.5])
-    expect(acme.cheapestCells).toHaveLength(1)
-    expect(acme.cheapestCells[0]).toMatchObject({ weightGrams: 3.5, lowPrice: 40, storesCarrying: 2 })
-    expect(acme.cheapestCells[0].cheapestStores).toEqual(['store-a', 'store-b']) // tied at 40
-    expect(matrixWritten.data.cheapestCellCount).toBe(1)
-    expect(matrixWritten.excluded).toEqual([
-      { reason: 'nullBrand', count: 0 },
-      { reason: 'unmatchedProduct', count: 0 },
-    ])
-    expect(matrixWritten.coverage).toMatchObject({ totalBrands: 1, multiStoreBrandCount: 1, cheapestCellCount: 1 })
-    expect(typeof matrixWritten.generatedAt).toBe('string')
-
-    // derivation-1.7: populatedFile()'s store-a/store-b are fixture-only ids, absent from the real
-    // product-scraper roster → every roster entry here is insufficient-history (asserted above), so
-    // the storeStatus map built from extractionHealth.entries has NO 'ok' entry for either store.
-    // Each record's single 2026-07-01 observation is a pre-`today` gap (not observed today) → a
-    // dormancy candidate whose store is not `ok` → suppressed, never emitted. This proves the
-    // store-health gate reaches the pure function through the real in-process wiring: dormantCount 0,
-    // suppressedUnhealthyStoreCount 2. newArrivalCount 0 (today is a gap, never 'first').
-    const nadWritten = JSON.parse(readFileSync(outcome.newArrivalDormancyPath, 'utf-8'))
-    expect(Array.isArray(nadWritten.data.newArrivals)).toBe(true)
-    expect(Array.isArray(nadWritten.data.dormant)).toBe(true)
-    expect(nadWritten.data.dormantCount).toBe(0)
-    expect(nadWritten.data.newArrivalCount).toBe(0)
-    expect(nadWritten.data.suppressedUnhealthyStoreCount).toBe(2)
-    expect(nadWritten.excluded).toEqual([
-      { reason: 'suppressedUnhealthyStore', count: 2 },
-      { reason: 'belowThreshold', count: 0 },
-      { reason: 'onboardingStore', count: 0 },
-    ])
-    expect(nadWritten.coverage).toMatchObject({ totalProducts: 2, newArrivalCount: 0, dormantCount: 0 })
-    expect(typeof nadWritten.generatedAt).toBe('string')
-    expect(outcome.dormantCount).toBe(0)
-    expect(outcome.newArrivalCount).toBe(0)
-
-    // derivation-2.2: the same one Blue Dream/Acme/3.5g disparity (store-a + store-b, both 40) is
-    // consumed by the cheapest-delivered fact — one delivered cell carrying BOTH store offers (never
-    // pre-picking a winner), each with the reduced price passed through unchanged. Neither fixture
-    // store resolves geo → missingGeoCount 2, offersWithGeo 0. Proves the runner reuses the disparity
-    // oracle + geoLookup and writes an envelope-shaped artifact.
-    const deliveredWritten = JSON.parse(readFileSync(outcome.cheapestDeliveredPath, 'utf-8'))
-    expect(deliveredWritten.data.totalCells).toBe(1)
-    expect(deliveredWritten.data.cells[0]).toMatchObject({ weightGrams: 3.5, category: 'Flower' })
-    expect(deliveredWritten.data.cells[0].storeOffers).toHaveLength(2)
-    expect(deliveredWritten.data.cells[0].storeOffers.map((o: { dispensaryId: string }) => o.dispensaryId).sort()).toEqual([
-      'store-a',
-      'store-b',
-    ])
-    expect(deliveredWritten.data.cells[0].storeOffers.every((o: { price: number }) => o.price === 40)).toBe(true)
-    expect(deliveredWritten.data.totalStoreOffers).toBe(2)
-    expect(deliveredWritten.data.offersWithGeo).toBe(0)
-    expect(deliveredWritten.data.missingGeoCount).toBe(2)
-    expect(deliveredWritten.excluded).toEqual([{ reason: 'missingGeo', count: 2 }])
-    expect(deliveredWritten.coverage).toMatchObject({ totalCells: 1, totalStoreOffers: 2, offersWithGeo: 0 })
-    expect(typeof deliveredWritten.generatedAt).toBe('string')
-    expect(outcome.deliveredCellCount).toBe(1)
-    expect(outcome.deliveredStoreOfferCount).toBe(2)
-    expect(outcome.deliveredMissingGeoCount).toBe(2)
 
     // derivation-2.3: store-a/store-b resolve NO geo (absent from data.json AND WEEDMAPS_STORES), so
     // both are UNCLUSTERED + counted (never defaulted to 0,0) → zero clusters, zero floors. Presence
@@ -245,11 +136,10 @@ describe('deriveFacts (ADR-077 Phase 1 regression guard)', () => {
     expect(outcome.regionalUnclusteredStoreCount).toBe(2)
   })
 
-  it('projection gates non-weight (Edible) and flag-poisoned records out of tiers/cells but keeps them in availability (derivation-1.6)', () => {
-    // canonicalWeightGrams does NOT return null for mg/count labels ("100mg" → 0.1g), so the
-    // projection must apply crossStoreValue's category gate (Gate 5) and flag gate (Gate 1) — else
-    // an Edible priced by mg-THC would leak a bogus "$/gram" cheapest cell. A record dropped from
-    // weight comparison must still count toward AVAILABILITY (its store stocks the brand).
+  it('keeps non-weight (Edible) and flag-poisoned records out of every price comparison (derivation-2.3)', () => {
+    // canonicalWeightGrams does NOT return null for mg/count labels ("100mg" → 0.1g), so an Edible
+    // priced by mg-THC would leak a bogus "$/gram" price without the category gate (Gate 5). A
+    // record with an untrustworthy weight is stopped by the flag gate (Gate 1).
     const opt100mg = {
       option: '100mg',
       weightGrams: null,
@@ -262,7 +152,7 @@ describe('deriveFacts (ADR-077 Phase 1 regression guard)', () => {
       quantityAvailable: null,
     }
     const products: Record<string, ProductRecord> = {
-      // Same edible product/brand at 2 stores — a naive ungated matrix would emit a 0.1g cheapest cell.
+      // Same edible product/brand at 2 stores — ungated, it would be compared as 0.1g.
       'store-e1::gum': rec({
         productId: 'gum',
         dispensaryId: 'store-e1',
@@ -301,30 +191,7 @@ describe('deriveFacts (ADR-077 Phase 1 regression guard)', () => {
     db.close()
 
     const outcome = deriveFacts({ dbPath, dataPath, derivedDir })
-    const matrix = JSON.parse(readFileSync(outcome.brandStoreMatrixPath, 'utf-8')).data
-
-    const wyld = matrix.brands.find((b: { brandKey: string }) => b.brandKey === 'wyld')
-    expect(wyld.storesCarrying).toEqual(['store-e1', 'store-e2']) // IS stocked at both (availability)
-    expect(wyld.tiers).toEqual([]) // but the mg label is no honest weight axis
-    expect(wyld.cheapestCells).toEqual([]) // and NO bogus 0.1g cheapest cell leaks
-
-    const fringe = matrix.brands.find((b: { brandKey: string }) => b.brandKey === 'fringe')
-    expect(fringe.storesCarrying).toEqual(['store-f1', 'store-f2']) // still in availability
-    expect(fringe.tiers).toEqual([]) // untrustworthy weight suppressed
-    expect(fringe.cheapestCells).toEqual([])
-
-    expect(matrix.cheapestCellCount).toBe(0)
-    expect(matrix.unmatchedProductCount).toBe(0) // both have valid match-keys; suppressed, not unmatched
-
-    // derivation-2.2 mg-parse exclusion proof (AC4, NFR6): the mg-labelled Edible never becomes a
-    // Disparity (Gate 5, nonComparableCategory) upstream, so it can NEVER reach cheapest-delivered —
-    // no "100mg → 0.1g" bogus $/gram cell can leak here. The flag-poisoned flower (Gate 1) is
-    // likewise absent. Both categories are proven empty at the SEAM, mirroring how 2.1 proved its
-    // sold-out exclusion at the runner boundary.
-    const delivered = JSON.parse(readFileSync(outcome.cheapestDeliveredPath, 'utf-8')).data
-    expect(delivered.totalCells).toBe(0)
-    expect(delivered.cells).toEqual([])
-    expect(delivered.totalStoreOffers).toBe(0)
+    expect(outcome.disparities).toBe(0)
 
     // derivation-2.3 seam proof: 'Edible' IS collected into the category universe (presence is the
     // narrowed projection, blind to price/weight — it sees only category) — yet NO floor exists for
@@ -420,7 +287,7 @@ describe('deriveFacts (ADR-077 Phase 1 regression guard)', () => {
     ])
   })
 
-  it('extraction-health reaches ok/suspected-extraction-failure through the real wiring (derivation-1.2.5)', () => {
+  it('the store health check reaches a real verdict through the real wiring (derivation-1.2.5)', () => {
     // 'kush21-everett-evergreen' is a real id in the product-scraper roster (dutchie-stores.ts) —
     // using it here (rather than a fixture-only id) proves the runner's roster + `today`
     // computation reach a real non-insufficient-history verdict, not just the pure function in
@@ -457,52 +324,6 @@ describe('deriveFacts (ADR-077 Phase 1 regression guard)', () => {
 
     const outcome = deriveFacts({ dbPath, dataPath, derivedDir })
     expect(outcome.suspectedCount).toBeGreaterThanOrEqual(1)
-
-    const written = JSON.parse(readFileSync(outcome.extractionHealthPath, 'utf-8'))
-    const entry = written.data.entries.find((e: { dispensaryId: string }) => e.dispensaryId === 'kush21-everett-evergreen')
-    expect(entry).toMatchObject({ status: 'suspected-extraction-failure', todayCount: 5, trailingMedian: 20 })
-  })
-
-  it('special-events reaches a real start/end transition through the real wiring (derivation-1.3)', () => {
-    const today = new Date().toISOString().slice(0, 10)
-    const dayMs = 24 * 60 * 60 * 1000
-    const dayStr = (offsetDays: number) => new Date(Date.now() + offsetDays * dayMs).toISOString().slice(0, 10)
-
-    const products: Record<string, ProductRecord> = {
-      'store-a::starts-today': rec({
-        productId: 'starts-today',
-        dispensaryId: 'store-a',
-        history: [
-          { observedAt: `${dayStr(-1)}T12:00:00.000Z`, special: false, options: [] },
-          { observedAt: `${today}T12:00:00.000Z`, special: true, options: [] },
-        ],
-      }),
-      'store-a::ends-today': rec({
-        productId: 'ends-today',
-        dispensaryId: 'store-a',
-        history: [
-          { observedAt: `${dayStr(-1)}T12:00:00.000Z`, special: true, options: [] },
-          { observedAt: `${today}T12:00:00.000Z`, special: false, options: [] },
-        ],
-      }),
-    }
-
-    const db = openProductsDb(dbPath)
-    importProductsFile(db, { lastUpdated: today, products })
-    db.close()
-
-    const outcome = deriveFacts({ dbPath, dataPath, derivedDir })
-    expect(outcome.startCount).toBe(1)
-    expect(outcome.endCount).toBe(1)
-
-    const written = JSON.parse(readFileSync(outcome.specialEventsPath, 'utf-8'))
-    expect(written.data.events).toHaveLength(2)
-    expect(written.data.events).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ productId: 'starts-today', type: 'special-start', date: today }),
-        expect.objectContaining({ productId: 'ends-today', type: 'special-end', date: today }),
-      ]),
-    )
   })
 
   it('price-vs-own-median reaches a real below-median mover through the bounded window read, and excludes sold-out-today (derivation-2.1)', () => {
@@ -653,12 +474,10 @@ describe('deriveFacts (ADR-077 Phase 1 regression guard)', () => {
 
     const outcome = deriveFacts({ dbPath, dataPath, derivedDir })
     for (const [name, file] of Object.entries(outcome)) {
-      // The health report is about the collection, which goes on, and no page shows it.
-      if (!name.endsWith('Path') || name === 'extractionHealthPath') continue
+      if (!name.endsWith('Path')) continue
       expect(readFileSync(String(file), 'utf-8')).not.toContain(id)
     }
     expect(outcome.totalRecords).toBe(2)
-    expect(readFileSync(outcome.extractionHealthPath, 'utf-8')).toContain(id)
   })
 
   it('disparity-rollups geo merge reaches both the private WEEDMAPS_STORES registry and data.json through the real wiring (derivation-1.4)', () => {

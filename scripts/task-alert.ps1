@@ -14,7 +14,8 @@
   and closes by itself once nothing is wrong. Only one window is open at a time. If the PC restarts
   before OK is pressed, the next run shows it again.
 
-  KNOWN CASE: Weedmaps refuses every request (HTTP 406, ADR-121), so its task fails every night.
+  KNOWN CASE: Weedmaps refuses every request (HTTP 406, ADR-121), so its task fails every night it runs.
+  Since 2026-12-28 that task is switched off (ADR-135), and disabled tasks are skipped.
   That is not shown on its own, only as a last line when something else is. If its log shows any
   other error, it is shown like every other failure.
 

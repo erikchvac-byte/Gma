@@ -7,6 +7,8 @@ inputDocuments:
   - ADR.md (ADR-077)
 ---
 
+> **Note, Dec 28, 2026:** five of the facts planned here are no longer calculated, because no page used them: special events (1.3), brand personas (1.5), the brand and store matrix (1.6), new arrivals and dormancy (1.7) and cheapest-delivered (2.2). The store health check (1.2.5) stays but writes no file. See ADR-134.
+
 # Derivation Engine (Gma's Helper) — Epic Breakdown
 
 ## Overview

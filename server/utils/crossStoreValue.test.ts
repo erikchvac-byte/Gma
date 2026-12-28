@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest'
 import {
-  buildDisparities,
   buildMatchReport,
   globalMaxObservedAt,
   globalMaxObservedDay,
@@ -9,6 +8,8 @@ import {
 import type { ProductRecord, ProductsFile, ProductOptionObservation } from '../types/index.js'
 
 const AT = '2026-06-24T12:00:00.000Z'
+
+const disparitiesIn = (f: ProductsFile) => buildMatchReport(f).disparities
 
 function opt(over: Partial<ProductOptionObservation> = {}): ProductOptionObservation {
   return {
@@ -46,13 +47,13 @@ function file(...records: ProductRecord[]): ProductsFile {
   return { lastUpdated: AT, products }
 }
 
-describe('buildDisparities — match + math', () => {
+describe('disparities — match + math', () => {
   it('emits a disparity for the same product at two stores with correct spread', () => {
     const f = file(
       rec({ dispensaryId: 'store-a', productId: 'a' }, [opt({ basePrice: 10 })]),
       rec({ dispensaryId: 'store-b', productId: 'b' }, [opt({ basePrice: 15 })]),
     )
-    const ds = buildDisparities(f)
+    const ds = disparitiesIn(f)
     expect(ds).toHaveLength(1)
     expect(ds[0].lowPrice).toBe(10)
     expect(ds[0].highPrice).toBe(15)
@@ -67,14 +68,14 @@ describe('buildDisparities — match + math', () => {
       rec({ dispensaryId: 'store-a', productId: 'a' }, [opt({ basePrice: 10, specialPrice: 7 })]),
       rec({ dispensaryId: 'store-b', productId: 'b' }, [opt({ basePrice: 12, specialPrice: 9 })]),
     )
-    const ds = buildDisparities(f)
+    const ds = disparitiesIn(f)
     expect(ds[0].lowPrice).toBe(7)
     expect(ds[0].highPrice).toBe(9)
   })
 
   it('does NOT emit when only one store carries the product', () => {
     const f = file(rec({ dispensaryId: 'store-a', productId: 'a' }))
-    expect(buildDisparities(f)).toHaveLength(0)
+    expect(disparitiesIn(f)).toHaveLength(0)
   })
 
   it('requires TWO DISTINCT stores (two listings at one store is not a disparity)', () => {
@@ -82,7 +83,7 @@ describe('buildDisparities — match + math', () => {
       rec({ dispensaryId: 'store-a', productId: 'a' }, [opt({ basePrice: 10 })]),
       rec({ dispensaryId: 'store-a', productId: 'a2' }, [opt({ basePrice: 20 })]),
     )
-    expect(buildDisparities(f)).toHaveLength(0)
+    expect(disparitiesIn(f)).toHaveLength(0)
   })
 
   it('takes the lowest offer per store when a store lists the product twice', () => {
@@ -91,20 +92,20 @@ describe('buildDisparities — match + math', () => {
       rec({ dispensaryId: 'store-a', productId: 'a2' }, [opt({ basePrice: 9 })]),
       rec({ dispensaryId: 'store-b', productId: 'b' }, [opt({ basePrice: 15 })]),
     )
-    const ds = buildDisparities(f)
+    const ds = disparitiesIn(f)
     expect(ds).toHaveLength(1)
     expect(ds[0].lowPrice).toBe(9) // store-a's cheaper listing wins
   })
 })
 
-describe('buildDisparities — honesty gates', () => {
+describe('disparities — honesty gates', () => {
   it('EXCLUDES records carrying weight-mismatch from output (AC3/AC5)', () => {
     const f = file(
       rec({ dispensaryId: 'store-a', productId: 'a', flags: ['weight-mismatch'] }, [opt({ basePrice: 10 })]),
       rec({ dispensaryId: 'store-b', productId: 'b' }, [opt({ basePrice: 15 })]),
     )
     // store-a is excluded → only store-b remains → no ≥2-store disparity
-    expect(buildDisparities(f)).toHaveLength(0)
+    expect(disparitiesIn(f)).toHaveLength(0)
   })
 
   it('EXCLUDES records carrying unreconciled-pack and counts them (audit 2026-07-05 Finding 2)', () => {
@@ -122,7 +123,7 @@ describe('buildDisparities — honesty gates', () => {
       rec({ dispensaryId: 'store-a', productId: 'a' }, [opt({ option: '1g', basePrice: 10 }), opt({ option: '3.5g', basePrice: 30 })]),
       rec({ dispensaryId: 'store-b', productId: 'b' }, [opt({ option: '1g', basePrice: 12 }), opt({ option: '3.5g', basePrice: 28 })]),
     )
-    const ds = buildDisparities(f)
+    const ds = disparitiesIn(f)
     // two separate rows: one for 1g, one for 3.5g — never 1g-vs-3.5g
     expect(ds).toHaveLength(2)
     const byWeight = Object.fromEntries(ds.map((d) => [d.weightGrams, d]))
@@ -137,7 +138,7 @@ describe('buildDisparities — honesty gates', () => {
       rec({ dispensaryId: 'store-a', productId: 'a' }, [opt({ option: '1/8oz', basePrice: 35 })]),
       rec({ dispensaryId: 'store-b', productId: 'b' }, [opt({ option: '3.5g', basePrice: 30 })]),
     )
-    const ds = buildDisparities(f)
+    const ds = disparitiesIn(f)
     expect(ds).toHaveLength(1)
     expect(ds[0].weightGrams).toBe(3.5)
     expect(ds[0].lowPrice).toBe(30)
@@ -148,7 +149,7 @@ describe('buildDisparities — honesty gates', () => {
       rec({ dispensaryId: 'store-a', productId: 'a' }, [opt({ basePrice: null, specialPrice: null })]),
       rec({ dispensaryId: 'store-b', productId: 'b' }, [opt({ basePrice: 15 })]),
     )
-    expect(buildDisparities(f)).toHaveLength(0)
+    expect(disparitiesIn(f)).toHaveLength(0)
   })
 
   it('excludes a sold-out offer (quantityAvailable 0) so it cannot set a phantom low', () => {
@@ -158,7 +159,7 @@ describe('buildDisparities — honesty gates', () => {
       rec({ dispensaryId: 'store-b', productId: 'b' }, [opt({ basePrice: 15, quantityAvailable: 4 })]),
     )
     // only store-b's buyable offer survives → no ≥2-store disparity
-    expect(buildDisparities(f)).toHaveLength(0)
+    expect(disparitiesIn(f)).toHaveLength(0)
   })
 
   it('uses the cheapest IN-STOCK offer for the low price, ignoring sold-out listings', () => {
@@ -167,7 +168,7 @@ describe('buildDisparities — honesty gates', () => {
       rec({ dispensaryId: 'store-a', productId: 'a2' }, [opt({ basePrice: 11, quantityAvailable: 3 })]), // buyable
       rec({ dispensaryId: 'store-b', productId: 'b' }, [opt({ basePrice: 15, quantityAvailable: 2 })]),
     )
-    const ds = buildDisparities(f)
+    const ds = disparitiesIn(f)
     expect(ds).toHaveLength(1)
     expect(ds[0].lowPrice).toBe(11) // $8 sold-out listing is ignored, not the low
   })
@@ -177,7 +178,7 @@ describe('buildDisparities — honesty gates', () => {
       rec({ dispensaryId: 'store-a', productId: 'a' }, [opt({ basePrice: 10, quantityAvailable: null })]),
       rec({ dispensaryId: 'store-b', productId: 'b' }, [opt({ basePrice: 15, quantityAvailable: null })]),
     )
-    const ds = buildDisparities(f)
+    const ds = disparitiesIn(f)
     expect(ds).toHaveLength(1)
     expect(ds[0].lowPrice).toBe(10)
   })
@@ -232,7 +233,7 @@ describe('buildMatchReport — non-weight-based categories (spec-category-expans
         { dispensaryId, productId, category: 'Concentrate', name: 'GG4 Live Resin', brand: 'Oleum' },
         [opt({ option: '1g', basePrice })],
       )
-    const ds = buildDisparities(file(conc('store-a', 'a', 30), conc('store-b', 'b', 24)))
+    const ds = disparitiesIn(file(conc('store-a', 'a', 30), conc('store-b', 'b', 24)))
     expect(ds).toHaveLength(1)
     expect(ds[0].category).toBe('Concentrate')
     expect(ds[0].lowPrice).toBe(24)

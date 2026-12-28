@@ -13,7 +13,7 @@
 Goal: a permanent, dated, machine-citable Price Index page auto-generated from data the engine already produces. This is the whole foundation; everything else points at it.
 
 1. **Auto-generate a weekly Index page** from existing derived JSON — no new derivation needed:
-   - Sources already on disk: `regional-price-floor.json`, `disparities.json`, `disparity-rollups.json`, `price-vs-own-median.json`, `cheapest-delivered.json`.
+   - Sources already on disk: `regional-price-floor.json`, `disparities.json`, `disparity-rollups.json`, `price-vs-own-median.json`. (`cheapest-delivered.json` is no longer calculated since Dec 28, 2026, ADR-134.)
    - Content: "Biggest same-product price gaps this week" (the 2×–5× hook), lowest price by category × region, biggest week-over-week drops.
    - Route: e.g. `/price-index` (current) + `/price-index/<YYYY-MM-DD>` (permanent dated archive). Permanence + a visible date = what AI/search need to trust and cite.
 2. **GEO hardening** (the format 2026 research says gets cited):

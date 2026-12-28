@@ -62,7 +62,7 @@ Add server-routed, crawlable URLs per store (e.g. `/store/<slug>`) that render t
 
 ## Phase 2 — Honest "Information Gain" content (backend, computed at ingest)
 
-> **Superseded in practice (2026-07-10, ADR-079).** This is now delivered by the derivation engine, not ingest-time `data.json` stats: honest cross-store price-disparity facts are precomputed daily on the home machine and served read-only, and `/compare` + `/compare/:category` publish them as `Dataset`-schema comparison pages. The "regional stats as plain honest text" idea below stands, but the source is the derived facts. Remaining information-gain surfaces (brand personas, new-arrival/dormancy, etc.) are candidate future `/compare`-style pages.
+> **Superseded in practice (2026-07-10, ADR-079).** This is now delivered by the derivation engine, not ingest-time `data.json` stats: honest cross-store price-disparity facts are precomputed daily on the home machine and served read-only, and `/compare` + `/compare/:category` publish them as `Dataset`-schema comparison pages. The "regional stats as plain honest text" idea below stands, but the source is the derived facts. The brand personas and the new-arrival/dormancy feed, once candidates for more such pages, are no longer calculated (ADR-134, 2026-12-28); a page on them would need that code back from git.
 
 The original blueprint's claim that an aggregator needs computed proprietary metrics to avoid being flagged as low-value duplicate content is directionally reasonable (and matches Google's actual "doesn't reproduce existing content" guidance) — but its execution (real-time SQL set-based batch ops) doesn't fit this stack. **There is no SQL database; the store is `data/data.json`.** Drop the SQL-batch framing entirely.
 

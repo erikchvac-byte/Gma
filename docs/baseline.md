@@ -4,6 +4,7 @@ Written December 26, 2026, from the code, the data files, the live site and the 
 
 - **Live version:** commit `a4693b7`, published December 26 at 8:43 PM Pacific. It includes the removals and document fixes in ADR-123 (section 6) and the four store pages taken down in ADR-124 (section 3).
 - **On top of it:** the corrected addresses of Kush21 Everett and Hangar 420 Machias (ADR-125), and the price page fixes of ADR-126 (section 4).
+- **December 28:** security updates for the packages (ADR-133, section 9), more unused code removed (ADR-134, section 6), the nightly Weedmaps task switched off (ADR-135).
 - **Price counts:** final, from the 3:00 AM calculation on December 27 (section 4).
 
 ## 1. The short version
@@ -20,7 +21,7 @@ The site has two separate sets of data.
 
 14 stores are on the site, all with deals and 13 with prices (Starbuds without, section 3). Four more were taken off because their menus can't be read (section 3).
 
-Weedmaps has refused our requests since about August 1. No Weedmaps price is on any page today.
+Weedmaps has refused our requests since about August 1. No Weedmaps price is on any page today, and since December 28 its nightly task is switched off (ADR-135).
 
 ## 2. Pages
 
@@ -148,7 +149,7 @@ Times are Pacific, as they run in winter.
 | Task | When | What it makes |
 |---|---|---|
 | GmaS Dutchie Ingest | 10:00 AM (2:00 AM until December 27) | Prices from 17 menus, into `products.db` |
-| GmaS Weedmaps Ingest | 2:30 AM | Nothing: Weedmaps refuses all 11 stores (HTTP 406) |
+| GmaS Weedmaps Ingest | Never: switched off December 28 (ADR-135) | Nothing before that either: Weedmaps refuses all 11 stores (HTTP 406) |
 | GmaS Derive Facts | 11:00 AM (3:00 AM until December 27) | Calculates the price files and publishes them |
 | GmaS Store Link Check | 3:30 AM | Checks the links of the stores on the site. December 26, still with 18: none broken. |
 | Reddit monitor | 5:00 AM | Lists posts that mention the topic; changes nothing on the site |
@@ -169,25 +170,34 @@ Each task opens a warning window on Q when one failed (ADR-122).
 | Removed | Evidence |
 |---|---|
 | `server/utils/runScrapers.ts`, its test, its three types, `server/data/logs.json` | Only its own test called it. The log ends June 14. |
-| `.github/workflows/scrape-weedmaps.yml` | Its schedule was switched off. The nightly task on Q does this work. |
+| `.github/workflows/scrape-weedmaps.yml` | Its schedule was switched off. The nightly task on Q did this work until December 28. |
 | `Badge` component, its test and styles | No page used it |
 | 10 pass-through exports in `compareRoute.ts` | No file imported them from there |
 | `react.svg`, `vite.svg`, `icons.svg`, `client/README.md` | Left over from the project starter |
 | 3 saved store pages in `__fixtures__` | No test read them |
 
+**Removed on December 28 (ADR-134).** Erik decided it. No page, route, status check or other calculation read these.
+
+| Removed | Note |
+|---|---|
+| Five price files with their code and tests: `brand-personas`, `brand-store-matrix`, `cheapest-delivered`, `new-arrival-dormancy`, `special-events` | Written every day, read by nothing |
+| The file `extraction-health` | Its calculation stays: the area prices use it to claim no gap where a store's collection looks broken |
+| `brandKey.ts` | Only two of the five used it |
+| `isDealScopeLinkActive`, `buildDisparities`, `getProduct`, `categoriesFrom` | Only tests called them |
+
+The six old files lie in `server/data/derived/` until the first calculation after publishing has run (ADR-134 says why).
+
 **Left in, probably unused.** Each needs a decision, or is used by hand:
 
-- **Six price files that are written every night and read by nothing:** `brand-personas`, `brand-store-matrix`, `cheapest-delivered`, `extraction-health`, `new-arrival-dormancy`, `special-events`. They were built on purpose for later use, so they stay.
 - `/api/value/deal-scope` and `/api/value/disparity-rollups`: no caller in this project; someone outside could use them.
 - `/discover` and the `tls` and `cloudflare` ways to fetch in `scraper-svc/`: every store uses `browser`.
-- `isDealScopeLinkActive`, `buildDisparities`, `getProduct`, `categoriesFrom`: only tests call them.
 - `importProductsToSqlite.ts`, `geocodeStores.ts`, `factPackagerRun.ts`, `opportunityFinderRun.ts`, `_template.ts`: run or copied by hand.
 - The older `products.json` storage in `productsStore.ts`: used only when no database path is set.
 - `render.yaml`: the live service ignores it.
 - `aiCitationRun.ts`, `citationShareRun.ts`, `unlinkedMentionFinderRun.ts` and `ai-citation-local.ps1`: the citation monitor's task. It is switched off since December 28 (ADR-132), so they run only by hand.
 - `design-system/`: reference only, not part of the build.
 
-**The Weedmaps code stays.** That covers the nightly task, `_weedmaps.ts`, `weedmaps-stores.ts` and `scrapeWeedmapsRun.ts`. The calculation still reads its store list.
+**The Weedmaps code stays.** That covers the nightly task's scripts (the task itself is switched off, ADR-135), `_weedmaps.ts`, `weedmaps-stores.ts` and `scrapeWeedmapsRun.ts`. The calculation still reads its store list.
 
 ## 7. What is left of Weedmaps
 
@@ -196,7 +206,6 @@ Each task opens a warning window on Q when one failed (ADR-122).
 | Prices, anywhere | None. Prices more than one day behind the newest are left out. |
 | "Drawn from … product listings" | The total still counts old Weedmaps products |
 | Area pages | None since December 27. The store counts are now 5 for Everett and 2 for Mount Vernon. |
-| `brand-store-matrix`, `extraction-health` | Nothing. No page shows these files. |
 
 The data is from about August 1 and earlier.
 
@@ -219,3 +228,16 @@ All corrected with ADR-123.
 | `products-local-sqlite-ingest.md`, `store-link-liveness-check.md` | Task times and alerts |
 | `weedmaps-residential-ingest.md` | Described a daily commit that ended in July, and working prices |
 | `ADR.md` | Status line and three "known issues" that are solved |
+
+## 9. Packages with known security problems
+
+Counted with `npm audit` on December 28 (ADR-133).
+
+| | Before | After |
+|---|---|---|
+| All packages: site, build and tests | 50 | **9** |
+| The packages the live server is installed with | 16 | **9** |
+
+All nine belong to `cheerio`, which reads the web pages of the stores without a standard Dutchie menu. No version without them exists yet. The live server doesn't load cheerio; only the deals job on GitHub does.
+
+The tasks on Q run from folders with their own installed packages. Those change only with `npm install` in each folder.

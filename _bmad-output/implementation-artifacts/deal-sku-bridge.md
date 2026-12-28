@@ -2,6 +2,8 @@
 baseline_commit: 4903513c7bd9e3336513af977205aa6165f0460e
 ---
 
+> **Note, Dec 28, 2026:** `isDealScopeLinkActive` is removed, because only tests called it (ADR-134). The rest of this story stands.
+
 # Story: Deal→SKU Scope Bridge (read-only inference)
 
 Status: review

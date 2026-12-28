@@ -73,7 +73,7 @@ function post(over: Partial<RedditPost> = {}): RedditPost {
 }
 
 function classification(over: Partial<Classification> = {}): Classification {
-  return { intent: 4, geoConfidence: 0.85, matchedStore: '', matchedBrand: '', routedTool: 'cheapest-delivered fact', ...over }
+  return { intent: 4, geoConfidence: 0.85, matchedStore: '', matchedBrand: '', routedTool: 'opportunity-finder (price-spread)', ...over }
 }
 
 function candidate(over: Partial<ClassifiedCandidate> = {}): ClassifiedCandidate {
@@ -219,7 +219,7 @@ describe('preFilter — precision gate', () => {
 describe('parseClassification', () => {
   it('parses a fenced JSON object and clamps confidence', () => {
     const c = parseClassification('```json\n{"intent": 4, "geoConfidence": 1.5, "matchedStore": "Remedy"}\n```')
-    expect(c).toMatchObject({ intent: 4, geoConfidence: 1, matchedStore: 'Remedy', routedTool: 'cheapest-delivered fact' })
+    expect(c).toMatchObject({ intent: 4, geoConfidence: 1, matchedStore: 'Remedy', routedTool: 'opportunity-finder (price-spread)' })
   })
   it('rejects an out-of-range intent and unparseable text', () => {
     expect(parseClassification('{"intent": 9, "geoConfidence": 0.9}')).toBeNull()

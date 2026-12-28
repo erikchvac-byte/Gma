@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import {
   applyProductObservations,
-  getProduct,
   persistProductObservations,
   readProducts,
 } from './productsStore.js'
@@ -50,14 +49,14 @@ describe('applyProductObservations (append-only history, CAP-6)', () => {
   it('adds a new product on first observation', () => {
     const merged = applyProductObservations(empty, [record()], 'T1')
     expect(merged.lastUpdated).toBe('T1')
-    const p = getProduct(merged, 'kushmart-north', 'p1')!
+    const p = merged.products['kushmart-north::p1']!
     expect(p.history).toHaveLength(1)
   })
 
   it('APPENDS subsequent observations rather than overwriting the latest', () => {
     const first = applyProductObservations(empty, [record({ basePrice: 8, at: 'T1' })], 'T1')
     const second = applyProductObservations(first, [record({ basePrice: 6, at: 'T2' })], 'T2')
-    const p = getProduct(second, 'kushmart-north', 'p1')!
+    const p = second.products['kushmart-north::p1']!
     expect(p.history).toHaveLength(2) // ≥2 scrape times
     expect(p.history.map((h) => h.options[0].basePrice)).toEqual([8, 6])
   })
@@ -65,7 +64,7 @@ describe('applyProductObservations (append-only history, CAP-6)', () => {
   it('makes a price change between two scrapes detectable from stored data', () => {
     const first = applyProductObservations(empty, [record({ basePrice: 8, at: 'T1' })], 'T1')
     const second = applyProductObservations(first, [record({ basePrice: 6, at: 'T2' })], 'T2')
-    const hist = getProduct(second, 'kushmart-north', 'p1')!.history
+    const hist = second.products['kushmart-north::p1']!.history
     const prices = hist.map((h) => h.options[0].basePrice)
     expect(prices[0]).not.toBe(prices[1]) // a drop from $8 → $6 is recorded, not lost
     expect(hist[0].observedAt).toBe('T1')
@@ -75,7 +74,7 @@ describe('applyProductObservations (append-only history, CAP-6)', () => {
   it('records an UNCHANGED price too (max granularity — every scrape appends)', () => {
     const first = applyProductObservations(empty, [record({ basePrice: 8, at: 'T1' })], 'T1')
     const second = applyProductObservations(first, [record({ basePrice: 8, at: 'T2' })], 'T2')
-    expect(getProduct(second, 'kushmart-north', 'p1')!.history).toHaveLength(2)
+    expect(second.products['kushmart-north::p1']!.history).toHaveLength(2)
   })
 
   it('keeps separate history per product', () => {
@@ -86,7 +85,7 @@ describe('applyProductObservations (append-only history, CAP-6)', () => {
   it('does not mutate the input dataset', () => {
     const first = applyProductObservations(empty, [record({ at: 'T1' })], 'T1')
     applyProductObservations(first, [record({ basePrice: 99, at: 'T2' })], 'T2')
-    expect(getProduct(first, 'kushmart-north', 'p1')!.history).toHaveLength(1) // unchanged
+    expect(first.products['kushmart-north::p1']!.history).toHaveLength(1) // unchanged
   })
 
   it('backfills potency/enrichment onto a pre-potency record via identity refresh (zero migration)', () => {
@@ -94,7 +93,7 @@ describe('applyProductObservations (append-only history, CAP-6)', () => {
     // fields entirely. The next scrape's identity refresh must add them while the
     // observation history stays intact — that spread IS the migration.
     const prePotency = applyProductObservations(empty, [record({ at: 'T1' })], 'T1')
-    expect(getProduct(prePotency, 'kushmart-north', 'p1')!.thc).toBeUndefined()
+    expect(prePotency.products['kushmart-north::p1']!.thc).toBeUndefined()
 
     const enriched = {
       ...record({ basePrice: 6, at: 'T2' }),
@@ -105,7 +104,7 @@ describe('applyProductObservations (append-only history, CAP-6)', () => {
       subcategory: 'singles',
     }
     const merged = applyProductObservations(prePotency, [enriched], 'T2')
-    const p = getProduct(merged, 'kushmart-north', 'p1')!
+    const p = merged.products['kushmart-north::p1']!
     expect(p.thc).toEqual({ unit: 'PERCENTAGE', low: 21, high: 22 })
     expect(p.effects).toEqual({ relaxed: 9 })
     expect(p.subcategory).toBe('singles')
@@ -117,7 +116,7 @@ describe('applyProductObservations (append-only history, CAP-6)', () => {
     const first = applyProductObservations(empty, [record({ at: 'T1' })], 'T1')
     const renamed = { ...record({ basePrice: 6, at: 'T2' }), flags: ['weight-mismatch'] }
     const second = applyProductObservations(first, [renamed], 'T2')
-    const p = getProduct(second, 'kushmart-north', 'p1')!
+    const p = second.products['kushmart-north::p1']!
     expect(p.flags).toEqual(['weight-mismatch'])
     expect(p.history).toHaveLength(2)
   })
@@ -145,7 +144,7 @@ describe('readProducts / persistProductObservations (file I/O, CAP-6)', () => {
     await persistProductObservations([record({ basePrice: 8, at: 'T1' })], 'T1', file)
     await persistProductObservations([record({ basePrice: 6, at: 'T2' })], 'T2', file)
     const onDisk = readProducts(file)
-    const p = getProduct(onDisk, 'kushmart-north', 'p1')!
+    const p = onDisk.products['kushmart-north::p1']!
     expect(p.history.map((h) => h.options[0].basePrice)).toEqual([8, 6])
     // written as pretty JSON (atomicWriteJson) so the committed dataset diffs cleanly
     expect(readFileSync(file, 'utf-8')).toContain('\n  ')

@@ -2,8 +2,8 @@ import type { Disparity } from '../types/index.js'
 import type { StoreGeoLookup } from './disparityRollups.js'
 import type { StoreHealthStatus } from './extractionHealth.js'
 
-// derivation-2.3 — regional price floor + availability gap (D8 / FR15). The third sibling of 1.4
-// (disparityRollups.ts) and 2.2 (cheapestDelivered.ts): a PURE consumer of already-computed runner
+// derivation-2.3 — regional price floor + availability gap (D8 / FR15). The sibling of 1.4
+// (disparityRollups.ts): a PURE consumer of already-computed runner
 // inputs. It does NO new derivation — no DB read, no product grouping, no match-key derivation, no
 // weight parsing, no price reduction. All of that ran once, upstream, inside buildMatchReport.
 //
@@ -17,7 +17,7 @@ import type { StoreHealthStatus } from './extractionHealth.js'
 //      (presence/absence only, never a category-level price claim). A gap is an ABSENCE assertion,
 //      which is dishonest if a member store's extraction silently broke — so a cluster with a
 //      `suspected-extraction-failure` member emits `availabilityGaps: []` + `gapsSuppressed: true`
-//      and is counted (Gate-4 spirit, 1.7 precedent). `insufficient-history` does NOT suppress (a
+//      and is counted (Gate-4 spirit). `insufficient-history` does NOT suppress (a
 //      young store's today-records are real; it merely lacks a trailing median).
 //
 // GATES ARE INHERITED, NOT RE-IMPLEMENTED. A `Disparity` is BY CONSTRUCTION a same-product,
@@ -26,7 +26,7 @@ import type { StoreHealthStatus } from './extractionHealth.js'
 // 1–5, EXCLUDED_FLAGS, canonicalWeightGrams mg/count protection). Consuming that output means
 // Gate 1 and the weight gates hold by inheritance — this module imports NO weight parser and
 // re-parses NO option label. `floorPrice` is passed through verbatim so it reconciles byte-for-byte
-// against disparities.json (2.2 precedent).
+// against disparities.json.
 //
 // GEO comes ONLY from 1.4's merged `StoreGeoLookup` (buildStoreGeoLookup) — no second geo source
 // (AC1 verbatim). A store present in the run but with null/absent geo is UNCLUSTERED + counted,

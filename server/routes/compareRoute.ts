@@ -86,16 +86,6 @@ export function categorySlug(category: string): string {
 
 // ---- render functions (pure over the derived envelopes; exported for tests) ----
 
-// The valid category set is derived from the disparities that actually exist, so a
-// category page renders iff it has rows (stable, no thin/empty indexable pages).
-export function categoriesFrom(disparities: MatchReport): string[] {
-  // Defensive: a parseable-but-shapeless envelope must not throw (never a 500).
-  const list = Array.isArray(disparities?.disparities) ? disparities.disparities : []
-  const seen = new Set<string>()
-  for (const d of list) seen.add(d.category)
-  return [...seen].sort((a, b) => a.localeCompare(b))
-}
-
 export function renderIndexHtml(
   rollupsEnv: DerivedEnvelope<DisparityRollupsReport>,
   disparitiesEnv: DerivedEnvelope<MatchReport> = EMPTY_DISPARITIES_ENVELOPE,

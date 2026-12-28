@@ -1,10 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import { parseDealScope, isDealScopeLinkActive } from './dealScope.js'
+import { parseDealScope } from './dealScope.js'
 import type { Deal } from '../../client/src/types/index.js'
-import type { DealScopeLink } from '../types/index.js'
 
-// Unit coverage for the scope parser (AC1) over REAL banner strings, plus the temporal
-// mirror (AC3). The parser is pure over the Deal — it never sees a product or a price,
+// Unit coverage for the scope parser (AC1) over REAL banner strings. The parser is pure over
+// the Deal — it never sees a product or a price,
 // so a scope can never encode a per-item saving (fix6 honesty gate).
 
 function deal(description: string, over: Partial<Deal> = {}): Deal {
@@ -116,43 +115,5 @@ describe('parseDealScope (AC1)', () => {
   it('ambiguity resolves to unresolved, NEVER silently to storewide', () => {
     expect(parseDealScope(deal('Happy Hour 4-6pm'))).toEqual({ kind: 'unresolved' })
     expect(parseDealScope(deal('Big savings today!'))).toEqual({ kind: 'unresolved' })
-  })
-})
-
-describe('isDealScopeLinkActive (AC3 — mirror of filterActiveDeals)', () => {
-  function link(over: Partial<DealScopeLink>): DealScopeLink {
-    return {
-      dispensaryId: 's',
-      dealIndex: 0,
-      dealDescription: 'x',
-      scope: { kind: 'storewide' },
-      productIds: [],
-      daysValid: ['everyday'],
-      startTime: null,
-      endTime: null,
-      ...over,
-    }
-  }
-
-  const monday17 = new Date(2026, 5, 29, 17, 0) // 2026-06-29 is a Monday, 17:00 local
-  const monday19 = new Date(2026, 5, 29, 19, 0)
-  const tuesday17 = new Date(2026, 5, 30, 17, 0)
-
-  it('everyday + no window ⇒ always active', () => {
-    expect(isDealScopeLinkActive(link({}), tuesday17)).toBe(true)
-  })
-
-  it('windowed on a valid day ⇒ active inside the window, inactive outside', () => {
-    const l = link({ daysValid: ['monday'], startTime: '16:00', endTime: '18:00' })
-    expect(isDealScopeLinkActive(l, monday17)).toBe(true)
-    expect(isDealScopeLinkActive(l, monday19)).toBe(false)
-    expect(isDealScopeLinkActive(l, tuesday17)).toBe(false)
-  })
-
-  it('overnight window (22:00–02:00) spans midnight from a valid day', () => {
-    const l = link({ daysValid: ['monday'], startTime: '22:00', endTime: '02:00' })
-    expect(isDealScopeLinkActive(l, new Date(2026, 5, 29, 23, 0))).toBe(true) // Mon 23:00
-    expect(isDealScopeLinkActive(l, new Date(2026, 5, 30, 1, 0))).toBe(true) // Tue 01:00 (after valid Mon)
-    expect(isDealScopeLinkActive(l, new Date(2026, 5, 30, 12, 0))).toBe(false) // Tue noon
   })
 })

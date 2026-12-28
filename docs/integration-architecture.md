@@ -28,7 +28,7 @@
 The picture above is the **deals** path. **Prices** take a second path that does not touch the live server (ADR-077):
 
 ```
-Erik's PC, daily:    Dutchie + Weedmaps menus ──▶ products.db (only on this PC)
+Erik's PC, daily:    Dutchie menus ──▶ products.db (only on this PC)
                      products.db ── deriveFactsRun.ts ──▶ server/data/derived/*.json
                      commit + push to master ──▶ Render redeploys with the new files
 ```
@@ -63,7 +63,7 @@ The Python scraper runs inside the Actions job (deals) and inside the daily Dutc
 
 ### 4. Daily price run → Server: committed files
 - **Type:** git push, no HTTP call to the site.
-- **Caller:** `scripts/derive-facts-local.ps1` on Erik's PC, after the Dutchie and Weedmaps price tasks.
+- **Caller:** `scripts/derive-facts-local.ps1` on Erik's PC, after the Dutchie price task. (The Weedmaps task is switched off since 2026-12-28, ADR-135.)
 - **Payload:** `server/data/derived/*.json`. The pages and `/api/value/*` read them; a missing file shows as empty, not as an error.
 - **If the PC is off:** the site keeps the last pushed prices, and `/status/prices` turns to an error after three days (ADR-122).
 

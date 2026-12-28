@@ -1,5 +1,7 @@
 # Derivation Engine PRD — Addendum
 
+> **Note, Dec 28, 2026:** cheapest-delivered (FR14) is no longer calculated (ADR-134), so a page or card on it would need that code back from git.
+
 Technical-how and rejected-alternative rationale that belongs downstream (architecture / substrate story), kept out of the capability-level PRD.
 
 ## Mechanism (owned by ADR-077 + the substrate story)

@@ -349,7 +349,7 @@ describe('transformProducts potency/effects/subcategory extraction', () => {
 describe('full pipeline: transform → normalize → merge (AC2, spec-potency-extraction)', () => {
   it('carries fixture potency end-to-end into a merged record with intact history', async () => {
     const { normalizeProduct } = await import('../utils/normalizeProduct.js')
-    const { applyProductObservations, getProduct } = await import('../utils/productsStore.js')
+    const { applyProductObservations } = await import('../utils/productsStore.js')
 
     const [rawProd] = transformProducts([page(fixtureProduct)])
     const rec = normalizeProduct(rawProd, 'kushmart-north', '2026-07-03T00:00:00.000Z')
@@ -362,7 +362,7 @@ describe('full pipeline: transform → normalize → merge (AC2, spec-potency-ex
     const prior = applyProductObservations({ lastUpdated: '', products: {} }, [prePotency], 'T1')
 
     const merged = applyProductObservations(prior, [rec], 'T2')
-    const p = getProduct(merged, 'kushmart-north', rec.productId)!
+    const p = merged.products[`kushmart-north::${rec.productId}`]!
     expect(p.thc).toEqual({ unit: 'PERCENTAGE', low: 21, high: 22 })
     expect(p.cbd).toEqual({ unit: 'PERCENTAGE', low: 0.04, high: 0.05 })
     expect(p.subcategory).toBe('singles')

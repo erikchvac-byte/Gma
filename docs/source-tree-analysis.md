@@ -85,7 +85,7 @@ server/
 │   ├── printStores.ts      # emits storeIds JSON for the CI matrix
 │   ├── alertGate.ts        # decides whether the hourly run turns red
 │   ├── commitBackSeed.ts   # writes the fresh deals back to data.json
-│   ├── scrapeProductsRun.ts / scrapeWeedmapsRun.ts  # nightly prices -> products.db
+│   ├── scrapeProductsRun.ts / scrapeWeedmapsRun.ts  # daily prices -> products.db (the Weedmaps task is off, ADR-135)
 │   ├── deriveFactsRun.ts   # products.db -> data/derived/*.json
 │   ├── <others>            # link check, citation, Reddit and mention tools
 │   └── copyData.mjs        # build step: copy data/ into dist/

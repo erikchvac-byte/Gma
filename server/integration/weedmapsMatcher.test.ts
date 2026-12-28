@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { transformWeedmapsProducts } from '../scrapers/_weedmaps.js'
 import { normalizeProduct } from '../utils/normalizeProduct.js'
 import { applyProductObservations } from '../utils/productsStore.js'
-import { buildDisparities, buildMatchReport } from '../utils/crossStoreValue.js'
+import { buildMatchReport } from '../utils/crossStoreValue.js'
 import type { ProductsFile, RawProduct } from '../types/index.js'
 
 // AC7 / AC8 — the wiring proof: a Weedmaps-sourced record and a Dutchie-sourced record for the
@@ -62,7 +62,7 @@ describe('Weedmaps → matcher integration (AC7)', () => {
       { raw: dutchieOgChem(), store: 'kushmart-north' }, // Dutchie store, price 14
     ])
 
-    const disparities = buildDisparities(file)
+    const disparities = buildMatchReport(file).disparities
     expect(disparities).toHaveLength(1)
     const d = disparities[0]
     expect(d.weightGrams).toBe(2)
@@ -84,7 +84,7 @@ describe('Weedmaps → matcher integration (AC7)', () => {
       { raw: dutchieOgChem({ productId: 'dutchie-kush', options: [{ option: '2g', basePrice: 12, specialPrice: null, quantityAvailable: 3 }] }), store: 'kushmart-north' },
     ])
 
-    const disparities = buildDisparities(file)
+    const disparities = buildMatchReport(file).disparities
     // exactly one disparity, across TWO distinct stores (not a 2020-vs-2020 self-disparity)
     expect(disparities).toHaveLength(1)
     const stores = disparities[0].storesCarrying

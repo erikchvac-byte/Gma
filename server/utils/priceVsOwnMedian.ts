@@ -111,8 +111,7 @@ function median(values: number[]): number {
 const usablePrice = (p: number | null): p is number => p !== null && Number.isFinite(p) && p > 0
 
 // Walk one series' usable price points, gap-tolerant and window-bounded. Returns the observed-day
-// values (today's included) and today's value if observed. Wrapped defensively like specialEvents/
-// brandPersonas: a series whose history can't be walked (malformed observedAt, all-future dates
+// values (today's included) and today's value if observed. Wrapped defensively: a series whose history can't be walked (malformed observedAt, all-future dates
 // landing past today) is treated as fully-gapped rather than aborting the derive run.
 function walkSeries(
   entries: PriceEntry[],

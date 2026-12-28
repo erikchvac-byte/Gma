@@ -2,7 +2,7 @@ import { parseGrams } from './normalizeProduct.js'
 import type { ProductRecord } from '../types/index.js'
 
 // Cross-store identity key (SPEC ai-search-data-strategy, Tier A item A1). This is
-// the keystone the cheapest-delivered index / brand matrix / AI-search surfacing all
+// the keystone the price comparisons and AI-search surfacing all
 // compose from: it makes the SAME product sold at different stores collapse to one
 // stable key while keeping CLEARLY different products apart.
 //

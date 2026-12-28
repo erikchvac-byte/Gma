@@ -591,6 +591,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 
 ### ADR-062: Cross-Store Value Matcher — proprietary same-product price-disparity dataset (A1 keystone)
 **Status**: Accepted (2026-06-28)
+**Amended by ADR-134 (2026-12-28)**: `buildDisparities` is gone; `buildMatchReport(...).disparities` gives the same rows. The brand matrix is no longer calculated.
 **Amended by ADR-131 (2026-12-28)**: inside ONE store, the usual price per gram may be used to choose which product gets the box for its type. It only decides the choice: no $/gram figure is shown or published, no product is called cheaper or better, and nothing is compared between stores. The gate below still binds the matcher and everything built on it.
 **Context**: The scraped product dataset (`products.json`, 2461 records / 16 stores) is commodity data any one store already holds. The AI-search/proprietary-data plan (`investigations/ai-search-data-strategy-investigation.md`) identifies item **A1** — matching the SAME product across DIFFERENT stores to emit a cross-store price-disparity fact — as the keystone the cheapest-delivered index, brand matrix, and AI-search surfacing all compose from. Prior investigations proved discount % is a flat storewide promo rate (no per-item signal, `fix6`) and that $/gram is honest ONLY same-product cross-store with quality held constant (`value-analysis` §4). The risk: a sloppy matcher that emits FALSE disparities (comparing different strains or mis-parsed weights) reintroduces exactly the "data that lies" the plan exists to avoid — the output's integrity IS the moat.
 **Decision**: A purely additive, read-only matcher over `ProductsFile`. (1) `server/utils/productMatchKey.ts` — `deriveMatchKey(rec)` builds a weight-free identity key `brand|strainToken|strainType|category` (unmatchable → explicit `{unmatched}` bucket, never dropped). `canonicalWeightGrams(option)` reuses `parseGrams` (ADR-054) then **snaps to the nearest standard cannabis weight within 2%** so `1/8oz` (3.54g) and `3.5g` both canonicalize to 3.5g (an eighth is an eighth), while `3.6g` stays distinct. (2) `server/utils/crossStoreValue.ts` — `buildMatchReport(file)` groups by `(identityKey, canonicalWeight)`, takes the latest observation's `specialPrice ?? basePrice`, reduces to the cheapest offer per store, requires ≥2 distinct stores, and emits `Disparity{matchKey,displayName,category,weightGrams,lowPrice,highPrice,spread,spreadPct,storesCarrying[]}` sorted by widest spread%. (3) `GET /api/value/disparities` (`valueRoute.ts`) serves the report private/internal, mirroring `productsRoute`. **Honesty gates:** records flagged `weight-mismatch`/`unparseable-weight`/`unparseable-pack` excluded entirely; same canonical weight only (no cross-weight, no whole-catalog $/gram leaderboard); price is the real price paid, never a discount %.
@@ -612,6 +613,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 
 ### ADR-064: Residential-IP commit-back for Weedmaps accrual (AI-search Phase 3)
 **Status**: Accepted (2026-06-29)
+**Amended by ADR-135 (2026-12-28)**: the nightly task is switched off. Weedmaps refuses requests from Q too since about 2026-08-01.
 **Context**: Phase 3 = let CAP-6 observations accrue days→weeks so B1 "vs own rolling median" trendlines become real. Weedmaps is the richest source, but the scheduled path is walled: a `workflow_dispatch` re-probe (2026-06-29, run 28406848309) returned **HTTP 406 on 44/44** requests from the GitHub-Actions runner, while the identical desktop-UA fetch returns 200 from Erik's residential IP — the block is IP-driven, not header-driven (gate caveat #4 CONFIRMED). The durable product store is the committed `server/data/products.json` (Render disk is ephemeral), so accrual must be driven from a residential machine and committed back. The 406 confirmation + DO-NOT-ENABLE hardening had been written on the un-merged `feat/weedmaps-source-wiring` branch and was **lost in the PR#44 squash-merge** — master still carried the soft "re-probe to confirm" language until this change.
 **Decision**: Add a committed PowerShell runner `scripts/scrape-weedmaps-local.ps1` that runs the **unchanged** `scrapeWeedmapsRun.ts` and mirrors the `scrape-weedmaps.yml` commit-back step locally: **hard-reset a dedicated worktree to `origin/master`** (guaranteed-clean base) → scrape → only if `products.json` changed, `git add` that ONE file, commit `…[skip ci]`, push `master`; a raced push is retried once on a rebased base, and a products.json rebase conflict is aborted + skipped (re-accrues next run). A one-time `scripts/setup-weedmaps-task.ps1` creates a **dedicated git worktree DETACHED at `origin/master`** (`~\Dev\Happy-weedmaps-ingest`), installs server deps there, and registers a daily `-StartWhenAvailable` Windows Scheduled Task. The GH-Actions `schedule:` stays disabled (re-enabling would 406 nightly); `workflow_dispatch` is kept only to re-probe the runner IP later.
 **Rationale**: A **worktree** (not Erik's working checkout, not a fresh clone per run) is the load-bearing choice — server deps install once, and a 3:30am unattended run can never collide with whatever branch/edits Erik has in flight in the main checkout. **Detached** (not a `master` branch checkout) so the main checkout can still `git checkout master` (git forbids one branch in two worktrees). The **hard-reset-to-`origin/master` base** (vs `pull --rebase` in place) is the second load-bearing choice surfaced by the parallel code review: a rebase conflict on the shared `products.json` (the Dutchie cron also commits it) would otherwise leave the worktree mid-rebase, and `productsStore.readProducts` is fail-soft → it would parse the conflict-markered file as **empty and truncate the whole longitudinal dataset**. Resetting to origin every run makes that state unreachable; a skipped run just re-accrues. `[skip ci]` + products.json-only exactly matches the existing Dutchie/Actions commit-back, so CI never retriggers (Render still redeploys the fresh file). Fail-soft per store + commit-only-on-change means a 406/offline night is a clean no-op. Reusing the scrape core verbatim keeps the matcher's zero-change contract (ADR-053/062) intact.
@@ -667,6 +669,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 
 ### ADR-070: Deal→SKU scope bridge (read-only third consumer joining the two decoupled pipelines)
 **Status**: Accepted (2026-07-01) — code complete incl. AC7 (Erik chose option B: private route built); story at `review`
+**Amended by ADR-134 (2026-12-28)**: `isDealScopeLinkActive` is removed, because nothing called it, and `isDealActive` is no longer exported. The links and their route stay.
 **Context**: A 2026-06-30 data-layer roundtable audit named the one relationship the model was missing: which in-store SKUs a free-text deal banner actually covers, and when. Deal banners live in `data.json` and `ProductRecord`s in `products.json` on separate cadences, deliberately decoupled (ADR-043/053). The honesty gate from `fix6-basePrice-verdict.md` is load-bearing: a banner `discountPct` is a flat storewide/brand promo rate with NO per-item signal, so a link must be EXPLANATORY + TEMPORAL ("this banner covers these SKUs, on these days/times"), never a savings computation.
 **Decision**: New pure, read-only module `server/utils/dealScope.ts` — a THIRD consumer modelled exactly on `crossStoreValue.ts`: reads both files, mutates neither, counts everything it cannot place. `parseDealScope(deal)` infers exactly one `DealScope` from the description (`storewide` | `category`+optional `weightGrams` | `unsupported-category` | `brand` (deferred stub) | `unresolved`); ambiguity resolves to `unresolved`, NEVER silently to storewide, and an out-of-catalog cue (edibles/drinks/…) wins over a storewide word so it is never fanned across the flower menu. `buildDealScopeLinks(data, products)` joins each banner to the SAME store's priced SKUs (weight-qualified scopes drop untrustworthy-weight records via the shared `EXCLUDED_FLAGS`) and returns a `DealScopeReport` with per-bucket bookkeeping (AC5 — every deal lands in exactly one counter, zero-match distinct from unresolved). `isDealScopeLinkActive` answers "on a banner deal right now" (AC3). New types in `server/types/index.ts`; NO field added to `Deal`/`ProductRecord`/`ProductsFile`, NO write path touched.
 **Rationale**: A read-only join preserves the ADR-043/053 decoupling while surfacing the missing relation. Weight snapping reuses `canonicalWeightGrams` (ADR-054 fractional-oz fix inherited); the honesty gates mirror `crossStoreValue.ts` so integrity stays single-sourced. **Reuse (code-review):** rather than duplicate the day/time-window logic, `isDealActive` in `filterActiveDeals.ts` was **exported** (param widened to `Pick<Deal,'daysValid'|'startTime'|'endTime'>`, so a full `Deal` still satisfies it and `filterActiveDeals` is byte-identical — the LOGIC is untouched, honoring AC6) and `isDealScopeLinkActive` now delegates to it, and `EXCLUDED_FLAGS` was exported from `crossStoreValue.ts` and imported — both eliminate copies that would otherwise drift.
@@ -835,6 +838,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 
 ### ADR-085: Cheapest-delivered INPUT fact — per-cell store offers + committed geo, no baked-in origin (derivation-2.2 / D7 / FR14)
 **Status**: Accepted
+**Amended by ADR-134 (2026-12-28)**: this fact is no longer calculated, because nothing read it. Module, tests and file are removed.
 **Date**: 2026-07-12
 **Context**: FR14 wants a "cheapest-delivered" value fact, but delivered cost = shelf price + round-trip gas, and ADR-057 made distance user-relative (measured from the visitor's GPS/ZIP, no fixed origin). So the derivation layer CANNOT honestly pre-pick a delivered winner — a farther store with a lower shelf price may win or lose once gas is added, and only the client knows where the shopper is. The layer must emit the INPUTS and let the client compose. Epic-3's delivered-value card is the consumer; the existing client `roundTripGasCost` (`client/src/utils/gasCost.ts`) is the verified-reusable composition surface.
 **Decision**: New pure fact `server/utils/cheapestDelivered.ts` (`buildCheapestDeliveredReport`) is the structural twin of 1.4 (`disparityRollups.ts`): a pure function of `(Disparity[], StoreGeoLookup)` that reuses the already-computed `report.disparities` oracle and the already-built `geoLookup` straight from the runner — NO second DB read, no product re-grouping, no weight re-parse, no price re-reduction. Per disparity it emits ONE delivered cell `{ matchKey, displayName, category, weightGrams, storeOffers[] }` carrying EVERY qualifying store's offer `{ dispensaryId, price, pricePerGram, lat, lng }` — never just the cheapest, because the delivered winner is user-location-dependent (the `storeOffers` array is sorted cheapest-shelf-first for deterministic diffs ONLY, carrying no delivered-winner claim). `price` is `DisparityStore.price` verbatim (already `specialPrice ?? basePrice`, sold-out excluded upstream); `pricePerGram = r4(price / weightGrams)`; lat/lng from the geo lookup, `null` + counted in `missingGeoCount` when unresolved (1.4 discipline — never defaulted to 0,0, offer never dropped). NO origin/distance/gas baked in at derivation time (ADR-057). Runner writes `server/data/derived/cheapest-delivered.json` LAST (1.2.5 write-ordering), enveloped; appended to `$derivedFiles` in `derive-facts-local.ps1` (load-bearing — an unlisted artifact is written but never committed, then wiped by the next `git reset --hard`).
@@ -846,6 +850,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 
 ### ADR-086: Regional price floor + availability gap — geo-clustered floors & category presence, no cross-product claim (derivation-2.3 / D8 / FR15)
 **Status**: Accepted
+**Amended by ADR-134 (2026-12-28)**: the store health check behind the gap rule is still calculated, but no longer written to a file.
 **Amended by ADR-131 (2026-12-28)**: this holds for the regional floors. The "top half" test of ADR-131 uses the middle price of one type and size in one store as an internal filter; it is never published.
 **Date**: 2026-07-12
 **Context**: FR15, the final Epic-2 accrual fact, wants "regional value" — cheapest-near-me and where coverage holes are — without a dishonest cross-product or whole-category price claim. It needs geographic grouping of stores, then a like-for-like price floor within each region, plus a category-level presence/absence signal. The store coordinates and the disparity oracle already exist in the runner from 1.4/2.2; extraction-health already exists from 1.2.5/1.7.
@@ -1206,6 +1211,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 
 ### ADR-119: Old data must look old — pinned scrape runner, `observedThrough`, server-side deal expiry
 **Status**: Accepted (2026-12-26)
+**Amended by ADR-134 (2026-12-28)**: `cheapest-delivered.json`, named in decision 2, is no longer calculated.
 **Amended by ADR-131 (2026-12-28)**: the strip that carried "Prices as of <date>" on the store card is gone. The card keeps that date once, under the boxes, and it is the time the newest price was seen (`observedThrough`).
 **Date**: 2026-12-26
 **Context**: Two data feeds stopped and the site kept presenting their last data as current. (1) **Deals:** no successful `scrape-ingest.yml` run since 2026-10-23, and the last seed commit is 2026-10-28. GitHub moved `ubuntu-latest` to Ubuntu 26.04 between 2026-10-19 and 2026-11-19; `playwright==1.60.0` cannot install Chromium there, so 17 of 18 store jobs failed at "Install scraper deps". (2) **Prices:** the nightly derive has run every day, but the newest price observation is from 2026-10-13. Pages dated prices by the envelope's `generatedAt`, which is when the calculation ran, so `/price-index` said "Prices observed as of December 26, 2026". Separately, the 24-hour deal expiry lived only in the client, so `/store/*` pages and the home page's crawler HTML still listed October deals as active. The alert gate checked `generatedAt` as well, so it never saw the price stop.
@@ -1232,6 +1238,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 
 ### ADR-121: An empty menu is not "no deals"; a failed scrape fails its task
 **Status**: Accepted (2026-12-26)
+**Amended by ADR-135 (2026-12-28)**: the nightly Weedmaps task is switched off, so it shows no failure any more.
 **Date**: 2026-12-26
 **Context**: Found while checking the first price run after ADR-120.
 - Jet Cannabis, Salish Coast Cannabis and The Vault (Silvana) returned no products. Their Dutchie embeds still open but say "Online ordering: coming soon" and list no products; `dutchie.com/dispensary/<name>` is "Page Not Found" for all three. The Vault and Salish Coast run menus of their own on their own sites, and Jet's site has a menu page of its own. Because the Dutchie embed answers with an empty specials list, ADR-083 recorded a proven "zero specials" every hour, and `/store/<id>` said "As of <today>, ... has no active deals right now" while Jet's site advertised 40% off storewide.
@@ -1262,6 +1269,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 
 ### ADR-123: New baseline document; code nothing used is removed
 **Status**: Accepted (2026-12-26)
+**Amended by ADR-134 and ADR-135 (2026-12-28)**: the six price files of point 3 are no longer written and the four functions only tests called are removed; the nightly Weedmaps task of point 4 is switched off.
 **Date**: 2026-12-26
 **Context**: After the Weedmaps loss and four sets of fixes in one day, the generated docs of June described a different site: a single data path, two endpoints, a ranking by true cost, the free Render plan. Erik asked for a clean-up, removal of dead code and a new baseline.
 **Decision**:
@@ -1275,6 +1283,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 
 ### ADR-124: Stores whose menus cannot be read are off the site
 **Status**: Accepted (2026-12-26). Replaces decision 1 of ADR-121.
+**Amended by ADR-134 (2026-12-28)**: the health check of decision 3 still covers these stores, but writes no file any more.
 **Date**: 2026-12-26
 **Context**: Jet Cannabis, Salish Coast Cannabis and The Vault left Dutchie, and Remedy Tulalip's site shows automated visitors a check (ADR-119, ADR-121). Each still had a `/store/<id>` page without deals, a place in the sitemap and in `llms.txt`, and Remedy caused the home page's "1 source unavailable" line. Erik: "Take the 4 pages down".
 **Decision**:
@@ -1411,6 +1420,41 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 - The code and the old log stay. To start again: a working Anthropic key or Perplexity credit, then enable the task.
 **Testing**: The task's state was read back on Q: disabled. The other five GmaS tasks are unchanged. Only documents changed in the project.
 
+### ADR-133: Security updates for the packages; the server's tests move to Vitest 4
+**Status**: Accepted (2026-12-28)
+**Date**: 2026-12-28
+**Context**: `npm audit` named 50 packages with known security problems: 2 in the root folder, 24 in `client/` and 24 in `server/`. The packages the live server is installed with counted 16 of them (1 critical). The rest are only used to build and test. Erik: "Do 1, 2, and 3", with this as number 1.
+**Decision**:
+1. The three lock files move to fixed versions inside the major versions already in use. Among them express's own parts, `axios`, `vite` and `undici`.
+2. One package needs a new major version: the server's test runner goes from Vitest 3 to 4, the version the client already uses. Vitest 4 no longer skips `dist/` by itself, so after a build it would also run the compiled copies of the tests, and some of those fail because they look for their files in the wrong folder. `server/vitest.config.mjs` leaves `dist/` out.
+3. Nine stay, all in `cheerio` and the packages it is made of (8 high, 1 moderate). 1.2.0 is the newest cheerio and it still asks for the old versions. Forcing the fixed ones on it was tried: cheerio then no longer starts. `npm audit fix --force` would go back to cheerio 0.22 and is not used.
+**Why the nine are bearable**: the web server never loads cheerio. Only the deals job on GitHub does, for the stores whose own web page it reads (Happy Time, Starbuds, Remedy Tulalip). The problems named are pages built to slow a reader down or stop it. That would cost one store's deals for that run, not the site.
+**Consequences**: 50 before, 9 after; for the live server's packages 16 before, 9 after, and none of the 9 is loaded there. When a newer cheerio is out, update it. The monthly version test (ADR-122) already tries the newest packages. The tasks on Q run from folders with their own installed packages (`Dev\Happy` and the task folders beside it), and no task updates those: that takes `npm install` in each one.
+**Testing**: Server and client tests and the full root build. The 37 pages of the sitemap and 17 other addresses were read from a server with the old packages and from one with the new: every answer was the same. The new one ran with cheerio taken out of its folder. `npm install` with npm 10 leaves the lock files as they are. npm 10 can't work out these updates itself (it crashes); npm 11 did.
+
+### ADR-134: Code and price files nothing uses are removed
+**Status**: Accepted (2026-12-28). Replaces point 3 of ADR-123 for the pieces named here.
+**Date**: 2026-12-28
+**Context**: ADR-123 kept six price files that are calculated every day and read by nothing, and four functions that only tests call. Erik decided on December 28 to remove them.
+**Decision**:
+1. No longer calculated: `brand-personas.json`, `brand-store-matrix.json`, `cheapest-delivered.json`, `new-arrival-dormancy.json` and `special-events.json`. Their code and tests are gone (`brandPersonas.ts`, `brandStoreMatrix.ts`, `cheapestDelivered.ts`, `newArrivalDormancy.ts`, `specialEvents.ts`), and `brandKey.ts`, which only two of them used.
+2. `extraction-health.json` is no longer written, but its calculation (`extractionHealth.ts`) stays, because it is used: when a store's collection looks broken, the area prices claim no gaps for that area (ADR-086). Its counts still go to the log on Q.
+3. Removed: `isDealScopeLinkActive`, `buildDisparities`, `getProduct` and `categoriesFrom`. The tests that went through the last three test the same rules without them.
+4. The six are off the publish list in `scripts/derive-facts-local.ps1`.
+5. The Reddit monitor names a tool for each kind of question. Two of those names pointed to files that are gone; they now name the price comparison it already takes its facts from.
+**Order that matters**: the six old files stay in `server/data/derived/` until the first calculation after publishing has run. The task on Q reads its publish list before it fetches the new code, so that one run still uses the old list, and git refuses the whole list when one file in it does not exist. Deleting the files at once would have cost a day of prices and opened the warning window.
+**Not changed**: the other entries of the "probably unused" list in `docs/baseline.md`, the Weedmaps code and the citation monitor's code.
+**Consequences**: Visitors see no difference. The price database keeps everything, so each of the five can be built again from the code in git, with its history.
+**Testing**: Server and client tests and the full root build. The same made-up price database went through the calculation before and after: the six files that stay came out the same, one area with a store in trouble included.
+
+### ADR-135: The nightly Weedmaps task is switched off
+**Status**: Accepted (2026-12-28). Replaces point 4 of ADR-123 for the task.
+**Date**: 2026-12-28
+**Context**: Weedmaps has refused every request since about August 1 (HTTP 406, ADR-121). The task still ran every night and failed every time.
+**Decision**: Erik switched it off. The Windows task "GmaS Weedmaps Ingest" is disabled, not deleted. The code stays, and the calculation still reads its store list.
+**Consequences**: No price changes, because the task brought none. The warning window skips disabled tasks. To start again, Weedmaps has to allow it first; then enable the task.
+**Testing**: The task's state was read back on Q: disabled. Dutchie Ingest, Derive Facts, Store Link Check and the Reddit monitor are still on.
+
 ---
 
 ## Technical Constraints
@@ -1487,6 +1531,9 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 
 ## Change Log
 
+| 2026-12-28 | **ADR-135 — the nightly Weedmaps task is switched off.** Weedmaps refused every request since about August 1. The code stays. |
+| 2026-12-28 | **ADR-134 — unused code and price files removed.** Five price files with their code, the file (not the calculation) of the store health check, `brandKey.ts` and four functions that only tests called. |
+| 2026-12-28 | **ADR-133 — security updates.** Packages with known problems: 50 before, 9 after, all nine in cheerio, which the web server doesn't load. Server tests on Vitest 4. New: `server/vitest.config.mjs`. |
 | 2026-12-28 | **ADR-132 — the AI citation monitor is switched off.** Its weekly runs had failed since November 2. The citation-share report and the search for mentions without a link stop with it. The code stays. |
 | 2026-12-28 | **ADR-131 — product boxes on the store card.** At most one per product type: at least 30% below its own usual price there, top half by usual price, highest usual price for the smallest amount. They replace the "Real price drops" strip on the card. New: `server/utils/priceDropPicks.ts`, `price-drop-picks.json`, `/api/value/price-drop-picks`, `usePriceDropPicks`, `pickTypes.ts`, `DropBoxes`. Removed: `ValueDropStrip`, `useValueDrops`. Rows below that describe the strip describe the card before this change. |
 | 2026-12-26 | **ADR-124 — four stores off the site.** Jet Cannabis, Salish Coast, The Vault and Remedy Tulalip: pages answer 404, and nothing else on the site lists them. One list: `server/utils/takenDownStores.ts`. `unreadableMenus.ts` removed. |

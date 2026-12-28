@@ -29,9 +29,9 @@ export const INTENT_ROUTES: Record<number, IntentRoute> = {
   1: { label: "where's it cheapest near me", routedTool: 'opportunity-finder (regional-floor)' },
   2: { label: 'anyone tried [brand]?', routedTool: 'unlinked-mention-finder' },
   3: { label: 'prices are insane', routedTool: 'opportunity-finder (price-spread)' },
-  4: { label: 'worth the drive to save $X? (flagship)', routedTool: 'cheapest-delivered fact' },
+  4: { label: 'worth the drive to save $X? (flagship)', routedTool: 'opportunity-finder (price-spread)' },
   5: { label: 'is this deal still live?', routedTool: 'freshness-gated status' },
-  6: { label: 'which store carries [brand] cheapest', routedTool: 'brand→store matrix' },
+  6: { label: 'which store carries [brand] cheapest', routedTool: 'opportunity-finder (price-spread)' },
 }
 // Intents that ask about a NAMED brand/product — a fact about some other product is a non-answer
 // for these, so the alert is honestly suppressed unless the fact concerns that brand.

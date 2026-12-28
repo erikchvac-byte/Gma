@@ -5,6 +5,8 @@ created: 2026-07-06
 updated: 2026-07-06
 ---
 
+> **Note, Dec 28, 2026:** FR8, FR9, FR10, FR12 and FR14 were built and are no longer calculated, because no page used them (ADR-134).
+
 # Derivation Engine — Product Requirements
 
 **Project:** Gma's Helper (GmaS) · **Author:** John (PM), facilitating Erik · **Date:** 2026-07-06

@@ -27,9 +27,9 @@ A category is a Dutchie-verbatim `type` string (e.g. `Flower`, `Edible`, `Concen
 |---|-----------|------|------------------|-------------------|
 | A1 | `DEFAULT_PRODUCT_CATEGORIES` | `server/scrapers/_dutchieProducts.ts:21` | Collection allowlist — what Dutchie extraction keeps | **Source of truth.** Everything downstream imports this. |
 | A2 | Weedmaps `CATEGORY_RULES` + `DEFAULT_CATEGORY_SLUGS` | `server/scrapers/_weedmaps.ts` | Cross-source vocab: maps Weedmaps ancestry → the same category strings; `LaunchCategory` is derived from A1 | Imports A1; rules are ordered (word-bounded cues **before** vape/flower to block mg-as-grams misfiling) |
-| A3 | `WEIGHT_BASED_CATEGORIES` | `server/utils/normalizeProduct.ts:24` | Which categories get a true weight/`$-per-gram` axis. Non-weight categories get null weight fields and **no** `unparseable-weight` flag (Honest Math) | Exported; imported by A4, A5, and the derive runner |
-| A4 | Matcher gate | `server/utils/crossStoreValue.ts:178` | Skips non-weight categories before disparity grouping; counts them in `nonComparableCategoryCount` | Imports A3 (the matcher re-parses labels itself, so it needs its own gate) |
-| A5 | Derive runner gate | `server/scripts/deriveFactsRun.ts:326` | Same `WEIGHT_BASED_CATEGORIES` + `EXCLUDED_FLAGS` gate applied when building facts | Imports A3 |
+| A3 | `WEIGHT_BASED_CATEGORIES` | `server/utils/normalizeProduct.ts:24` | Which categories get a true weight/`$-per-gram` axis. Non-weight categories get null weight fields and **no** `unparseable-weight` flag (Honest Math) | Exported; imported by A4 and A5 |
+| A4 | Matcher gate | `server/utils/crossStoreValue.ts` (`buildMatchReport`) | Skips non-weight categories before disparity grouping; counts them in `nonComparableCategoryCount` | Imports A3 (the matcher re-parses labels itself, so it needs its own gate) |
+| A5 | Product box gate | `server/utils/priceDropPicks.ts` | Same `WEIGHT_BASED_CATEGORIES` + `EXCLUDED_FLAGS` gate for the size of a product. The derive runner itself has no gate any more (ADR-134) | Imports A3 |
 | A6 | `ScrapedCategory` / `BANNER_LINKABLE_CATEGORIES` | `server/types/index.ts`, `server/utils/dealScope.ts:148` | The deliberately *narrower* set of categories deal banners are allowed to link to. Widening collection must **not** silently widen the banner bridge | Separate set on purpose — a decision, not a mirror of A1 |
 | A7 | Coupling guard test | `server/utils/normalizeProduct.test.ts:214` | Fails if `WEIGHT_BASED_CATEGORIES` isn't a subset of `DEFAULT_PRODUCT_CATEGORIES` | CI invariant (principle #2) |
 | A8 | Sitemap / `/llms.txt` / `/compare` | `server/routes/sitemapRoute.ts`, `compareRoute.ts` | Per-category crawlable URLs | **Automatic** (principle #1) — reads rollups, no manual edit needed |
@@ -74,4 +74,5 @@ A category is a Dutchie-verbatim `type` string (e.g. `Flower`, `Edible`, `Concen
 
 ## Change Log
 
+- **2026-12-28** — A5 now names the product boxes; the runner's own gate went with the brand matrix (ADR-134). **Taking a fact away:** first stop writing it and take it off `$derivedFiles`, publish, let one calculation run on Q, and only then delete the old file. The task reads its list before it fetches the new code, and git refuses the whole list when a file in it is gone.
 - **2026-08-08** — Initial draft. Extracted the category touchpoint map from `spec-category-expansion.md` and the derived-fact chain from `valueRoute.ts` / `derive-facts-local.ps1`; codified the "fan-out > guard test > checklist" ranking.

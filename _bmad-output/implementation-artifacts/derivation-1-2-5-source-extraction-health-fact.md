@@ -2,6 +2,8 @@
 baseline_commit: 8223cf123da1cc2889b835a76533b41ed869e4eb
 ---
 
+> **Note, Dec 28, 2026:** the check itself stays, because the area prices use it. It is no longer written to `extraction-health.json`, which nothing read (ADR-134).
+
 # Story derivation-1.2.5: Source/extraction-health fact
 
 Status: done

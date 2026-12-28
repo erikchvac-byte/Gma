@@ -2,6 +2,8 @@
 baseline_commit: 2cfe08126de3fb52c4efdb2699f8d21e393ee5ae
 ---
 
+> **Note, Dec 28, 2026:** this fact (`new-arrival-dormancy.json`) is no longer calculated, because no page used it. Its code and tests are removed (ADR-134); they can be brought back from git.
+
 # Story derivation-1.7: New-arrival & dormancy feed (D3)
 
 Status: review

@@ -136,7 +136,7 @@ export interface ProductsFile {
 // --- Cross-store value matcher (SPEC ai-search-data-strategy, Tier A item A1) ----
 // The keystone proprietary fact: the SAME product priced across DIFFERENT stores.
 // Additive + read-only — never touches Deal, /api/data, or the ProductsFile write
-// path. Built by `buildDisparities` (server/utils/crossStoreValue.ts).
+// path. Built by `buildMatchReport` (server/utils/crossStoreValue.ts).
 
 // One store's offer within a disparity, at the canonical weight. `price` is the real
 // price paid: latest observation's `specialPrice ?? basePrice` (fix6 — discount % is

@@ -12,7 +12,7 @@
        -StartWhenAvailable means a missed run (PC off) simply runs at next wake.
 
   This is the third of the "schedule the three" tasks the runbook (docs/products-local-sqlite-ingest.md)
-  left as a manual TODO. It runs AFTER both feeders (Weedmaps 03:30, Dutchie 10:00) so it
+  left as a manual TODO. It runs AFTER both feeders (Weedmaps 03:30, off since ADR-135; Dutchie 10:00) so it
   reads a freshly-accrued products.db, then commits + pushes the small derived facts to master.
 
   The task runs as the current user when logged on (no stored credentials / prompts). Re-running this

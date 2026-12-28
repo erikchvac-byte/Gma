@@ -2,6 +2,8 @@
 baseline_commit: c93e9abfb6a40e2b48da14e0efa3f9b95e34c428
 ---
 
+> **Note, Dec 28, 2026:** this fact (`special-events.json`) is no longer calculated, because no page used it. Its code and tests are removed (ADR-134); they can be brought back from git.
+
 # Story derivation-1.3: Special start/end event detection (D1)
 
 Status: done

@@ -26,7 +26,7 @@ purpose: "Token-efficient context for downstream PRD creation"
 - Confirmed true + public-safe (Erik): no paid placement, no data selling, no revenue model yet.
 
 ## Requirements signals (for PRD)
-- Auto-generate the weekly Index page from existing derived JSON (regional-price-floor.json, disparities.json, disparity-rollups.json, price-vs-own-median.json, cheapest-delivered.json). Must be code, not manual labor.
+- Auto-generate the weekly Index page from existing derived JSON (regional-price-floor.json, disparities.json, disparity-rollups.json, price-vs-own-median.json; cheapest-delivered.json is no longer calculated, ADR-134). Must be code, not manual labor.
 - Each weekly report = a permanent, dated page (permanence + date = what AI/search need to cite).
 - GEO hardening: FAQ schema (JSON-LD), comparison tables, one bolded proprietary stat, visible "updated [date]" — Perplexity re-indexes within hours.
 - Extend the existing staleness gate (ADR-086/111) to the PUBLIC surface: a stale price must NEVER be published as a current floor. Published+cited wrong price = credibility + possible legal liability.

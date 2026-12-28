@@ -349,7 +349,7 @@ describe('buildRegionalPriceFloorReport (derivation-2.3)', () => {
       )
       const near = report.clusters.find((c) => c.clusterId === 'store-a')!
       // A broken member store means "no store here carries Edible" could be the hole talking —
-      // the absence claim is suppressed, flagged, and counted (1.7 suppression pattern).
+      // the absence claim is suppressed, flagged, and counted.
       expect(near.gapsSuppressed).toBe(true)
       expect(near.availabilityGaps).toEqual([])
       expect(report.suppressedGapClusterCount).toBe(1)
@@ -393,7 +393,7 @@ describe('buildRegionalPriceFloorReport (derivation-2.3)', () => {
 
   // FR16 / decision-F gate (NFR6): floors reuse the shared Disparity/DisparityStore (narrowed once
   // upstream — no pair, no rate, no potency) and presence is a two-field record — so the banner-rate
-  // or potency breach literally does not typecheck (pattern: brandStoreMatrix.test.ts:170-178).
+  // or potency breach literally does not typecheck.
   it('decision F: potency, discount rate, and the base/special price pair are unreachable on the input types', () => {
     const store: DisparityStore = { dispensaryId: 's', price: 25, quantityAvailable: null }
     // @ts-expect-error thc is not a field on DisparityStore (potency hidden — Gate 5)

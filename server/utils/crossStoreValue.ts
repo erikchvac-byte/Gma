@@ -335,9 +335,3 @@ export function buildMatchReport(file: ProductsFile, opts: MatchReportOptions = 
     ),
   }
 }
-
-// The disparity dataset (AC2). Thin wrapper over buildMatchReport for consumers that
-// only need the rows (e.g. the private route).
-export function buildDisparities(file: ProductsFile): Disparity[] {
-  return buildMatchReport(file).disparities
-}
