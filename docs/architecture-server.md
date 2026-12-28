@@ -40,6 +40,8 @@ prod: express.static(client/dist) + shellRoute for / and RegExp /^(?!\/api).*/
 boot: refreshGasPrice() now, then every 24h
 ```
 
+The text pages (`/about`, `/price-index`, `/store`, `/stores`, `/compare`) share one light look, `utils/pageStyle.ts`, with the values of the app's `tokens.css` (ADR-144).
+
 ## Endpoints
 
 See [API Contracts](./api-contracts.md) for full request/response detail.

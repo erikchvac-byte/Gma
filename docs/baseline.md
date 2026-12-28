@@ -42,6 +42,8 @@ All pages come from one web server on Render (`server/index.ts`). The code for e
 | `/status/deals`, `/status/prices` | OK while the data is current, an error when it is old. For an outside monitor. | `statusRoute.ts` | Both sets |
 | `/healthz` | Says only that the server is up | `healthzRoute.ts` | None |
 
+The home page and the text pages have the same light look (ADR-042, ADR-144).
+
 A deal older than 24 hours is not shown. The store then reads "No current deals".
 
 Addresses that only programs use:

@@ -1598,8 +1598,25 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 9. The `LocalBusiness` data gains `telephone` and `openingHoursSpecification`, exactly what the page shows. Still no `Offer` or `Product`.
 **Rules checked**: as in ADR-141. Address, phone and hours are facts about a place and no offer; the 21+ words stay on the page. The visible link on the card settles the open point on hidden links in ADR-142.
 **Judgment, not measured**: the place of the link on the card, leaving the name's link as it is, and one line each for payment, parking and access. The site has too few visitors for a test of its own.
-**Seen and left as it is**: the text pages (`/store`, `/stores`, `/compare`, `/price-index`, `/about`) are dark, the home page is light (ADR-042), so the step from a card to the page changes the look. That is a change of its own and Erik's choice.
+**Seen and left as it is**: the text pages (`/store`, `/stores`, `/compare`, `/price-index`, `/about`) are dark, the home page is light (ADR-042), so the step from a card to the page changes the look. That is a change of its own and Erik's choice. (Done in ADR-144.)
 **Testing**: Tests for the link on both cards and for no link without a page, for the open line around opening, closing, midnight, holidays and an old tab, for the script as the browser runs it, for the order on the page, for unknown and old hours and for the 14 real pages against the list; all client and server tests, the full root build and the built server.
+
+---
+
+### ADR-144: The text pages get the light look of the home page
+**Status**: Accepted (2026-12-28). Extends ADR-042 to the server-rendered pages; settles the open point of ADR-143.
+**Date**: 2026-12-28
+**Context**: The text pages (`/store`, `/stores`, `/compare`, `/price-index`, `/about`) were still dark with teal links, the look before ADR-042, while the home page is light. Since ADR-143 every deal card leads to a store page, so visitors went from light to dark. Asked about the store, county and price pages, Erik answered: "Make them light".
+**Decision**:
+1. One file, `server/utils/pageStyle.ts`, holds the look for all text pages: colors, letters, headings, links and the focus ring. Before, three files each had their own copy. A page adds only the rules that no other page needs.
+2. The values are those of `tokens.css`, under the same names. The pages don't load the app's stylesheet, because it would hold up a page of text for rules it doesn't use. `pageStyle.test.ts` compares the copy with `tokens.css`, so a later change of color can't leave these pages behind again.
+3. The letters are the app's (Space Grotesk for headings, Plus Jakarta Sans for text), from the same address as in `client/index.html` and loaded the same way (ADR-081): the text never waits for them, and a visitor coming from a card already has them.
+4. The three buttons on a store page are white with a gray edge and green words, like the app's fields and cards. Links in running text stay underlined, so color isn't the only sign.
+5. `/about` is changed too, though the question to Erik didn't name it: it would have been the only dark page left, and every text page links to it.
+6. "Store not found" had no look at all and now has this one.
+**Checked**: every text color on both backgrounds has at least 4.5 to 1 (WCAG 2.2 AA); the test counts it. Small text is 14 px or more, as DESIGN.md asks (it was 13.6 on the store pages). No word, link or piece of data on the pages changed.
+**Seen and left as it is**: the home page still asks phone browsers for a dark top bar (`theme-color` `#0E1417` in `client/index.html`, left from the dark look). The text pages now ask for the paper color.
+**Testing**: `pageStyle.test.ts` (same values as the app, contrast, every kind of text page is light and uses no color of its own); all client and server tests, the full root build and the built server.
 
 ---
 
@@ -1677,6 +1694,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 
 ## Change Log
 
+| 2026-12-28 | **ADR-144 — the text pages are light, like the home page.** One shared file (`server/utils/pageStyle.ts`) with the app's colors and letters, checked against `tokens.css` by a test. |
 | 2026-12-28 | **ADR-143 — cards lead to the store's page; the page starts with open or not, address, directions, phone and hours.** "Open until" is worked out in the browser, website clicks on the page count as `store_click`. |
 | 2026-12-28 | **ADR-142 — steady links to store, area and county pages.** The home page text links every store that has a page, deal or not; a page for a type in an area links to its area; a store page links to its county. |
 | 2026-12-28 | **ADR-141 — the price pages link to the areas, the price index and the stores.** `/compare` leads to every area and to `/price-index`; store names in price rows lead to their page; the 21+ words are on every price page. |

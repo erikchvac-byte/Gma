@@ -6,6 +6,7 @@ import { readPriceVsOwnMedian } from './valueRoute.js'
 import { readRegions } from './compareRoute.js'
 import { parseCity, regionForStore, type Region } from '../utils/regionModel.js'
 import { AGE_NOTICE } from '../utils/renderShellBody.js'
+import { pageStyleTags } from '../utils/pageStyle.js'
 import { positioningDisclaimerHtml } from '../utils/positioningDisclaimer.js'
 import { areDealsExpired } from '../utils/dealExpiry.js'
 import { GA_HEAD_SNIPPET } from './gaSnippet.js'
@@ -169,27 +170,17 @@ export function buildStoreJsonLd(
   return jsonLd
 }
 
-const PAGE_STYLE = `body {
-        margin: 0;
-        background: #0E1417;
-        color: #e6edf0;
-        font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-        line-height: 1.6;
-      }
-      main { max-width: 680px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
-      h1 { font-size: 1.6rem; line-height: 1.3; }
-      h2 { font-size: 1.2rem; margin-top: 2.25rem; }
-      a { color: #35c2a0; }
-      .open { font-size: 1.15rem; font-weight: 600; margin: 0; }
-      .addr { color: #b6c2c6; margin: 0.15rem 0 0; }
+const PAGE_CSS = `main { max-width: 680px; }
+      .open { font-family: var(--font-head); font-size: 1.15rem; font-weight: 600; margin: 0; }
+      .addr { color: var(--tw-text-muted); margin: 0.15rem 0 0; }
       .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.75rem 0; }
-      .actions a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.9rem; border: 1px solid #2b6f60; border-radius: 13px; text-decoration: none; }
+      .actions a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.9rem; background: var(--surface); border: 1px solid var(--tw-border-strong); border-radius: 13px; font-weight: 500; text-decoration: none; }
+      .actions a:hover { border-color: var(--accent); }
       .facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.15rem 1rem; margin: 0; }
-      .facts dt { color: #8a9aa0; }
+      .facts dt { color: var(--tw-text-muted); }
       .facts dd { margin: 0; }
-      .checked { margin: 0.35rem 0 0; font-size: 0.85rem; color: #8a9aa0; }
-      .lede { border-left: 3px solid #35c2a0; padding-left: 1rem; color: #d7e0e3; }
-      .notice { margin-top: 2.5rem; font-size: 0.85rem; color: #8a9aa0; }`
+      .checked { margin: 0.35rem 0 0; font-size: 0.875rem; color: var(--tw-text-muted); }
+      .notice { margin-top: 2.5rem; font-size: 0.875rem; color: var(--tw-text-muted); }`
 
 // "Month D, YYYY" in Pacific (the app's TZ) from a store's lastFetchedAt. Empty
 // string when unparseable OR before 2021 (the never-ingested seed sentinel), so the
@@ -389,7 +380,6 @@ export function renderStoreHtml(
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0E1417" />
     ${GA_HEAD_SNIPPET}
     <title>${escapeHtml(title)}</title>
     <meta name="description" content="${escapeAttr(description)}" />
@@ -397,9 +387,7 @@ export function renderStoreHtml(
     ${socialMetaTags({ title, description, url: canonicalUrl })}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <script type="application/ld+json">${jsonLdScript(buildStoreJsonLd(store, canonicalUrl, { website, phone: listed?.phone, hours }))}</script>
-    <style>
-      ${PAGE_STYLE}
-    </style>
+    ${pageStyleTags(PAGE_CSS)}
   </head>
   <body>
     <main>
@@ -434,9 +422,10 @@ function notFoundHtml(): string {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Store not found | Gmas List</title>
+    ${pageStyleTags(PAGE_CSS)}
   </head>
   <body>
-    <main style="max-width:680px;margin:0 auto;padding:2.5rem 1.25rem;font-family:system-ui,sans-serif">
+    <main>
       <h1>Store not found</h1>
       <p>We do not have a page for that store. <a href="/">Back to the deals</a>.</p>
     </main>

@@ -3,6 +3,7 @@ import type { StoreRollup } from './disparityRollups.js'
 import { socialMetaTags } from './socialMeta.js'
 import { GA_HEAD_SNIPPET } from '../routes/gaSnippet.js'
 import { positioningDisclaimerHtml } from './positioningDisclaimer.js'
+import { pageStyleTags } from './pageStyle.js'
 
 // Shared server-rendered-page primitives for the public SEO / AI-search surfaces
 // (/compare, /price-index). Extracted from compareRoute.ts (behavior-preserving —
@@ -64,7 +65,12 @@ export function formatUsd(n: number): string {
 // A single JSON-LD object (a schema.org node). `page()` accepts one or a list.
 export type JsonLd = Record<string, unknown>
 
-// Assemble a full HTML document with the shared dark styling + a JSON-LD block.
+const PAGE_CSS = `ul { padding-left: 1.1rem; }
+      li { margin: 0.35rem 0; }
+      .accounting { color: var(--tw-text-muted); font-size: 0.9rem; margin-top: 2.5rem; }
+      .disclaimer { color: var(--tw-text-muted); font-size: 0.9rem; margin-top: 2.5rem; border-top: 1px solid var(--tw-border); padding-top: 1.25rem; }`
+
+// Assemble a full HTML document with the app's light look (pageStyle.ts) + a JSON-LD block.
 // `jsonLd` accepts either one object (a single <script>) or an array (one <script>
 // per entry) so a page can emit both a Dataset and a FAQPage without a bespoke shell.
 // Typed as JsonLd|JsonLd[] (not `unknown`) and falsy entries are dropped, so a builder
@@ -86,7 +92,6 @@ export function page(opts: {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0E1417" />
     ${GA_HEAD_SNIPPET}
     <title>${escapeHtml(opts.title)}</title>
     <meta name="description" content="${escapeAttr(opts.description)}" />
@@ -94,24 +99,7 @@ export function page(opts: {
     ${socialMetaTags({ title: opts.title, description: opts.description, url: opts.canonical })}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     ${jsonLdBlocks}
-    <style>
-      body {
-        margin: 0;
-        background: #0E1417;
-        color: #e6edf0;
-        font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-        line-height: 1.6;
-      }
-      main { max-width: 760px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
-      h1 { font-size: 1.6rem; line-height: 1.3; }
-      h2 { font-size: 1.2rem; margin-top: 2.25rem; }
-      a { color: #35c2a0; }
-      .lede { border-left: 3px solid #35c2a0; padding-left: 1rem; }
-      ul { padding-left: 1.1rem; }
-      li { margin: 0.35rem 0; }
-      .accounting { color: #9fb0b5; font-size: 0.9rem; margin-top: 2.5rem; }
-      .disclaimer { color: #9fb0b5; font-size: 0.9rem; margin-top: 2.5rem; border-top: 1px solid #223; padding-top: 1.25rem; }
-    </style>
+    ${pageStyleTags(PAGE_CSS)}
   </head>
   <body>
     <main>

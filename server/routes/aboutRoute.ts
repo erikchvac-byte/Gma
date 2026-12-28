@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express'
 import { GA_HEAD_SNIPPET } from './gaSnippet.js'
+import { pageStyleTags } from '../utils/pageStyle.js'
 import { socialMetaTags } from '../utils/socialMeta.js'
 
 // Server-rendered About + FAQ page (spec-ai-search-about-faq). This is the
@@ -149,12 +150,14 @@ const faqSectionHtml = FAQ_ITEMS.map(
 ).join('\n')
 
 // Built once at module load — the page is fully static.
+const PAGE_CSS = `main { max-width: 680px; }
+      .entity { border-left: 3px solid var(--accent); padding-left: 1rem; }`
+
 const ABOUT_HTML = `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0E1417" />
     ${GA_HEAD_SNIPPET}
     <title>About Gmas List | Cannabis Deals Worth the Drive</title>
     <meta
@@ -173,21 +176,7 @@ const ABOUT_HTML = `<!doctype html>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <script type="application/ld+json">${jsonLdScript(serviceJsonLd)}</script>
     <script type="application/ld+json">${jsonLdScript(faqJsonLd)}</script>
-    <style>
-      body {
-        margin: 0;
-        background: #0E1417;
-        color: #e6edf0;
-        font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-        line-height: 1.6;
-      }
-      main { max-width: 680px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
-      h1 { font-size: 1.6rem; line-height: 1.3; }
-      h2 { font-size: 1.2rem; margin-top: 2.25rem; }
-      h3 { font-size: 1rem; margin-top: 1.75rem; }
-      a { color: #35c2a0; }
-      .entity { border-left: 3px solid #35c2a0; padding-left: 1rem; }
-    </style>
+    ${pageStyleTags(PAGE_CSS)}
   </head>
   <body>
     <main>
