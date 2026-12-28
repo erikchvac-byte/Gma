@@ -1,9 +1,13 @@
 import waCentroids from '../data/zipCentroids.wa.json'
 
-// Committed Census 2024 ZCTA centroid table, WA only (public domain). The build
-// script filters the national Gazetteer to GEOIDs 98001–99403 that fall inside
-// the WA bounding box (lat 45.5–49.0, lng −124.85 to −116.9). WA-only is by
-// design (SPEC non-goal: no national coverage) — a non-WA ZIP is "not
+// Committed starting point for each of the 605 WA ZIP codes the site knows (ADR-136).
+// Miles start from here when a visitor types a ZIP, so the point is where the homes
+// are and not the middle of the land: 98274 reaches far into the hills, and its
+// middle is 12 miles from a store that is 3 miles from the homes. Three sources,
+// all public: HUD's population-weighted points (511 ZIPs), the Census point of the
+// town where HUD has none or puts it outside the ZIP (25), and the middle of the
+// area where neither exists, mostly tiny ZIPs (69). Per ZIP: docs/zip-starting-points.md.
+// WA-only is by design (SPEC non-goal: no national coverage): a non-WA ZIP is "not
 // recognized" and resolves to the honest no-location state, never a guess.
 const CENTROIDS: Record<string, { lat: number; lng: number }> = waCentroids
 

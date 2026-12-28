@@ -46,7 +46,7 @@ Reusable design-system building blocks (exported via `ui/index.ts`):
 | `useFuelEconomy` | Vehicle/MPG data helper. |
 | `useLocalStorage` | Generic persisted-state hook. |
 | `useNow` | Ticking "now" for time-window/countdown logic. |
-| `useLocation` | Resolve + persist the user's location (GPS or WA ZIP → coords); drives distance (ADR-057). |
+| `useLocation` | Resolve + persist the user's location (GPS or WA ZIP → coords); drives distance (ADR-057). A saved ZIP is looked up again on every visit (ADR-136). |
 | `usePriceDropPicks` | Read the picks for the product boxes, already chosen by the daily calculation (ADR-131). |
 
 ## Logic utilities (`utils/`)

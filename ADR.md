@@ -542,6 +542,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 
 ### ADR-057: User-Relative Distance via Device GPS + WA ZIP Centroids — Retire Fixed-Origin Distance (ADR-008/011)
 **Status**: Accepted (2026-06-26) — supersedes ADR-008 and ADR-011 (fixed-origin, hardcoded `distanceMiles`)
+**Amended by ADR-136 (2026-12-28)**: a typed ZIP starts at the middle of its homes, not of its land, and a saved ZIP is looked up again on every visit.
 **Amended by ADR-131 (2026-12-28)**: the product boxes sit below the gas line. On a card without one (no location, or a store without a position) they sit directly below the store header.
 **Context**: Chunk 2 of `SPEC-location-distance-and-card-revisions` (CAP-2 + CAP-3, the rest of ADR-044 #2/#3). The 4 original stores carried a single fixed-origin distance (from ZIP 98270, ADR-008/011) identical for every visitor — a Honest-Math violation (ADR-007/009): exact-looking, meaningless to anyone not in Marysville. All 20 stores already carry committed `lat`/`lng` (ADR-044). No paid services / API keys allowed (Render free).
 **Decision**: (1) **Location input — two doors** (Erik-confirmed placement): a first-run onboarding step after the age gate AND a persistent top-of-feed `LocationBar`, both driving one `useLocation` hook. Door A = browser Geolocation (one tap, exact, any region); Door B = a typed WA ZIP resolved against a committed Census-2024 ZCTA centroid table (`client/src/data/zipCentroids.wa.json`, 605 WA ZIPs, public domain, filtered to GEOID 98001–99403 ∩ WA bounds). A non-WA/garbage ZIP → honest no-location state (no number, no crash). Location persists in `localStorage` (`gma_location`), validated at the use site like `gma_vehicle_mpg`. (2) **One transform** `applyUserDistance` REPLACES every store's `distanceMiles` = `haversine(user, store) × 1.3` road factor, run once in `DealFeed` before the radius filter / nearest-first sort / render — so all existing consumers and the existing `roundTripGasCost` are untouched. With no location (or no store coords) it STRIPS `distanceMiles` → no pill, no gas line anywhere; deals still list (CAP-2, ADR-043). (3) **Carry-in (ADR-044 #1):** `normalizeDispensaries` now STRIPS a present-but-non-finite `lat`/`lng` but KEEPS the store + its deals — coords are deals-first enrichment like `address`, NOT a drop gate (deviation from mechanism.md's "mirror the distanceMiles drop", Erik/advisor-aligned).
@@ -1455,12 +1456,28 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 **Consequences**: No price changes, because the task brought none. The warning window skips disabled tasks. To start again, Weedmaps has to allow it first; then enable the task.
 **Testing**: The task's state was read back on Q: disabled. Dutchie Ingest, Derive Facts, Store Link Check and the Reddit monitor are still on.
 
+### ADR-136: A checked list of every store, and ZIP codes that start where people live
+**Status**: Accepted (2026-12-28). Changes the ZIP part of ADR-057.
+**Date**: 2026-12-28
+**Context**: Erik chose a complete store finder as the next direction, and asked for its first two pieces: a checked list of every store with address and opening hours, and correct miles. The site knew 14 of the 107 stores in the four counties and no store's hours. A typed ZIP code started at the middle of its land, so 98274 showed 12.0 miles to a store that is about 3 miles from the homes there.
+**Decision**:
+1. `server/data/storeDirectory.json` holds all 107 stores in Island, Skagit, Snohomish and Whatcom counties: 103 on the state's list of December 15 and four tribal stores. `server/utils/storeDirectory.ts` reads it. It is changed by hand, never by a scrape. No page uses it yet; the short cards are a later piece.
+2. Opening hours count only when the store's own page gives them: 68 stores. For the other 39 the hours are empty and what a listing site says is kept apart (`hoursElsewhere`), because Leafly was wrong for a store whose own page could be read. Never show that field as the store's hours.
+3. Where a store's own page gives two sets of hours, the shorter one is used, so nobody drives to a closed door. The note says so.
+4. 103 positions are to the address, 4 to the street or neighbourhood (`precision: "approximate"`). A store that is or was on the site keeps its id, address and position from `geocodeStores.ts` (ADR-127); a test holds the two together.
+5. Left out because it no longer looks licensed: South Bellingham Buds. Delta Royal is in the list as not open yet.
+6. A ZIP code starts at the middle of its homes: HUD's population-weighted points for 511 ZIPs, the town's Census point for 25, the middle of the area for 69 where nothing better exists. Per ZIP: `docs/zip-starting-points.md`.
+7. A saved ZIP is looked up again on every visit, so returning visitors get the new point without typing it again. Phone location is unchanged.
+**Not done**: Hours from Google aren't used. Happy Time's and Remedy Tulalip's sites check for automated visitors, and that was left alone.
+**Consequences**: Distances and gas costs change for visitors who typed a ZIP code. The area pages and the price files don't change. The store list goes out of date: `checkedOn` says when it was read, and a script that reports changes is a later piece.
+**Testing**: Tests for the list (every store once, the whole week, hours only from a store's own page, positions near the store's own ZIP, agreement with `data.json`), for the ZIP points and for the saved ZIP; all client and server tests and the full root build.
+
 ---
 
 ## Technical Constraints
 
 - US only, WA-focused; distance is now user-relative (ADR-057) — measured from the visitor's device GPS or typed WA ZIP, not a fixed origin
-- Distance = `haversine(user, store) × 1.3` road factor, computed client-side from committed store `lat`/`lng` (ADR-044) + a committed WA ZCTA centroid table (ADR-057); no routing API. Retires the pre-computed fixed-origin `distanceMiles` (ADR-008/011)
+- Distance = `haversine(user, store) × 1.3` road factor, computed client-side from committed store `lat`/`lng` (ADR-044) + a committed table of WA ZIP starting points (ADR-057, ADR-136); no routing API. Retires the pre-computed fixed-origin `distanceMiles` (ADR-008/011)
 - Deal data sourced by scraping public dispensary sites (Axios + Cheerio for plain HTML; Python Scraper microservice on port 8000 for Dutchie/iFrame sites — see ADR-017)
 - Gas-cost calc: MPG comes ONLY from the user's vehicle via fueleconomy.gov (ADR-028), or typed by the user while that list doesn't answer (ADR-130); the hardcoded national-average default was removed (ADR-013 retired by ADR-055) — no vehicle → no gas figure (distance still shows)
 - Gas price: EIA public API (weekly refresh), stored in data.json meta
@@ -1531,6 +1548,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 
 ## Change Log
 
+| 2026-12-28 | **ADR-136 — a checked list of every store, and ZIP codes that start where people live.** All 107 stores in four counties with address, position and, for 68, opening hours from their own page; no page shows it yet. 98274 to Happy Time: 3.1 miles, was 12.0. |
 | 2026-12-28 | **ADR-135 — the nightly Weedmaps task is switched off.** Weedmaps refused every request since about August 1. The code stays. |
 | 2026-12-28 | **ADR-134 — unused code and price files removed.** Five price files with their code, the file (not the calculation) of the store health check, `brandKey.ts` and four functions that only tests called. |
 | 2026-12-28 | **ADR-133 — security updates.** Packages with known problems: 50 before, 9 after, all nine in cheerio, which the web server doesn't load. Server tests on Vitest 4. New: `server/vitest.config.mjs`. |

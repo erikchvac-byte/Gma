@@ -88,6 +88,10 @@ npm run lint --prefix client      # ESLint flat config
 
 **Leave only a store's prices out, because its Dutchie menu is no longer updated:** add its line in `server/utils/outdatedMenus.ts` (ADR-129).
 
+**Correct a store's address, hours or phone in the store list:** change it in `server/data/storeDirectory.json` (ADR-136). Hours need `hoursSource`, the store's own page. For a store in `data.json`, change the address in `server/scripts/geocodeStores.ts` first.
+
+**Correct where a ZIP code's miles start:** see [zip-starting-points.md](./zip-starting-points.md).
+
 **Run the scrape+ingest pipeline manually (CI-equivalent):**
 ```bash
 cd server

@@ -24,9 +24,9 @@ const store = (id: string, name: string, lat: number, lng: number): Dispensary =
 const payload: ApiDataResponse = {
   meta: { lastScraperRun: '2026-06-10T07:45:00', gasPrice: 4.1, gasPriceUpdatedAt: '2026-06-10T07:00:00' },
   dispensaries: [
-    store('remedy-tulalip', 'Remedy Tulalip', 48.0803125, -122.1861767), // ~24mi from 98274
-    store('hangar-420-everett', 'Hangar 420 Everett', 47.8890687, -122.2153644), // ~41mi from 98274
-    store('happy-time-mt-vernon', 'Happy Time Mt Vernon', 48.4201, -122.335), // ~12mi from 98274
+    store('remedy-tulalip', 'Remedy Tulalip', 48.0803125, -122.1861767), // ~29mi from 98274
+    store('hangar-420-everett', 'Hangar 420 Everett', 47.8890687, -122.2153644), // ~46mi from 98274
+    store('happy-time-mt-vernon', 'Happy Time Mt Vernon', 48.4201, -122.335), // ~4mi from 98274
   ],
 }
 
@@ -66,7 +66,7 @@ describe('changing the ZIP re-centers the feed and echoes the active ZIP', () =>
     fireEvent.change(screen.getByLabelText('ZIP code'), { target: { value: '98274' } })
     fireEvent.click(screen.getByRole('button', { name: 'Go' }))
 
-    await waitFor(() => expect(localStorage.getItem('gma_location')).toContain('48.34877'))
+    await waitFor(() => expect(localStorage.getItem('gma_location')).toContain('48.39509'))
 
     const cards = within(screen.getByRole('region', { name: 'Deal feed' })).getAllByRole('listitem')
     const order = cards.map((c) => c.textContent ?? '')

@@ -48,13 +48,14 @@
 ## Existing Documentation
 
 - [STRATEGY.md](../STRATEGY.md) — one-page strategy thesis (top of the doc stack): the moat (derivation engine) and reach (AI-search) as co-equal, with reach the current binding constraint
-- [ADR.md](../ADR.md) — Architecture Decision Record (authoritative, large; ADR-001…131)
+- [ADR.md](../ADR.md) — Architecture Decision Record (authoritative, large; ADR-001…136)
 - [seo-ai-crawler-visibility-plan.md](./seo-ai-crawler-visibility-plan.md) — the reach frontier: phased SEO / AI-crawler visibility plan (partially shipped)
 - [seo-indexing-diagnostic-protocol.md](./seo-indexing-diagnostic-protocol.md) — **mandatory** protocol for diagnosing crawl/index/reach issues without acting on third-party-audit false flags (grade Confirmed/Deduced/Hypothesized)
 - [data-propagation-protocol.md](./data-propagation-protocol.md) — **mandatory** before adding a product category or a new derived fact/page type: the touchpoint maps that keep new data reaching every mechanism (single-source > CI guard > checklist)
 - [products-local-sqlite-ingest.md](./products-local-sqlite-ingest.md) — local SQLite product substrate + derivation pipeline (ADR-077)
 - [weedmaps-residential-ingest.md](./weedmaps-residential-ingest.md) — nightly Weedmaps price task, switched off since 2026-12-28 (ADR-135); Weedmaps has refused every request since about 2026-08-01 (ADR-121)
 - [store-link-liveness-check.md](./store-link-liveness-check.md) — nightly residential store-card link-liveness check (read-only ADR-068/069 sibling of the Weedmaps runner)
+- [zip-starting-points.md](./zip-starting-points.md) — where the miles start for each ZIP code, and where each point comes from (ADR-136)
 - [analytics-checklist.md](./analytics-checklist.md) — GA4 instrumentation status + pending events
 - [GMAS_LIST_BRIEF.md](../GMAS_LIST_BRIEF.md) — canonical design + legal (WAC 314-55-155) spec
 - [TODO.md](../TODO.md) — working task list

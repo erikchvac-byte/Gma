@@ -56,7 +56,7 @@ context:
 ## Code Map
 
 - `client/src/types/index.ts` — add `UserLocation { lat; lng; source: 'gps' | 'zip' }`.
-- `client/src/data/zipCentroids.wa.json` — committed Census 2024 ZCTA centroids, WA only (605 ZIPs, public domain).
+- `client/src/data/zipCentroids.wa.json` — committed Census 2024 ZCTA centroids, WA only (605 ZIPs, public domain). *Since 2026-12-28 (ADR-136): the middle of the homes, not of the land; see `docs/zip-starting-points.md`.*
 - `client/src/utils/zipCentroids.ts` — `lookupZipCentroid(zip): { lat; lng } | null` (5-digit guard; WA table lookup). +test.
 - `client/src/utils/distance.ts` — `haversineMiles`, `roadDistanceMiles` (×1.3). +test.
 - `client/src/utils/withUserDistance.ts` — `applyUserDistance(dispensaries, location)` REPLACES `distanceMiles`. +test.

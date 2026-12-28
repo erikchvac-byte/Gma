@@ -12,7 +12,7 @@ Load-bearing implementation mechanism and data dependencies for SPEC-location-di
 - **Store coordinates** already exist: optional `lat`/`lng` on `Dispensary`, committed into `data.json` for 21/21 stores via the dev-time `server/scripts/geocodeStores.ts` (OSM Nominatim, no runtime dependency). They survive cron ingests because `applyIngest` mutates records in place by id.
 - **User location** resolves to `{lat, lng}` two ways:
   1. **Device GPS** via the browser Geolocation API (one tap; exact).
-  2. **ZIP** resolved against a committed **WA Census ZCTA centroid** table (public domain, WA-only). A non-WA / unrecognized ZIP resolves to `null` = "not recognized" (the no-location state), never a crash.
+  2. **ZIP** resolved against a committed **WA Census ZCTA centroid** table (public domain, WA-only; since 2026-12-28 the middle of the homes instead, ADR-136). A non-WA / unrecognized ZIP resolves to `null` = "not recognized" (the no-location state), never a crash.
 - **Distance** = `haversine(user, store) × 1.3` road factor → feeds the EXISTING `roundTripGasCost(distanceMiles, gasPrice, mpg)` in `client/src/utils/gasCost.ts`. No second formula. Persist the resolved location in `localStorage` (validated at the use site, mirroring the `gma_vehicle_mpg` pattern).
 - **Carry-in from the #1 geocode review:** `normalizeDispensaries` validates only `id`/`deals`/`distanceMiles` today — it does NOT validate `lat`/`lng`. When a consumer starts reading coords, add a finite-coord drop-rule there so a poisoned `lat: NaN` can't reach the haversine/sort path (mirror the existing present-but-invalid `distanceMiles` rule).
 

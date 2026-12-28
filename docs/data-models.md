@@ -74,6 +74,10 @@ driveCost = distanceMiles * 2 * (gasPrice / mpg)   // client/src/utils/gasCost.t
 
 `gasPrice` comes from `Meta`; `mpg` comes ONLY from the user's vehicle, picked from fueleconomy.gov's list or typed while that list doesn't answer (`useVehicleMpg`, persisted in `localStorage`). The hardcoded national-average fallback was removed (ADR-003/013 retired) — with no vehicle selected there is no `mpg`, so no gas figure is shown (distance still shows). Gas needs BOTH a distance and a vehicle.
 
+## Store list (`server/data/storeDirectory.json`, ADR-136)
+
+Every licensed or tribal store in Island, Skagit, Snohomish and Whatcom counties, on the site or not. Type: `DirectoryStore` in `server/utils/storeDirectory.ts`. Changed by hand; read by no page yet. `hours` is null where the store's own page doesn't give them. `hoursElsewhere` is what a listing site says and must not be shown as the store's hours. `position.precision` is `address` or `approximate`.
+
 ## Relationships
 
 ```

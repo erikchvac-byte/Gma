@@ -38,6 +38,12 @@ function validate(raw: unknown): UserLocation | null {
   if (lat < -90 || lat > 90) return null
   if (lng < -180 || lng > 180) return null
   if (source !== 'gps' && source !== 'zip') return null
+  // A saved ZIP is looked up again on every visit, so a visitor who typed it before
+  // the starting points were corrected (ADR-136) gets the corrected miles too.
+  if (source === 'zip' && typeof zip === 'string') {
+    const point = lookupZipCentroid(zip)
+    if (point !== null) return { lat: point.lat, lng: point.lng, source, zip }
+  }
   // echo-back ZIP is optional and cosmetic — keep it only when it's a clean
   // 5-digit string; never let a bad value invalidate the (valid) coordinates
   return typeof zip === 'string' && /^\d{5}$/.test(zip)

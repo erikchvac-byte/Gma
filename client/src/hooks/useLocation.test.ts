@@ -47,6 +47,15 @@ describe('useLocation', () => {
     expect(result.current.location).toBeNull()
   })
 
+  it('gives a visitor whose saved ZIP has an old point the current one', () => {
+    localStorage.setItem(
+      LOCATION_KEY,
+      JSON.stringify({ lat: 48.34877, lng: -122.14547, source: 'zip', zip: '98274' }),
+    )
+    const { result } = renderHook(() => useLocation())
+    expect(result.current.location).toEqual({ lat: 48.39509, lng: -122.28304, source: 'zip', zip: '98274' })
+  })
+
   it('requestGps stores exact coords on success', () => {
     stubGeolocation((success) => success({ coords: { latitude: 47.61, longitude: -122.33 } }))
     const { result } = renderHook(() => useLocation())
