@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
+import type { FormEvent, KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useFuelEconomy } from '../hooks/useFuelEconomy'
-import { Icon, IconButton, Notice, Select } from './ui'
+import { Button, Icon, IconButton, Notice, Select, TextField } from './ui'
 import carArt from '../assets/location-icons/car.webp'
+
+// Typed MPG is held to what a road vehicle can have; a slip like 2500 would show gas for cents
+const MAX_TYPED_MPG = 200
 
 interface VehicleSelectorProps {
   open: boolean
@@ -24,6 +27,7 @@ export default function VehicleSelector({ open, onClose, mpg, label, onMpgChange
   const [year, setYear] = useState('')
   const [make, setMake] = useState('')
   const [model, setModel] = useState('')
+  const [mpgProblem, setMpgProblem] = useState(false)
   // bumped on every Year/Make/Model change — an MPG lookup that finishes
   // after the selection moved on must never report its result
   const selectionRef = useRef(0)
@@ -53,10 +57,21 @@ export default function VehicleSelector({ open, onClose, mpg, label, onMpgChange
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
+  // Every way out empties the menus. A pick left over from last time can't be picked again, which
+  // looks like a stuck list (ADR-130).
+  const close = () => {
+    selectionRef.current += 1
+    setYear('')
+    setMake('')
+    setModel('')
+    setMpgProblem(false)
+    onClose()
+  }
+
   const handleKeyDown = (event: ReactKeyboardEvent) => {
     if (event.key === 'Escape') {
       event.stopPropagation()
-      onClose()
+      close()
       return
     }
     if (event.key !== 'Tab') return
@@ -72,6 +87,14 @@ export default function VehicleSelector({ open, onClose, mpg, label, onMpgChange
       first.focus()
     }
   }
+
+  // without the year list the three menus are empty and can't be used
+  const listDown = error !== null && years.length === 0
+
+  // the menu that held focus is gone then; keep focus inside the sheet
+  useEffect(() => {
+    if (open && listDown) dialogRef.current?.focus()
+  }, [open, listDown])
 
   const handleYearChange = (nextYear: string) => {
     selectionRef.current += 1
@@ -97,8 +120,22 @@ export default function VehicleSelector({ open, onClose, mpg, label, onMpgChange
     // an abandoned one (selection changed while in flight) is dropped
     if (resolved !== null && selection === selectionRef.current) {
       onMpgChange(resolved, `${year} ${make} ${nextModel}`)
-      onClose()
+      close()
     }
+  }
+
+  // The way to set a car while the list doesn't answer, or has no MPG for it (ADR-130)
+  const handleTypedCar = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const typed = Number(String(form.get('mpg')).trim().replace(',', '.'))
+    if (!(typed >= 1 && typed <= MAX_TYPED_MPG)) {
+      setMpgProblem(true)
+      return
+    }
+    const picked = [year, make, model].every((part) => part !== '') ? `${year} ${make} ${model}` : ''
+    onMpgChange(typed, String(form.get('car')).trim() || picked || 'Your car')
+    close()
   }
 
   if (!open) return null
@@ -107,11 +144,12 @@ export default function VehicleSelector({ open, onClose, mpg, label, onMpgChange
     <div style={{ position: 'fixed', inset: 0, zIndex: 40 }} onKeyDown={handleKeyDown}>
       <div
         aria-hidden="true"
-        onClick={onClose}
+        onClick={close}
         style={{ position: 'absolute', inset: 0, background: 'var(--scrim)' }}
       />
       <div
         ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label="Vehicle settings"
@@ -121,6 +159,8 @@ export default function VehicleSelector({ open, onClose, mpg, label, onMpgChange
           right: 0,
           bottom: 0,
           maxWidth: 640,
+          maxHeight: '100%', // error, form and lists together are taller than a small phone
+          overflowY: 'auto',
           margin: '0 auto',
           background: 'var(--surface-card)',
           borderTopLeftRadius: 'var(--radius-2xl)',
@@ -138,7 +178,7 @@ export default function VehicleSelector({ open, onClose, mpg, label, onMpgChange
               Your vehicle
             </h2>
           </div>
-          <IconButton aria-label="Close" size="sm" onClick={onClose}>
+          <IconButton aria-label="Close" size="sm" onClick={close}>
             <Icon name="x" size={18} />
           </IconButton>
         </div>
@@ -161,29 +201,51 @@ export default function VehicleSelector({ open, onClose, mpg, label, onMpgChange
               : 'Gas costs stay hidden until you pick a vehicle.'}
           </Notice>
         )}
-        <Select
-          label="Year"
-          value={year}
-          placeholder="Select year"
-          options={years.map((option) => ({ value: option, label: option }))}
-          onChange={(event) => handleYearChange(event.target.value)}
-        />
-        <Select
-          label="Make"
-          value={make}
-          placeholder="Select make"
-          disabled={year === ''}
-          options={makes.map((option) => ({ value: option, label: option }))}
-          onChange={(event) => handleMakeChange(event.target.value)}
-        />
-        <Select
-          label="Model"
-          value={model}
-          placeholder="Select model"
-          disabled={make === ''}
-          options={models.map((option) => ({ value: option, label: option }))}
-          onChange={(event) => void handleModelChange(event.target.value)}
-        />
+        {error !== null && (
+          <form onSubmit={handleTypedCar} style={{ display: 'grid', gap: 'var(--space-4)' }}>
+            <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-body)', margin: 0 }}>
+              You can type your car&apos;s MPG instead.
+            </p>
+            <TextField label="Car (optional)" name="car" placeholder="e.g. 2015 Ford F-150" maxLength={60} />
+            <TextField
+              label="MPG"
+              name="mpg"
+              inputMode="decimal"
+              placeholder="e.g. 24"
+              maxLength={6}
+              onChange={() => setMpgProblem(false)}
+              error={mpgProblem ? `Enter a number from 1 to ${MAX_TYPED_MPG}.` : undefined}
+            />
+            <Button type="submit">Save my car</Button>
+          </form>
+        )}
+        {!listDown && (
+          <>
+            <Select
+              label="Year"
+              value={year}
+              placeholder="Select year"
+              options={years.map((option) => ({ value: option, label: option }))}
+              onChange={(event) => handleYearChange(event.target.value)}
+            />
+            <Select
+              label="Make"
+              value={make}
+              placeholder="Select make"
+              disabled={year === ''}
+              options={makes.map((option) => ({ value: option, label: option }))}
+              onChange={(event) => handleMakeChange(event.target.value)}
+            />
+            <Select
+              label="Model"
+              value={model}
+              placeholder="Select model"
+              disabled={make === ''}
+              options={models.map((option) => ({ value: option, label: option }))}
+              onChange={(event) => void handleModelChange(event.target.value)}
+            />
+          </>
+        )}
       </div>
     </div>
   )

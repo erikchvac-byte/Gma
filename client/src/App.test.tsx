@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import App from './App'
 import type { ApiDataResponse } from './types'
@@ -155,6 +155,34 @@ describe('App', () => {
     ).toBeInTheDocument()
     expect(localStorage.getItem('gma_vehicle_mpg')).toBe('20')
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('changes a saved car and every gas cost while the car list is down (ADR-130)', async () => {
+    seedConfirmedWithLocation()
+    localStorage.setItem('gma_vehicle_mpg', '40')
+    localStorage.setItem('gma_vehicle_label', JSON.stringify('2019 Toyota Camry'))
+    const working = routeFetch(oneDispensary)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL) =>
+        String(input).includes('fueleconomy') ? Promise.reject(new TypeError('Failed to fetch')) : working(input),
+      ),
+    )
+    const { container } = render(<App />)
+    const gas = () => Number(container.querySelector('.gma-gas-line')?.textContent?.match(/\$(\d+\.\d\d)/)?.[1])
+    await screen.findByText('Alpha Greens')
+    const before = gas()
+    expect(before).toBeGreaterThan(0)
+
+    fireEvent.click(within(screen.getByRole('region', { name: 'Your vehicle' })).getByRole('button', { name: 'Change' }))
+    fireEvent.change(await screen.findByLabelText('Car (optional)'), { target: { value: '2015 Ford F-150' } })
+    fireEvent.change(screen.getByLabelText('MPG'), { target: { value: '20' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save my car' }))
+
+    // half the MPG, twice the gas
+    expect(gas()).toBeCloseTo(before * 2, 1)
+    expect(screen.getByText('2015 Ford F-150 · 20 MPG')).toBeInTheDocument()
+    expect(localStorage.getItem('gma_vehicle_mpg')).toBe('20')
   })
 
   it('uses a saved vehicle + saved location from localStorage to drive gas costs', async () => {

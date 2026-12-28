@@ -15,8 +15,8 @@
 | `DealFeed` | Container | Fetches via `useDeals`, applies user-relative distance, resolves MPG, computes gas cost, sorts/groups, renders `DealCard`s; owns loading/error/empty states. |
 | `DealCard` | Display | One deal: discount, distance pill, gas line, "off" label, (deferred) happy-hour badge. |
 | `DealCategoryFilter` | Form / filter | Chip filter over product categories. |
-| `DistanceFilter` | Form / filter | Distance slider (default 50mi, ADR-038). |
-| `VehicleSelector` | Form / sheet | Bottom sheet to pick vehicle/MPG; drives gas math. Opened by `VehicleBar`. |
+| `DistanceFilter` | Form / filter | Distance slider. Opens at 50 mi, its maximum, on every visit; not saved (ADR-130). |
+| `VehicleSelector` | Form / sheet | Bottom sheet to pick vehicle/MPG; drives gas math. Shows a form to type the MPG when the car list doesn't answer (ADR-130). Opened by `VehicleBar`. |
 | `StaleIndicator` | Display | Flags dispensaries whose last scrape failed (`stale:true`). |
 | `ValueDropStrip` | Display | Per-store "real price drops" strip inside a store's card — SKUs below their own rolling median, from the derived facts via `useValueDrops` (ADR-088). |
 | `DisclaimerFooter` | Layout / legal | Renders verbatim mandated warnings from `constants/legal.ts`. |

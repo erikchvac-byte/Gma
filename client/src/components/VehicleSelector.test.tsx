@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { useState } from 'react'
 import { describe, it, expect, beforeEach, afterEach, vi, type Mock } from 'vitest'
 import VehicleSelector from './VehicleSelector'
+import { CAR_LIST_DOWN } from '../hooks/useFuelEconomy'
 
 const jsonResponse = (body: unknown): Response =>
   ({ ok: true, status: 200, json: async () => body }) as unknown as Response
@@ -35,13 +36,16 @@ function Sheet({
 }) {
   const [open, setOpen] = useState(true)
   return (
-    <VehicleSelector
-      open={open}
-      onClose={() => setOpen(false)}
-      mpg={mpg}
-      label={label}
-      onMpgChange={onMpgChange}
-    />
+    <>
+      {!open && <button onClick={() => setOpen(true)}>Reopen</button>}
+      <VehicleSelector
+        open={open}
+        onClose={() => setOpen(false)}
+        mpg={mpg}
+        label={label}
+        onMpgChange={onMpgChange}
+      />
+    </>
   )
 }
 
@@ -176,10 +180,96 @@ describe('VehicleSelector (bottom sheet)', () => {
     render(<Sheet onMpgChange={onMpgChange} />)
 
     const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent('network down')
+    expect(alert).toHaveTextContent(CAR_LIST_DOWN)
     expect(alert).toHaveTextContent('Gas costs stay hidden until you pick a vehicle.')
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(onMpgChange).not.toHaveBeenCalled()
+  })
+
+  // ADR-130: fueleconomy.gov was down for maintenance from 2026-12-16
+  describe('while the car list is down', () => {
+    const type = (label: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(label), { target: { value } })
+    const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save my car' }))
+
+    it('replaces the empty menus with a form, and saves the typed car over the saved one', async () => {
+      fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
+      const onMpgChange = vi.fn()
+      render(<Sheet mpg={32} label="2019 Toyota Camry" onMpgChange={onMpgChange} />)
+
+      await screen.findByRole('alert')
+      expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+      expect(screen.getByRole('dialog')).toHaveFocus()
+
+      type('Car (optional)', '2015 Ford F-150')
+      type('MPG', '19.5')
+      save()
+
+      expect(onMpgChange).toHaveBeenCalledWith(19.5, '2015 Ford F-150')
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('needs only the MPG', async () => {
+      fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
+      const onMpgChange = vi.fn()
+      render(<Sheet onMpgChange={onMpgChange} />)
+      await screen.findByRole('alert')
+
+      type('MPG', '24')
+      save()
+
+      expect(onMpgChange).toHaveBeenCalledWith(24, 'Your car')
+    })
+
+    it.each(['', '0', '-5', 'abc', '2500'])('refuses %j as MPG and keeps the sheet open', async (value) => {
+      fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
+      const onMpgChange = vi.fn()
+      render(<Sheet onMpgChange={onMpgChange} />)
+      await screen.findByRole('alert')
+
+      type('MPG', value)
+      save()
+
+      expect(screen.getByText('Enter a number from 1 to 200.')).toBeInTheDocument()
+      expect(onMpgChange).not.toHaveBeenCalled()
+      expect(screen.getByRole('dialog')).toBeInTheDocument()
+    })
+  })
+
+  it('shows no form while the list works', async () => {
+    routeFuelEconomy(fetchMock)
+    render(<Sheet />)
+    await screen.findByRole('option', { name: '2019' })
+    expect(screen.queryByLabelText('MPG')).not.toBeInTheDocument()
+  })
+
+  it('names the typed MPG after the picked car when the list has no MPG for it', async () => {
+    routeFuelEconomy(fetchMock, 'abc')
+    const onMpgChange = vi.fn()
+    render(<Sheet onMpgChange={onMpgChange} />)
+    await pickCamry()
+    await screen.findByRole('alert')
+
+    fireEvent.change(screen.getByLabelText('MPG'), { target: { value: '31' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save my car' }))
+
+    expect(onMpgChange).toHaveBeenCalledWith(31, '2019 Toyota Camry')
+  })
+
+  it('starts with empty menus on every open, so the same car can be picked again', async () => {
+    routeFuelEconomy(fetchMock)
+    const onMpgChange = vi.fn()
+    render(<Sheet onMpgChange={onMpgChange} />)
+    await pickCamry()
+    await waitFor(() => expect(onMpgChange).toHaveBeenCalledTimes(1))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reopen' }))
+
+    expect(screen.getByLabelText('Year')).toHaveValue('')
+    expect(screen.getByLabelText('Make')).toBeDisabled()
+    await pickCamry()
+    await waitFor(() => expect(onMpgChange).toHaveBeenCalledTimes(2))
   })
 
   it('surfaces the specific lookup error and notes the saved vehicle stays in effect', async () => {

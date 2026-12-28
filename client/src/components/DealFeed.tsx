@@ -3,12 +3,9 @@ import DealCard from './DealCard'
 import DealCategoryFilter from './DealCategoryFilter'
 import DistanceFilter, {
   DEFAULT_DISTANCE_MILES,
-  MAX_DISTANCE_MILES,
-  MIN_DISTANCE_MILES,
 } from './DistanceFilter'
 import { useDeals } from '../hooks/useDeals'
 import { useValueDrops } from '../hooks/useValueDrops'
-import { useLocalStorage } from '../hooks/useLocalStorage'
 import { useNow } from '../hooks/useNow'
 import { hasValidTimedWindow, isDealActive, minutesUntilEnd } from '../utils/dealTime'
 import { groupDealsByStore, byDistanceMiles, type StoreGroup } from '../utils/sortDeals'
@@ -84,10 +81,9 @@ export default function DealFeed({ mpg = null, location = null }: DealFeedProps)
   // banner deal still gets a card (union / no-drop-lost) so the drop is never lost.
   const { drops: allDrops, generatedAt: dropsGeneratedAt } = useValueDrops()
   const now = useNow()
-  const [storedDistance, setStoredDistance] = useLocalStorage<number>(
-    'gma_distance_miles',
-    DEFAULT_DISTANCE_MILES,
-  )
+  // Not saved: every visit opens at the 50-mile maximum (ADR-130). Until then a slider moved once,
+  // even by accident, kept hiding stores on every later visit.
+  const [maxDistance, setMaxDistance] = useState(DEFAULT_DISTANCE_MILES)
   // icon-bar category filter — in-memory only (mirrors the distance filter),
   // not persisted; null is the default so the feed opens unfiltered
   const [selectedCategory, setSelectedCategory] = useState<DealCategory | null>(null)
@@ -95,16 +91,6 @@ export default function DealFeed({ mpg = null, location = null }: DealFeedProps)
   // the SAME images on every render — this feed re-renders each second via
   // useNow — while a fresh visit gets a fresh shuffle
   const [iconSeed] = useState(() => Math.floor(Math.random() * 0xffffffff))
-  // same use-site validation pattern as MPG: stored value counts only as a
-  // whole number of miles within the slider's range; anything else falls back
-  // to DEFAULT_DISTANCE_MILES (50)
-  const maxDistance =
-    typeof storedDistance === 'number' &&
-    Number.isInteger(storedDistance) &&
-    storedDistance >= MIN_DISTANCE_MILES &&
-    storedDistance <= MAX_DISTANCE_MILES
-      ? storedDistance
-      : DEFAULT_DISTANCE_MILES
 
   if (isLoading) {
     return (
@@ -286,7 +272,7 @@ export default function DealFeed({ mpg = null, location = null }: DealFeedProps)
 
   return (
     <section aria-label="Deal feed" style={feedStyle}>
-      <DistanceFilter value={maxDistance} onChange={setStoredDistance} />
+      <DistanceFilter value={maxDistance} onChange={setMaxDistance} />
       <DealCategoryFilter
         categories={presentCategories}
         selected={category}

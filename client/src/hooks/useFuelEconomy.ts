@@ -34,13 +34,19 @@ function toMenuValues(body: unknown): string[] {
   return [...new Set(values)]
 }
 
+// Shown for every way the service can fail to answer: no connection, an error status, or its
+// "down for maintenance" page, which is HTML and which browsers block (ADR-130)
+export const CAR_LIST_DOWN = "The government's car list (fueleconomy.gov) isn't answering right now."
+
 async function fetchJson(path: string): Promise<unknown> {
-  // without this header fueleconomy.gov answers in XML
-  const response = await fetch(`${BASE_URL}${path}`, { headers: { Accept: 'application/json' } })
-  if (!response.ok) {
-    throw new Error(`Request failed with status ${response.status}`)
+  try {
+    // without this header fueleconomy.gov answers in XML
+    const response = await fetch(`${BASE_URL}${path}`, { headers: { Accept: 'application/json' } })
+    if (response.ok) return (await response.json()) as unknown
+  } catch {
+    // reported below
   }
-  return response.json() as Promise<unknown>
+  throw new Error(CAR_LIST_DOWN)
 }
 
 export function useFuelEconomy(): UseFuelEconomyResult {
@@ -66,7 +72,7 @@ export function useFuelEconomy(): UseFuelEconomyResult {
       await operation(isCurrent)
     } catch (err) {
       if (isCurrent()) {
-        setError(err instanceof Error ? err.message : 'Failed to reach fueleconomy.gov')
+        setError(err instanceof Error ? err.message : CAR_LIST_DOWN)
       }
     } finally {
       if (isCurrent()) {

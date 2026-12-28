@@ -72,7 +72,7 @@ The gas cost of the drive is computed client-side, never persisted. It is shown 
 driveCost = distanceMiles * 2 * (gasPrice / mpg)   // client/src/utils/gasCost.ts
 ```
 
-`gasPrice` comes from `Meta`; `mpg` comes ONLY from the user's vehicle selection (`useVehicleMpg`, persisted in `localStorage`). The hardcoded national-average fallback was removed (ADR-003/013 retired) — with no vehicle selected there is no `mpg`, so no gas figure is shown (distance still shows). Gas needs BOTH a distance and a vehicle.
+`gasPrice` comes from `Meta`; `mpg` comes ONLY from the user's vehicle, picked from fueleconomy.gov's list or typed while that list doesn't answer (`useVehicleMpg`, persisted in `localStorage`). The hardcoded national-average fallback was removed (ADR-003/013 retired) — with no vehicle selected there is no `mpg`, so no gas figure is shown (distance still shows). Gas needs BOTH a distance and a vehicle.
 
 ## Relationships
 

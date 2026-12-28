@@ -1,6 +1,6 @@
 import { renderHook, act } from '@testing-library/react'
 import { describe, it, expect, beforeEach, afterEach, vi, type Mock } from 'vitest'
-import { useFuelEconomy } from './useFuelEconomy'
+import { CAR_LIST_DOWN, useFuelEconomy } from './useFuelEconomy'
 
 const jsonResponse = (body: unknown): Response =>
   ({ ok: true, status: 200, json: async () => body }) as unknown as Response
@@ -89,7 +89,7 @@ describe('useFuelEconomy', () => {
     await act(async () => {
       await result.current.loadYears()
     })
-    expect(result.current.error).toBe('network down')
+    expect(result.current.error).toBe(CAR_LIST_DOWN)
 
     const callsBefore = fetchMock.mock.calls.length
     act(() => {
@@ -295,7 +295,7 @@ describe('useFuelEconomy', () => {
     })
 
     expect(result.current.years).toEqual([])
-    expect(result.current.error).toBe('Request failed with status 500')
+    expect(result.current.error).toBe(CAR_LIST_DOWN)
   })
 
   it('sets error when the network request rejects, without throwing', async () => {
@@ -306,7 +306,24 @@ describe('useFuelEconomy', () => {
       await result.current.loadYears()
     })
 
-    expect(result.current.error).toBe('network down')
+    expect(result.current.error).toBe(CAR_LIST_DOWN)
+  })
+
+  it('sets the same error when the service answers with its maintenance page', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => {
+        throw new SyntaxError('Unexpected token <')
+      },
+    } as unknown as Response)
+    const { result } = renderHook(() => useFuelEconomy())
+
+    await act(async () => {
+      await result.current.loadYears()
+    })
+
+    expect(result.current.error).toBe(CAR_LIST_DOWN)
   })
 
   it('clears a previous error on the next successful call', async () => {
@@ -317,7 +334,7 @@ describe('useFuelEconomy', () => {
     await act(async () => {
       await result.current.loadYears()
     })
-    expect(result.current.error).toBe('network down')
+    expect(result.current.error).toBe(CAR_LIST_DOWN)
 
     await act(async () => {
       await result.current.loadYears()

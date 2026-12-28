@@ -1317,6 +1317,20 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 **Consequences**: 13 stores have prices. The note about a missing store-wide sale no longer names Starbuds, because the site quotes none of its prices. The change shows after publishing and the next price calculation.
 **Testing**: Server tests, including one that checks every price file for both kinds of left-out store.
 
+### ADR-130: A car can be set while fueleconomy.gov is down; the distance limit opens at 50 miles
+**Status**: Accepted (2026-12-27)
+**Date**: 2026-12-27
+**Context**: Erik reported that the year, make and model lists don't let him change his car, and that the distance limit starts at 43 miles.
+1. The browser loads those lists straight from fueleconomy.gov (ADR-003, ADR-028). That whole site shows "down for maintenance"; others report it since December 16, and it names no end. The menus stayed empty and the sheet said "Failed to fetch". No other way to set a car existed.
+2. The default already was 50. The slider's last position was saved in the browser, and every later visit started there. So 43 is a position saved in his browser. How it got there is not known; on a phone the slider is easy to move by accident.
+**Decision**:
+1. When the list doesn't answer, the sheet says so and shows a form: MPG, and the car's name if wanted. The form also appears when the list has no MPG for the picked car. When the list answers, nothing changes.
+2. Every way out of the sheet empties the menus. Before, a car once picked could not be picked again, and a failed list could only be loaded again by choosing another year.
+3. The distance limit is no longer saved. Every visit opens at 50 miles, the maximum. A position saved earlier is ignored.
+**Not changed**: The site still has no car list of its own. Keeping one would end the dependency, but the official file is on the same site that is down.
+**Consequences**: Visitors who want a smaller distance set it on each visit. A typed MPG is the visitor's own figure, not the government's rating.
+**Testing**: Client tests: the outage, the maintenance page, a saved car replaced, the gas cost that follows, wrong MPG values, picking the same car again, and old saved distances. The lists themselves could not be tried against fueleconomy.gov.
+
 ---
 
 ## Technical Constraints
@@ -1324,10 +1338,10 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 - US only, WA-focused; distance is now user-relative (ADR-057) — measured from the visitor's device GPS or typed WA ZIP, not a fixed origin
 - Distance = `haversine(user, store) × 1.3` road factor, computed client-side from committed store `lat`/`lng` (ADR-044) + a committed WA ZCTA centroid table (ADR-057); no routing API. Retires the pre-computed fixed-origin `distanceMiles` (ADR-008/011)
 - Deal data sourced by scraping public dispensary sites (Axios + Cheerio for plain HTML; Python Scraper microservice on port 8000 for Dutchie/iFrame sites — see ADR-017)
-- Gas-cost calc: MPG comes ONLY from the user's vehicle via fueleconomy.gov (ADR-028); the hardcoded national-average default was removed (ADR-013 retired by ADR-055) — no vehicle → no gas figure (distance still shows)
+- Gas-cost calc: MPG comes ONLY from the user's vehicle via fueleconomy.gov (ADR-028), or typed by the user while that list doesn't answer (ADR-130); the hardcoded national-average default was removed (ADR-013 retired by ADR-055) — no vehicle → no gas figure (distance still shows)
 - Gas price: EIA public API (weekly refresh), stored in data.json meta
 - All active-deal time logic uses America/Los_Angeles (Pacific Time), enforced server-side
-- Browser-based only; user preferences (distance, vehicle MPG, age confirmation) persisted in localStorage
+- Browser-based only; user preferences (location, vehicle MPG, age confirmation) persisted in localStorage; the distance limit is not saved (ADR-130)
 - Web app must be mobile-responsive (primary use case: checking from a phone before getting in the car)
 - fueleconomy.gov API returns XML by default — must send `Accept: application/json` header
 - data.json writes must be atomic (tmp file + rename) to prevent serving partial data

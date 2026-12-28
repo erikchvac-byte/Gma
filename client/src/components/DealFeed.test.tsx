@@ -541,6 +541,9 @@ describe('DealFeed', () => {
       distanceMiles,
     })
 
+    const setMiles = (miles: number) =>
+      fireEvent.change(screen.getByRole('slider', { name: 'Within' }), { target: { value: String(miles) } })
+
     // mirrors the seed data spread: 2.5 / 9.8 / 10.5 / 12.5
     const fourDispensaries = () =>
       withData([
@@ -573,23 +576,21 @@ describe('DealFeed', () => {
       expect(screen.queryByText('Mid deal')).not.toBeInTheDocument()
       expect(screen.queryByText('Far deal')).not.toBeInTheDocument()
       expect(fetchSpy).not.toHaveBeenCalled()
-      expect(localStorage.getItem('gma_distance_miles')).toBe('10')
     })
 
     it('includes a dispensary at exactly the selected distance', () => {
-      localStorage.setItem('gma_distance_miles', '10')
       mockUseDeals.mockReturnValue({
         data: withData([atDistance('edge', 'Edge', 10)]),
         isLoading: false,
         error: null,
       })
       render(<DealFeed />)
+      setMiles(10)
 
       expect(screen.getByText('Edge deal')).toBeInTheDocument()
     })
 
     it('shows all coverage-zone dispensaries at the 50-mile maximum', () => {
-      localStorage.setItem('gma_distance_miles', '50')
       mockUseDeals.mockReturnValue({
         data: withData([atDistance('a', 'Closest', 2.5), atDistance('z', 'Farthest', 50)]),
         isLoading: false,
@@ -600,53 +601,33 @@ describe('DealFeed', () => {
       expect(screen.getAllByRole('listitem')).toHaveLength(2)
     })
 
-    it('reads a persisted gma_distance_miles of 30 on load and filters with it', () => {
-      localStorage.setItem('gma_distance_miles', '30')
+    // ADR-130: a slider once left at 43 kept hiding stores on every later visit
+    it.each(['43', '1', 'abc'])('opens at 50 miles whatever an earlier visit saved (%s)', (stored) => {
+      localStorage.setItem('gma_distance_miles', stored)
       mockUseDeals.mockReturnValue({
-        data: withData([atDistance('d', 'Far', 12.5), atDistance('x', 'Out of range', 35)]),
+        data: withData([atDistance('d', 'Far', 12.5), atDistance('x', 'Farther', 48)]),
         isLoading: false,
         error: null,
       })
       render(<DealFeed />)
 
-      expect(screen.getByRole('slider', { name: 'Within' })).toHaveValue('30')
-      expect(screen.getByText('Far deal')).toBeInTheDocument()
-      expect(screen.queryByText('Out of range deal')).not.toBeInTheDocument()
+      expect(screen.getByRole('slider', { name: 'Within' })).toHaveValue('50')
+      expect(screen.getAllByRole('listitem')).toHaveLength(2)
     })
 
-    it.each(['abc', '0', '-5', '75', 'null', '"30"', '12.5'])(
-      'falls back to 50 when gma_distance_miles holds %s',
-      (stored) => {
-        localStorage.setItem('gma_distance_miles', stored)
-        // "Out of range" sits beyond the 50-mi default so the fallback still excludes it
-        mockUseDeals.mockReturnValue({
-          data: withData([atDistance('d', 'Far', 12.5), atDistance('x', 'Out of range', 55)]),
-          isLoading: false,
-          error: null,
-        })
-        render(<DealFeed />)
-
-        expect(screen.getByRole('slider', { name: 'Within' })).toHaveValue('50')
-        expect(screen.getByText('Far deal')).toBeInTheDocument()
-        expect(screen.queryByText('Out of range deal')).not.toBeInTheDocument()
-      },
-    )
-
-    it.each([
-      ['1', '1 mile'],
-      ['50', '50 miles'],
-    ])('accepts the persisted boundary value %s', (stored, valueText) => {
-      localStorage.setItem('gma_distance_miles', stored)
+    it('opens at 50 miles again after the slider was moved on an earlier visit', () => {
       mockUseDeals.mockReturnValue({ data: fourDispensaries(), isLoading: false, error: null })
-      render(<DealFeed />)
+      const visit = render(<DealFeed />)
+      setMiles(10)
+      expect(screen.getAllByRole('listitem')).toHaveLength(2)
+      visit.unmount()
 
-      const slider = screen.getByRole('slider', { name: 'Within' })
-      expect(slider).toHaveValue(stored)
-      expect(slider).toHaveAttribute('aria-valuetext', valueText)
+      render(<DealFeed />)
+      expect(screen.getByRole('slider', { name: 'Within' })).toHaveValue('50')
+      expect(screen.getAllByRole('listitem')).toHaveLength(4)
     })
 
     it('never drops a store that has no distance, even at the narrowest slider (ADR-043)', () => {
-      localStorage.setItem('gma_distance_miles', '1')
       const noDistance = makeDispensary('nd', 'No Distance', [makeDeal({ description: 'No Distance deal' })])
       delete (noDistance as Partial<Dispensary>).distanceMiles
       mockUseDeals.mockReturnValue({
@@ -655,6 +636,7 @@ describe('DealFeed', () => {
         error: null,
       })
       render(<DealFeed />)
+      setMiles(1)
 
       // 1-mile radius excludes the 40-mi store but the undistanced store stays —
       // the filter only narrows stores that actually have a distance to compare
@@ -667,13 +649,13 @@ describe('DealFeed', () => {
     })
 
     it('keeps the slider visible and usable when filtering empties the feed', () => {
-      localStorage.setItem('gma_distance_miles', '1')
       mockUseDeals.mockReturnValue({
         data: withData([atDistance('a', 'Closest', 2.5)]),
         isLoading: false,
         error: null,
       })
       render(<DealFeed />)
+      setMiles(1)
 
       expect(screen.getByText('No active deals right now')).toBeInTheDocument()
       const slider = screen.getByRole('slider', { name: 'Within' })
@@ -1020,7 +1002,6 @@ describe('DealFeed — real price drops in cards', () => {
   })
 
   it('hides a drop with its store when the store is beyond the distance slider', () => {
-    localStorage.setItem('gma_distance_miles', '10')
     const near = { ...makeDispensary('a', 'Near', [makeDeal({ description: 'near deal' })]), distanceMiles: 5 }
     const far = { ...makeDispensary('b', 'Far', []), distanceMiles: 40 } // drop-only, but out of range
     mockUseDeals.mockReturnValue({ data: withData([near, far]), isLoading: false, error: null })
@@ -1031,6 +1012,7 @@ describe('DealFeed — real price drops in cards', () => {
       error: null,
     })
     render(<DealFeed />)
+    fireEvent.change(screen.getByRole('slider', { name: 'Within' }), { target: { value: '10' } })
 
     // the far store's card is filtered out, so its drop is gone too (drops follow their store)
     expect(screen.queryByText('Far')).not.toBeInTheDocument()

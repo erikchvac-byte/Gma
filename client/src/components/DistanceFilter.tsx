@@ -1,7 +1,6 @@
 import { RangeSlider } from './ui'
 
-// Single home for the slider's contract — DealFeed's stored-value validation
-// imports these so the range can't drift between validator and UI
+// Single home for the slider's contract
 export const MIN_DISTANCE_MILES = 1
 export const MAX_DISTANCE_MILES = 50
 export const DEFAULT_DISTANCE_MILES = 50
