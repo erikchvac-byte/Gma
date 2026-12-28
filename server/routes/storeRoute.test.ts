@@ -449,6 +449,13 @@ describe('what a visitor needs before driving (ADR-143)', () => {
     expect(page).not.toMatch(/working note|1 AM to 2 AM/)
   })
 
+  it('shows the deals before the sentence about them', () => {
+    const deals = [{ type: 'daily', description: '15% off edibles', discountPct: 15, startTime: null, endTime: null, daysValid: ['everyday'] }]
+    const page = html({}, undefined, { ...store, deals } as unknown as Dispensary)
+    expect(page.indexOf('15% off edibles')).toBeGreaterThan(page.indexOf('<h2>Deals active today</h2>'))
+    expect(page.indexOf('class="lede"')).toBeGreaterThan(page.indexOf('15% off edibles'))
+  })
+
   it('never writes "open" or "closed" into the page itself, because the page can be cached', () => {
     const visible = html().replace(/<script[\s\S]*?<\/script>/g, '')
     expect(visible).not.toMatch(/Open until|Closed, opens/)

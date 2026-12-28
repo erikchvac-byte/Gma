@@ -361,7 +361,7 @@ export function renderStoreHtml(
     `Gmas List is an independent information service, not a cannabis seller.`
 
   // buildApiData already filtered deals to the active set; render them plainly. Without one, the
-  // sentence above the list says so (buildDirectAnswer).
+  // sentence under the heading says so (buildDirectAnswer).
   const dealsHtml =
     activeDeals.length > 0
       ? `<ul>${activeDeals
@@ -410,8 +410,8 @@ export function renderStoreHtml(
       <script>${storePageScript(hours !== undefined ? openStatusChanges(hours, now) : [])}</script>
 
       <h2>Deals active today</h2>
-      <p class="lede">${escapeHtml(buildDirectAnswer(store, activeDeals.length, renderableDrops.length, now))}</p>
       ${dealsHtml}
+      <p class="lede">${escapeHtml(buildDirectAnswer(store, activeDeals.length, renderableDrops.length, now))}</p>
 
       ${dropsHtml}
 
