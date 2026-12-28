@@ -6,12 +6,16 @@ import type { ListedStore, StoreList } from '../../client/src/types/index.js'
 export const HOURS_VALID_DAYS = 90
 const DAY_MS = 24 * 60 * 60 * 1000
 
+export function areHoursCurrent(directory: StoreDirectory, now: Date): boolean {
+  const age = now.getTime() - Date.parse(`${directory.checkedOn}T00:00:00-08:00`)
+  // a date that can't be read counts as too old
+  return age <= HOURS_VALID_DAYS * DAY_MS
+}
+
 // What the short cards show of the checked store list (ADR-136, ADR-137). The working notes in the
 // file (sources, licence numbers, hours from listing sites) stay on the server.
 export function toStoreList(directory: StoreDirectory, now: Date): StoreList {
-  const age = now.getTime() - Date.parse(`${directory.checkedOn}T00:00:00-08:00`)
-  // a date that can't be read counts as too old
-  const hoursValid = age <= HOURS_VALID_DAYS * DAY_MS
+  const hoursValid = areHoursCurrent(directory, now)
   const stores = directory.stores
     // licensed, but there is nothing to visit yet
     .filter((s) => s.status !== 'not-open-yet')

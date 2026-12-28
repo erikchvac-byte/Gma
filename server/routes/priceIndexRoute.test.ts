@@ -11,13 +11,9 @@ import {
   PRICE_INDEX_DESCRIPTION,
   PRICE_INDEX_FAQ,
 } from './priceIndexRoute.js'
-import {
-  EMPTY_DISPARITIES_ENVELOPE,
-  EMPTY_DISPARITY_ROLLUPS_ENVELOPE,
-} from './valueRoute.js'
+import { EMPTY_DISPARITIES_ENVELOPE } from './valueRoute.js'
 import type { DerivedEnvelope } from '../utils/derivedEnvelope.js'
 import type { MatchReport } from '../utils/crossStoreValue.js'
-import type { DisparityRollupsReport } from '../utils/disparityRollups.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const QUESTIONS_PATH = path.join(__dirname, '../scripts/citation-questions.json')
@@ -88,23 +84,6 @@ function fixtureDisparities(generatedAt = '2026-08-08T11:00:10.178Z'): DerivedEn
   }
 }
 
-function fixtureRollups(): DerivedEnvelope<DisparityRollupsReport> {
-  return {
-    data: {
-      byCategory: [
-        { category: 'Flower', disparityCount: 383, avgSpreadPct: 0.14, distinctStoresInvolved: 13 },
-        { category: 'Pre-Rolls', disparityCount: 90, avgSpreadPct: 0.24, distinctStoresInvolved: 8 },
-      ],
-      byStore: [
-        { dispensaryId: 'cheap-store', lat: null, lng: null, disparityCount: 20, timesCheapest: 12, timesPriciest: 1 },
-        { dispensaryId: 'pricey-store', lat: null, lng: null, disparityCount: 20, timesCheapest: 2, timesPriciest: 15 },
-      ],
-      totalDisparities: 1331, missingGeoCount: 0,
-    },
-    excluded: [], coverage: { storeCount: 16 }, generatedAt: '2026-08-08T11:00:12.756Z',
-  }
-}
-
 describe('GET /price-index', () => {
   it('names stores as data.json does, not by their id (ADR-121)', async () => {
     const res = await request(app).get('/price-index')
@@ -146,7 +125,7 @@ describe('GET /price-index', () => {
 
 describe('hook section (biggest same-product gaps)', () => {
   it('sorts rows by spread desc and pulls each price from the store it names', () => {
-    const html = renderPriceIndexHtml(fixtureDisparities(), fixtureRollups())
+    const html = renderPriceIndexHtml(fixtureDisparities())
     const text = visibleText(html)
     // Biggest gap first: Donny Burger appears before Small Gap.
     expect(text.indexOf('Donny Burger')).toBeGreaterThan(-1)
@@ -154,19 +133,19 @@ describe('hook section (biggest same-product gaps)', () => {
     // Number and store never disagree: $14.40 at the north store, $84.00 at pacific.
     expect(text).toContain('$14.40 at Two Twenty North to $84.00 at Two Twenty Pacific')
     // Both the $ spread and the × multiple render (readiness #3).
-    expect(text).toContain('a $69.60 gap, 4.8× the lowest price, across 2 stores')
+    expect(text).toContain('a $69.60 gap, 5.8 times the price, across 2 stores')
   })
 
   it('excludes zero-spread ties from the hook (no gap to show)', () => {
-    const html = renderPriceIndexHtml(fixtureDisparities(), fixtureRollups())
+    const html = renderPriceIndexHtml(fixtureDisparities())
     expect(visibleText(html)).not.toContain('Tie Product')
   })
 
   it('leads the prose with the biggest MULTIPLE anchored by the real price range', () => {
-    const text = visibleText(renderPriceIndexHtml(fixtureDisparities(), fixtureRollups()))
-    expect(text).toContain('The biggest difference Gmas List sees is 4.8× the lowest price')
-    expect(text).toContain('Donny Burger')
-    expect(text).toContain('ranges from $14.40 to $84.00')
+    const text = visibleText(renderPriceIndexHtml(fixtureDisparities()))
+    expect(text).toContain(
+      'The biggest difference Gmas List sees: Donny Burger costs $14.40 at Two Twenty North and $84.00 at Two Twenty Pacific, 5.8 times the price.',
+    )
   })
 
   it('leads with the biggest MULTIPLE even when a different row has the biggest $ gap', () => {
@@ -191,42 +170,68 @@ describe('hook section (biggest same-product gaps)', () => {
         ],
       },
     ]
-    const html = renderPriceIndexHtml(env, fixtureRollups())
+    const html = renderPriceIndexHtml(env)
     const text = visibleText(html)
     // Lede features the multiple leader (rowB).
-    expect(text).toContain('The biggest difference Gmas List sees is 9.0× the lowest price')
-    expect(text).toContain('Big Multiple')
+    expect(text).toContain('The biggest difference Gmas List sees: Big Multiple costs $5.00 at Lo B and $50.00 at Hi B, 10.0 times the price.')
     // Table still ranks by $ gap: the Big Dollar row appears before the Big Multiple row.
     expect(text.indexOf('Big Dollar (3.5g):')).toBeLessThan(text.indexOf('Big Multiple (1g):'))
   })
 
-  it('surfaces the category variation table and stores-most-often-cheapest', () => {
-    const text = visibleText(renderPriceIndexHtml(fixtureDisparities(), fixtureRollups()))
-    // avgSpreadPct 0.14 → 14%, 0.24 → 24%; Pre-Rolls (higher variation) sorts first.
-    expect(text).toContain('prices vary about 14% store to store')
-    expect(text).toContain('prices vary about 24% store to store')
-    expect(text.indexOf('Pre-Rolls')).toBeLessThan(text.indexOf('Flower'))
-    expect(text).toContain('Cheap Store — cheapest on 12 of its 20 compared products')
-    // real accounting numbers from the envelopes
-    expect(text).toContain('1331 same-product comparisons across 16 licensed Washington stores')
+  it('counts what it says: variation by category, stores most often cheapest, comparisons', () => {
+    const env = fixtureDisparities()
+    env.data.disparities.push({
+      matchKey: 'pre', displayName: 'Pre Roll', category: 'Pre-Rolls', weightGrams: 1,
+      lowPrice: 5, highPrice: 20, spread: 15, spreadPct: 3,
+      storesCarrying: [
+        { dispensaryId: 'cheap-store', price: 5, quantityAvailable: null },
+        { dispensaryId: 'pricey-store', price: 20, quantityAvailable: null },
+      ],
+    })
+    const text = visibleText(renderPriceIndexHtml(env))
+    // Flower: 100%, 483%, 0% → 194% on average; Pre-Rolls 300% sorts first
+    expect(text).toContain('Pre-Rolls prices vary about 300% store to store')
+    expect(text).toContain('Flower prices vary about 194% store to store')
+    expect(text.indexOf('Pre-Rolls prices')).toBeLessThan(text.indexOf('Flower prices'))
+    expect(text).toContain('Cheap Store — cheapest on 2 of its 2 compared products')
+    expect(text).toContain('4 same-product comparisons between different companies and 0 between stores of one company, across 6 licensed Washington stores')
     // 500 is every product ever seen, so it may not be quoted (ADR-126)
     expect(text).not.toContain('product listings')
-    const env = fixtureDisparities()
     env.data.current = {
       records: 120,
       nonComparableCategoryCount: 30,
       excludedFlagCount: 4,
       unmatchedCount: 6,
     }
-    expect(visibleText(renderPriceIndexHtml(env, fixtureRollups()))).toContain(
-      'drawn from 120 current product listings',
-    )
+    expect(visibleText(renderPriceIndexHtml(env))).toContain('drawn from 120 current product listings')
+  })
+
+  it('shows different companies first, one company apart, and says what is known about tax (ADR-140)', () => {
+    const env = fixtureDisparities()
+    const row = (name: string, low: [string, number], high: [string, number]) => ({
+      matchKey: name, displayName: name, category: 'Flower', weightGrams: 3.5,
+      lowPrice: low[1], highPrice: high[1], spread: high[1] - low[1], spreadPct: (high[1] - low[1]) / low[1],
+      storesCarrying: [low, high].map(([dispensaryId, price]) => ({ dispensaryId, price, quantityAvailable: null })),
+    })
+    env.data.disparities = [
+      row('Chain Gap', ['hangar-420-west', 10], ['hangar-420-everett', 100]),
+      row('Tax Gap', ['evolve-cannabis-bellingham', 10], ['the-joint-everett', 50]),
+      row('Company Gap', ['evolve-cannabis-bellingham', 20], ['hangar-420-west', 40]),
+    ]
+    const text = visibleText(renderPriceIndexHtml(env))
+    const same = text.indexOf('Price gaps between two stores of the same company')
+    expect(text.indexOf('Company Gap (3.5g)')).toBeLessThan(same)
+    expect(text.indexOf('Chain Gap (3.5g)')).toBeGreaterThan(same)
+    // The Joint's price includes tax and the other's may not: said, and never the headline
+    expect(text).toContain('Part of it can be tax, see below')
+    expect(text).toContain('The biggest difference Gmas List sees: Company Gap costs $20.00')
+    expect(text).toMatch(/The Joint.* says its prices include all taxes\./)
   })
 })
 
 describe('FAQ (GEO element) — schema text matches on-page text', () => {
   it('emits a FAQPage with all 8 questions and answers present verbatim in the page body', () => {
-    const html = renderPriceIndexHtml(fixtureDisparities(), fixtureRollups())
+    const html = renderPriceIndexHtml(fixtureDisparities())
     const faq = extractJsonLdBlocks(html).find((b) => b['@type'] === 'FAQPage')!
     const entities = faq.mainEntity as Array<{ name: string; acceptedAnswer: { text: string } }>
     expect(entities).toHaveLength(8)
@@ -258,18 +263,18 @@ describe('FAQ (GEO element) — schema text matches on-page text', () => {
 
 describe('honesty / legal invariants', () => {
   it('never says "statewide" (WA-only, PRFAQ crack #1)', () => {
-    const html = renderPriceIndexHtml(fixtureDisparities(), fixtureRollups())
+    const html = renderPriceIndexHtml(fixtureDisparities())
     expect(html.toLowerCase()).not.toContain('statewide')
   })
 
   it('never presents a discount percentage', () => {
-    const text = visibleText(renderPriceIndexHtml(fixtureDisparities(), fixtureRollups()))
+    const text = visibleText(renderPriceIndexHtml(fixtureDisparities()))
     expect(text).not.toMatch(/%\s*off/i)
     expect(text).not.toMatch(/\d+\s*%\s*(off|discount|savings?)/i)
   })
 
   it('renders the WA age notice and the not-a-seller disclaimer', () => {
-    const html = renderPriceIndexHtml(fixtureDisparities(), fixtureRollups())
+    const html = renderPriceIndexHtml(fixtureDisparities())
     expect(html).toContain('intoxicating effects')
     expect(html).toContain('not a cannabis seller')
     expect(html).toContain('class="disclaimer"')
@@ -279,21 +284,21 @@ describe('honesty / legal invariants', () => {
 describe('freshness posture (whole-file, readiness #4)', () => {
   it('states "observed as of" for a recent artifact', () => {
     const recent = new Date().toISOString()
-    const text = visibleText(renderPriceIndexHtml(fixtureDisparities(recent), fixtureRollups()))
+    const text = visibleText(renderPriceIndexHtml(fixtureDisparities(recent)))
     expect(text).toContain('Prices observed as of')
     expect(text).not.toContain('freshness currently unverified')
   })
 
   it('softens to "freshness currently unverified" for a long-stale artifact', () => {
     const old = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()
-    const text = visibleText(renderPriceIndexHtml(fixtureDisparities(old), fixtureRollups()))
+    const text = visibleText(renderPriceIndexHtml(fixtureDisparities(old)))
     expect(text).toContain('freshness currently unverified')
   })
 })
 
 describe('fail-soft (missing / malformed / empty artifact)', () => {
   it('renders a safe, schema-bearing page when both envelopes are empty', () => {
-    const html = renderPriceIndexHtml(EMPTY_DISPARITIES_ENVELOPE, EMPTY_DISPARITY_ROLLUPS_ENVELOPE)
+    const html = renderPriceIndexHtml(EMPTY_DISPARITIES_ENVELOPE)
     expect(html).toContain('No price comparison data is available')
     expect(html).not.toContain('<div id="root">')
     const blocks = extractJsonLdBlocks(html)
@@ -310,8 +315,8 @@ describe('fail-soft (missing / malformed / empty artifact)', () => {
     const env = fixtureDisparities()
     // A shapeless row (no storesCarrying / bad price) must be dropped, not crash.
     ;(env.data.disparities as unknown[]).push({ displayName: 'Broken', category: 'Flower' })
-    expect(() => renderPriceIndexHtml(env, fixtureRollups())).not.toThrow()
-    const text = visibleText(renderPriceIndexHtml(env, fixtureRollups()))
+    expect(() => renderPriceIndexHtml(env)).not.toThrow()
+    const text = visibleText(renderPriceIndexHtml(env))
     expect(text).not.toContain('Broken')
   })
 
@@ -334,20 +339,11 @@ describe('review fixes', () => {
         { dispensaryId: 'b-store', price: 50, quantityAvailable: null },
       ],
     })
-    expect(() => renderPriceIndexHtml(env, fixtureRollups())).not.toThrow()
-    expect(visibleText(renderPriceIndexHtml(env, fixtureRollups()))).not.toContain('No Pct Product')
+    expect(() => renderPriceIndexHtml(env)).not.toThrow()
+    expect(visibleText(renderPriceIndexHtml(env))).not.toContain('No Pct Product')
   })
 
-  it('#2/#4: recovers store count and comparison count from disparities when rollups are empty', () => {
-    // disparities present, rollups missing/empty → must NOT print "across 0 stores" and
-    // must count only renderable rows (ties count; broken rows do not).
-    const text = visibleText(renderPriceIndexHtml(fixtureDisparities(), EMPTY_DISPARITY_ROLLUPS_ENVELOPE))
-    expect(text).not.toContain('across 0 licensed Washington stores')
-    // 2 gaps + 1 tie = 3 renderable comparisons; 6 distinct stores across them.
-    expect(text).toContain('Based on 3 same-product comparisons across 6 licensed Washington stores')
-  })
-
-  it('#5: small-ratio rows render a percent, never a self-contradicting "0.0×"', () => {
+  it('#5: small-ratio rows render a percent, never "1.0 times the price"', () => {
     const env = fixtureDisparities()
     env.data.disparities = [
       {
@@ -359,9 +355,9 @@ describe('review fixes', () => {
         ],
       },
     ]
-    const text = visibleText(renderPriceIndexHtml(env, fixtureRollups()))
-    expect(text).toContain('a $3.00 gap, 3% of the lowest price, across 2 stores')
-    expect(text).not.toContain('0.0×')
+    const text = visibleText(renderPriceIndexHtml(env))
+    expect(text).toContain('a $3.00 gap, 3% more, across 2 stores')
+    expect(text).not.toContain('1.0 times')
   })
 })
 

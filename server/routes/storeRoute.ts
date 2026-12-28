@@ -10,6 +10,9 @@ import { positioningDisclaimerHtml } from '../utils/positioningDisclaimer.js'
 import { areDealsExpired } from '../utils/dealExpiry.js'
 import { GA_HEAD_SNIPPET } from './gaSnippet.js'
 import { socialMetaTags } from '../utils/socialMeta.js'
+import { isTakenDown } from '../utils/takenDownStores.js'
+import { countyPath } from '../utils/countyStores.js'
+import { loadStoreDirectory } from '../utils/storeDirectory.js'
 
 // Per-store SEO / AI-search pages (SEO plan Phase 1a / CAP-3 + CAP-4). One stable,
 // crawlable URL per licensed WA retailer — /store/<id> — server-rendered from the
@@ -356,6 +359,14 @@ function notFoundHtml(): string {
 `
 }
 
+function countyOf(storeId: string): string | undefined {
+  try {
+    return loadStoreDirectory().stores.find((s) => s.id === storeId)?.county
+  } catch {
+    return undefined // no list → the plain 404
+  }
+}
+
 // GET /store/:slug — per-store page + LocalBusiness JSON-LD.
 export function storeRoute(req: Request, res: Response) {
   let data
@@ -376,6 +387,13 @@ export function storeRoute(req: Request, res: Response) {
   const store = data.dispensaries.find((d) => d.id.toLowerCase() === slug)
 
   if (!store) {
+    // A page taken down (ADR-124) leads to its county's list, where the store still stands (ADR-139).
+    // The hour's cache lets the page come back under its own address when the store does.
+    const county = isTakenDown(slug) ? countyOf(slug) : undefined
+    if (county !== undefined) {
+      res.set('Cache-Control', 'public, max-age=3600').redirect(301, countyPath(county))
+      return
+    }
     // Short cache: a store could be added in a later deploy.
     res.status(404).set('Cache-Control', 'public, max-age=60').type('html').send(notFoundHtml())
     return

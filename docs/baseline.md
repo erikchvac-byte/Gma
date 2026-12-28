@@ -31,13 +31,14 @@ All pages come from one web server on Render (`server/index.ts`). The code for e
 |---|---|---|---|
 | `/` | Stores with today's deals, nearest first once a location is set. Each card can hold up to five product boxes, one per type, for products at least 30% below their usual price there (ADR-131). Gas cost shows only with a location and a vehicle. | `client/`, `shellRoute.ts` | Deals, `price-drop-picks.json` |
 | `/store/<name>` (14) | One store: address, deals, real price drops, links to its area | `storeRoute.ts` | Deals, `price-vs-own-median.json`, `regional-price-floor.json` |
-| `/price-index` | Widest price gaps, gaps by product type, cheapest stores, areas | `priceIndexRoute.ts` | `disparities.json`, `disparity-rollups.json`, `regional-price-floor.json` |
+| `/stores/<county>` (4) | Every legal store in one county and the closest one to each town (ADR-139) | `countyRoute.ts` | `storeDirectory.json`, `towns.json` |
+| `/price-index` | Widest price gaps between different companies, then inside one company; what is known about tax; gaps by product type, cheapest stores, areas (ADR-140) | `priceIndexRoute.ts` | `disparities.json`, `storeDirectory.json`, `regional-price-floor.json` |
 | `/compare` | Summary of price gaps, links to the pages below | `compareRoute.ts` | `disparity-rollups.json`, `disparities.json` |
-| `/compare/<type>` (4) | Same product at different stores: concentrate, flower, pre-rolls, vaporizers | `compareRoute.ts` | `disparities.json` |
+| `/compare/<type>` (4) | Same product at different stores, different companies first (ADR-140): concentrate, flower, pre-rolls, vaporizers | `compareRoute.ts` | `disparities.json`, `storeDirectory.json` |
 | `/compare/<area>` (3) | Lowest prices in Bellingham, Everett, Mount Vernon | `compareRoute.ts` | `regional-price-floor.json` |
 | `/compare/<type>/<area>` (12) | Both combined | `compareRoute.ts` | `regional-price-floor.json` |
 | `/about` | What the site is, questions and answers | `aboutRoute.ts` | Fixed text |
-| `/sitemap.xml`, `/robots.txt`, `/llms.txt` | For search engines and AI crawlers. The sitemap lists 37 pages. | `sitemapRoute.ts` | Store list, price files |
+| `/sitemap.xml`, `/robots.txt`, `/llms.txt` | For search engines and AI crawlers. The sitemap lists 41 pages. | `sitemapRoute.ts` | Store list, price files |
 | `/status/deals`, `/status/prices` | OK while the data is current, an error when it is old. For an outside monitor. | `statusRoute.ts` | Both sets |
 | `/healthz` | Says only that the server is up | `healthzRoute.ts` | None |
 
@@ -110,6 +111,8 @@ Stores most often cheapest, December 27:
 | Local Roots, Everett (128th) | 109 | 190 |
 | Kush21 Everett | 88 | 166 |
 | Lidz Cannabis, Everett North | 52 | 139 |
+
+These counts are against every store, the other store of the same chain included. The pages count only against other companies since ADR-140.
 
 The store counts fell because the old ones included stores that no longer give prices.
 

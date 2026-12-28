@@ -6,6 +6,7 @@ import { categorySlug, readRegions } from './compareRoute.js'
 import { EPOCH_GENERATED_AT } from '../utils/ssrPage.js'
 import { ENTITY_DESCRIPTION } from './aboutRoute.js'
 import { buildApiData } from '../utils/buildApiData.js'
+import { countyPages } from '../utils/countyStores.js'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 
@@ -107,6 +108,7 @@ export function buildSitemapXml(
   generatedAt: string,
   storeSlugs: string[] = [],
   regionPaths: { path: string; lastmod?: string }[] = [],
+  countyPaths: string[] = [],
 ): string {
   const staticEntries = STATIC_PATHS.map((p) => {
     // Data-backed statics (/compare, /price-index) are stamped with the artifact's
@@ -141,9 +143,12 @@ export function buildSitemapXml(
     .sort((a, b) => a.path.localeCompare(b.path))
     .map((r) => urlEntry(`${BASE_URL}${r.path}`, r.lastmod))
 
+  // /stores/<county> (ADR-139). No lastmod: they also change when a store's deals page comes or goes.
+  const countyEntries = countyPaths.map((p) => urlEntry(`${BASE_URL}${p}`))
+
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${[...staticEntries, ...categoryEntries, ...regionEntries, ...storeEntries].join('\n')}
+${[...staticEntries, ...countyEntries, ...categoryEntries, ...regionEntries, ...storeEntries].join('\n')}
 </urlset>
 `
 }
@@ -198,6 +203,7 @@ function readStores(): { id: string; name: string }[] {
 export function buildLlmsTxt(
   categories: string[],
   stores: { id: string; name: string }[] = [],
+  counties: { county: string; path: string }[] = [],
 ): string {
   const categoryLines = categories
     .map((c) => ({ name: c, slug: categorySlug(c) }))
@@ -229,6 +235,13 @@ export function buildLlmsTxt(
 
   const storesSection = storeLines.length > 0 ? `\n## Stores\n\n${storeLines.join('\n')}\n` : ''
 
+  const countyLines = counties.map(
+    ({ county, path: p }) =>
+      `- [Legal cannabis stores in ${county} County, WA](${BASE_URL}${p}): Every legal store (dispensary) in ${county} County with address, phone and hours, and the closest one to each town`,
+  )
+  const countySection =
+    countyLines.length > 0 ? `\n## Closest legal store, by county\n\n${countyLines.join('\n')}\n` : ''
+
   return `# Gmas List
 
 > ${ENTITY_DESCRIPTION}
@@ -239,7 +252,7 @@ export function buildLlmsTxt(
 - [About Gmas List](${BASE_URL}/about): What Gmas List is, how it works, and frequently asked questions
 - [Compare prices](${BASE_URL}/compare): Cross-store price-disparity comparisons derived from observed menu prices
 - [Washington cannabis price index](${BASE_URL}/price-index): The biggest same-product cannabis price gaps across licensed Washington retailers, with answers to common price questions
-${comparisonSection}${storesSection}
+${countySection}${comparisonSection}${storesSection}
 ## Notes
 
 - Deals are set by each retailer and may change without notice — verify in store.
@@ -269,7 +282,15 @@ export function sitemapRoute(_req: Request, res: Response) {
   res.set('Cache-Control', 'public, max-age=3600')
   res
     .type('application/xml')
-    .send(buildSitemapXml(categories, dataAsOf(rollups), readStoreSlugs(), readRegionPaths()))
+    .send(
+      buildSitemapXml(
+        categories,
+        dataAsOf(rollups),
+        readStoreSlugs(),
+        readRegionPaths(),
+        countyPages().map((c) => c.path),
+      ),
+    )
 }
 
 // GET /llms.txt — Markdown site guide for LLM crawlers/agents. Same fail-soft
@@ -286,5 +307,5 @@ export function llmsTxtRoute(_req: Request, res: Response) {
   res.set('Cache-Control', 'public, max-age=3600')
   // text/plain (not text/markdown): maximally compatible, and what llms.txt
   // consumers expect from a .txt path.
-  res.type('text/plain').send(buildLlmsTxt(categories, readStores()))
+  res.type('text/plain').send(buildLlmsTxt(categories, readStores(), countyPages()))
 }

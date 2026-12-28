@@ -240,6 +240,29 @@ describe('positioning disclaimer (shared page() footer)', () => {
   })
 })
 
+describe('different companies first (ADR-140)', () => {
+  it('lists gaps between companies before gaps inside one company', () => {
+    const row = (name: string, stores: [string, number][]) => ({
+      matchKey: name, displayName: name, category: 'Flower', weightGrams: 1,
+      lowPrice: stores[0][1], highPrice: stores[1][1], spread: stores[1][1] - stores[0][1], spreadPct: 1,
+      storesCarrying: stores.map(([dispensaryId, price]) => ({ dispensaryId, price, quantityAvailable: null })),
+    })
+    const env = {
+      data: {
+        disparities: [
+          row('Chain Gap', [['hangar-420-west', 10], ['hangar-420-everett', 90]]),
+          row('Company Gap', [['hangar-420-west', 10], ['evolve-cannabis-bellingham', 12]]),
+        ],
+      },
+      excluded: [], coverage: {}, generatedAt: '2026-12-28T11:00:00.000Z',
+    }
+    const text = visibleText(renderCategoryHtml('Flower', env as never))
+    const order = ['Between different companies', 'Company Gap (1g)', 'Between stores of the same company', 'Chain Gap (1g)']
+    expect(order.map((t) => text.indexOf(t))).toEqual(order.map((t) => text.indexOf(t)).sort((x, y) => x - y))
+    expect(text).toContain('Tax:')
+  })
+})
+
 describe('price dates (ADR-119)', () => {
   it('prints the observation date on the index and category pages', () => {
     const old = '2026-10-13T10:12:00.000Z'

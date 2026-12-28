@@ -1,4 +1,4 @@
-import type { Disparity, DisparityStore } from '../types/index.js'
+import type { Disparity } from '../types/index.js'
 import type { StoreRollup } from './disparityRollups.js'
 import { socialMetaTags } from './socialMeta.js'
 import { GA_HEAD_SNIPPET } from '../routes/gaSnippet.js'
@@ -175,24 +175,11 @@ export function isRenderableDisparity(d: Disparity): boolean {
   )
 }
 
-// The honest endpoints of a cross-store disparity: the cheapest and priciest store
-// objects (price pulled from the SAME object we name, so the number and the store can
-// never disagree). Returns null for a zero-spread tie (every store at one price) — a
-// caller must then state "one price across N stores", never name a store as both ends.
-export function disparityEndpoints(
-  d: Disparity,
-): { cheapest: DisparityStore; priciest: DisparityStore } | null {
-  if (d.highPrice === d.lowPrice) return null
-  const cheapest = d.storesCarrying.reduce((lo, s) => (s.price < lo.price ? s : lo))
-  const priciest = d.storesCarrying.reduce((hi, s) => (s.price > hi.price ? s : hi))
-  return { cheapest, priciest }
-}
-
 // "Stores most often cheapest" <li> list (top `limit` by timesCheapest), shared by the
 // /compare index and /price-index so the wording + cap stay single-sourced. `byStore`
 // is assumed already shape-filtered; copied before sort so the caller's array is intact.
 export function renderTopCheapest(
-  byStore: StoreRollup[],
+  byStore: Pick<StoreRollup, 'dispensaryId' | 'timesCheapest' | 'disparityCount'>[],
   names: StoreNames = NO_STORE_NAMES,
   limit = 5,
 ): string {

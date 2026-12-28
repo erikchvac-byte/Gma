@@ -1,6 +1,6 @@
 // Stores whose menus Gmas List cannot read, taken off the site by Erik's decision (ADR-124).
 // This list is the only switch. While an id is on it:
-// - buildApiData leaves the store out, and with it the home page, /store/<id> (404), the sitemap,
+// - buildApiData leaves the store out, and with it the home page, /store/<id> (redirects to its county page, ADR-139), the sitemap,
 //   llms.txt, /api/data and the city names on the area pages;
 // - the nightly price calculation (deriveFactsRun) leaves its products out of every price file;
 // - /status/deals does not watch it (dataFreshness).

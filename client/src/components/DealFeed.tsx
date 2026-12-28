@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import DealCard from './DealCard'
 import StoreCard from './StoreCard'
 import DealCategoryFilter from './DealCategoryFilter'
@@ -376,8 +376,15 @@ export default function DealFeed({ mpg = null, location = null }: DealFeedProps)
       )}
       {data.storeList !== undefined && category === null && (
         <Notice variant="muted">
-          The store list covers {data.storeList.counties.join(', ')} counties. Miles are estimates. To
-          Whidbey and Camano Island they go over the bridges, not by ferry.
+          The store list covers{' '}
+          {data.storeList.counties.map((county, i) => (
+            <Fragment key={county}>
+              {i > 0 && ', '}
+              <a href={`/stores/${county.toLowerCase()}-county`}>{county}</a>
+            </Fragment>
+          ))}{' '}
+          counties. Miles are estimates. To Whidbey and Camano Island they go over the bridges, not by
+          ferry.
         </Notice>
       )}
       {lastUpdated !== '' && (

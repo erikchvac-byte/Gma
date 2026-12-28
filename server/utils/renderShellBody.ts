@@ -1,6 +1,8 @@
 import type { ApiDataResponse } from '../../client/src/types/index.js'
 import { positioningDisclaimerHtml } from './positioningDisclaimer.js'
 import { areDealsExpired } from './dealExpiry.js'
+import { countyPath } from './countyStores.js'
+import { loadStoreDirectory } from './storeDirectory.js'
 
 // WA WAC 314-55-155 age/health notice, rendered into the crawler-visible server
 // HTML so a non-JS crawler (and the sub-second pre-hydration DOM) sees an age
@@ -41,6 +43,30 @@ function escapeAttr(text: string): string {
 //
 // A store whose deals are past the display expiry is left out, exactly as the hydrated feed
 // shows it as "No current deals" (ADR-119): this HTML must not list month-old specials.
+// Every legal store in the four counties, with or without a deal, under the deals (ADR-139): a name, an
+// address and a phone number each, and a link to the county page with the hours and the closest store
+// to each town. '' when the list isn't in the data.
+function storeListHtml(data: ApiDataResponse): string {
+  if (data.storeList === undefined) return ''
+  const countyOf = new Map(loadStoreDirectory().stores.map((s) => [s.id, s.county]))
+  const { counties, stores } = data.storeList
+  const sections = counties.map((county) => {
+    const items = stores
+      .filter((s) => countyOf.get(s.id) === county)
+      .sort((a, b) => a.city.localeCompare(b.city) || a.name.localeCompare(b.name))
+      .map((s) => {
+        const phone = s.phone === undefined ? '' : `, ${s.phone}`
+        return `<li>${escapeHtml(`${s.name}, ${s.address}, ${s.city}, WA ${s.zip}${phone}`)}</li>`
+      })
+      .join('')
+    return `<h3><a href="${escapeAttr(countyPath(county))}">Legal weed stores in ${escapeHtml(county)} County</a></h3><ul>${items}</ul>`
+  })
+  return (
+    `<h2>All ${stores.length} legal cannabis dispensaries in ${escapeHtml(counties.join(', '))} counties</h2>` +
+    sections.join('')
+  )
+}
+
 export function renderShellBody(data: ApiDataResponse, now: Date = new Date()): string {
   const sections = data.dispensaries
     .filter((store) => store.deals.length > 0 && !areDealsExpired(store.lastFetchedAt, now))
@@ -65,6 +91,8 @@ export function renderShellBody(data: ApiDataResponse, now: Date = new Date()): 
     '<h1>Cannabis deals worth the drive at licensed Washington retailers</h1>' +
     `<p>${escapeHtml(AGE_NOTICE)}</p>` +
     sections +
+    storeListHtml(data) +
+    `<p><a href="/price-index">Weed prices compared between dispensaries</a></p>` +
     // Entity-positioning disclaimer (independent info service, not a seller) — the
     // audit found this crawler-visible body carried no negation. No class: this body
     // is spliced inside #root and wiped on hydration, so only the text is load-bearing.

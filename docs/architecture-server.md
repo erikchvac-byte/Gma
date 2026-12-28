@@ -33,6 +33,7 @@ GET  /api/data                                 -> dataRoute
 POST /api/ingest                               -> ingestRoute
 GET  /api/value/*                              -> valueRoute (derived price files)
 GET  /about, /price-index, /store/:slug        -> aboutRoute, priceIndexRoute, storeRoute
+GET  /stores/:county                           -> countyRoute
 GET  /compare, /compare/:category[/:region]    -> compareRoute (also /compare/<region>)
 GET  /robots.txt, /sitemap.xml, /llms.txt      -> sitemapRoute
 prod: express.static(client/dist) + shellRoute for / and RegExp /^(?!\/api).*/

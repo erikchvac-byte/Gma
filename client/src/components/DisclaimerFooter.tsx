@@ -47,6 +47,8 @@ export default function DisclaimerFooter({ showWaWarning = WA_WARNING_ENABLED }:
         Gmas List is an independent information service. We don't sell cannabis — we help you
         find deals from licensed WA retailers worth the drive.{' '}
         <a href="/about" style={{ color: 'var(--accent)' }}>About Gmas List</a>
+        {' · '}
+        <a href="/price-index" style={{ color: 'var(--accent)' }}>Weed prices compared between dispensaries</a>
       </Notice>
       {showWaWarning && <Notice>{WA_WARNING_TEXT}</Notice>}
     </footer>

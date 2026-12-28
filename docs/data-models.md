@@ -76,7 +76,11 @@ driveCost = distanceMiles * 2 * (gasPrice / mpg)   // client/src/utils/gasCost.t
 
 ## Store list (`server/data/storeDirectory.json`, ADR-136)
 
-Every licensed or tribal store in Island, Skagit, Snohomish and Whatcom counties, on the site or not. Type: `DirectoryStore` in `server/utils/storeDirectory.ts`. Changed by hand. The short store cards and the "Open until" line show it (ADR-137). Set `checkedOn` when the hours are checked again: after 90 days they are no longer shown. `hours` is null where the store's own page doesn't give them. `hoursElsewhere` is what a listing site says and must not be shown as the store's hours. `position.precision` is `address` or `approximate`.
+Every licensed or tribal store in Island, Skagit, Snohomish and Whatcom counties, on the site or not. Type: `DirectoryStore` in `server/utils/storeDirectory.ts`. Changed by hand. The short store cards and the "Open until" line show it (ADR-137). Set `checkedOn` when the hours are checked again: after 90 days they are no longer shown. `hours` is null where the store's own page doesn't give them. `hoursElsewhere` is what a listing site says and must not be shown as the store's hours. `position.precision` is `address` or `approximate`. Stores with the same `website` count as one company on the price pages (ADR-140). `pricesIncludeTax` with `pricesIncludeTaxSource` stands only where the store's own page says it; missing means not known.
+
+## Towns (`server/data/towns.json`, ADR-139)
+
+The towns on the county pages: `county`, `name`, `lat`, `lng` (the Census point of the town) and, where the straight line follows no road, `via`, a point that the road passes. Type: `Town` in `server/utils/countyStores.ts`. Changed by hand.
 
 ## Relationships
 

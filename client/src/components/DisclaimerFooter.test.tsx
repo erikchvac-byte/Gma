@@ -27,6 +27,11 @@ describe('DisclaimerFooter', () => {
     expect(link).toHaveAttribute('href', '/about')
   })
 
+  it('links to the price index', () => {
+    render(<DisclaimerFooter />)
+    expect(screen.getByRole('link', { name: /prices compared between dispensaries/i })).toHaveAttribute('href', '/price-index')
+  })
+
   it('hides the WA mandatory-warning text by default (counsel-gated, flag off)', () => {
     expect(WA_WARNING_ENABLED).toBe(false) // launch default — do not enable without counsel
     render(<DisclaimerFooter />)

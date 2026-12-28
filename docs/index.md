@@ -48,7 +48,7 @@
 ## Existing Documentation
 
 - [STRATEGY.md](../STRATEGY.md) — one-page strategy thesis (top of the doc stack): the moat (derivation engine) and reach (AI-search) as co-equal, with reach the current binding constraint
-- [ADR.md](../ADR.md) — Architecture Decision Record (authoritative, large; ADR-001…138)
+- [ADR.md](../ADR.md) — Architecture Decision Record (authoritative, large; ADR-001…140)
 - [seo-ai-crawler-visibility-plan.md](./seo-ai-crawler-visibility-plan.md) — the reach frontier: phased SEO / AI-crawler visibility plan (partially shipped)
 - [seo-indexing-diagnostic-protocol.md](./seo-indexing-diagnostic-protocol.md) — **mandatory** protocol for diagnosing crawl/index/reach issues without acting on third-party-audit false flags (grade Confirmed/Deduced/Hypothesized)
 - [data-propagation-protocol.md](./data-propagation-protocol.md) — **mandatory** before adding a product category or a new derived fact/page type: the touchpoint maps that keep new data reaching every mechanism (single-source > CI guard > checklist)

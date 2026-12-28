@@ -13,6 +13,7 @@ import {
 } from './routes/compareRoute.js'
 import { priceIndexRoute } from './routes/priceIndexRoute.js'
 import { robotsRoute, sitemapRoute, llmsTxtRoute } from './routes/sitemapRoute.js'
+import { countyRoute } from './routes/countyRoute.js'
 import { makeShellRoute } from './routes/shellRoute.js'
 import { storeRoute } from './routes/storeRoute.js'
 import { healthzRoute } from './routes/healthzRoute.js'
@@ -112,6 +113,9 @@ app.get('/price-index', priceIndexRoute)
 // /store/<id> per licensed WA retailer with LocalBusiness JSON-LD. Same reason
 // for registering before the SPA fallback, unconditional so dev serves it too.
 app.get('/store/:slug', storeRoute)
+
+// Every legal store in one county and the closest one to each town (ADR-139).
+app.get('/stores/:county', countyRoute)
 
 // Phase 1 technical-SEO foundation (ADR-080): robots.txt + a sitemap.xml that
 // lists /about, /compare, and one URL per live /compare category. Registered

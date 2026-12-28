@@ -26,10 +26,10 @@ app.get('/llms.txt', llmsTxtRoute)
 
 // Against the committed data.json, so it covers the real site.
 describe('stores taken off the site (ADR-124)', () => {
-  it('answers their pages with 404, and every other store page with 200', async () => {
+  it('sends their pages to the county page (ADR-139), and answers every other store page with 200', async () => {
     for (const { id } of stored) {
       const res = await request(app).get(`/store/${id}`)
-      expect([id, res.status]).toEqual([id, DOWN.includes(id) ? 404 : 200])
+      expect([id, res.status]).toEqual([id, DOWN.includes(id) ? 301 : 200])
     }
   })
 

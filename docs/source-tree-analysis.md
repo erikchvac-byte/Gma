@@ -54,7 +54,8 @@ server/
 │   ├── dataRoute.ts        # GET /api/data  — reads data.json, filters active deals
 │   ├── ingestRoute.ts      # POST /api/ingest — shared-secret push (sole deals writer)
 │   ├── storeRoute.ts       # GET /store/:slug — one page per store (ADR-099)
-│   ├── priceIndexRoute.ts  # GET /price-index (ADR-117)
+│   ├── priceIndexRoute.ts  # GET /price-index (ADR-117, ADR-140)
+│   ├── countyRoute.ts      # GET /stores/<county> (ADR-139)
 │   ├── statusRoute.ts      # GET /status/deals, /status/prices — 503 when data is old (ADR-122)
 │   ├── healthzRoute.ts     # GET /healthz
 │   ├── aboutRoute.ts       # GET /about — SSR entity/FAQ page + JSON-LD (ADR-078)
@@ -67,6 +68,7 @@ server/
 │   ├── applyIngest.ts      # apply pushed deals to data.json (last-known-good semantics)
 │   ├── scraperClient.ts    # ★ HTTP client to Python scraper (POST {SCRAPER_URL}/scrape)
 │   ├── refreshGasPrice.ts  # EIA API — WA weekly regular gas price (daily refresh)
+│   ├── companyGaps.ts      # price gaps between companies and inside one, tax note (ADR-140)
 │   ├── normalizeDeals.ts   # validation chokepoint for incoming deals
 │   ├── filterActiveDeals.ts# strips expired/out-of-window deals on read
 │   ├── dataStore.ts        # withDataLock — serializes all data.json writers
@@ -119,11 +121,12 @@ scraper-svc/
 |---|---|
 | `client/src/components` | User-facing UI; `ui/` holds reusable design-system primitives |
 | `client/src/utils/gasCost.ts` | Gas cost of the round trip |
-| `server/routes` | HTTP endpoints: `/api/data` + `/api/ingest`, the SSR SEO surfaces (`/about`, `/compare`, `/price-index`, `/store/<id>`), the status pages, `robots.txt`/`sitemap.xml`/`llms.txt`, and the `/api/value/*` derived-fact routes |
+| `server/routes` | HTTP endpoints: `/api/data` + `/api/ingest`, the SSR SEO surfaces (`/about`, `/compare`, `/price-index`, `/store/<id>`, `/stores/<county>`), the status pages, `robots.txt`/`sitemap.xml`/`llms.txt`, and the `/api/value/*` derived-fact routes |
 | `server/scrapers` | Per-store scrapers; `index.ts` is the single source of truth for the CI matrix |
 | `server/scripts/ingestRun.ts` | The CI scrape-and-push entry the cron invokes |
 | `server/data/data.json` | Deals |
 | `server/data/storeDirectory.json` | Every store in four counties: address, position, hours; changed by hand, shown on the short cards (ADR-136, ADR-137) |
+| `server/data/towns.json` | The towns on the county pages; changed by hand (ADR-139) |
 | `client/src/data/zipCentroids.wa.json` | Where the miles start for each ZIP code ([zip-starting-points.md](./zip-starting-points.md)) |
 | `server/data/derived/` | Prices, calculated nightly on Erik's PC |
 | `scraper-svc/api/server.py` | Stealth scrape endpoints for Dutchie menus |

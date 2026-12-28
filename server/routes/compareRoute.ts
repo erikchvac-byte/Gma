@@ -25,14 +25,24 @@ import {
   EPOCH_GENERATED_AT,
   datasetJsonLd,
   isRenderableDisparity,
-  disparityEndpoints,
   renderTopCheapest,
   freshnessSentence,
   arePricesStale,
   PRICE_BASIS,
 } from '../utils/ssrPage.js'
+import {
+  companyGap,
+  companyRollups,
+  insideCompanyGap,
+  isBetweenCompanies,
+  taxMayDiffer,
+  taxNoteHtml,
+  type Gap,
+} from '../utils/companyGaps.js'
 import { salesMissingFromPrices, saleNoteHtml, type StoreSale } from '../utils/storeSaleNote.js'
 import { buildApiData } from '../utils/buildApiData.js'
+import { countyPath, storesIn } from '../utils/countyStores.js'
+import { loadStoreDirectory } from '../utils/storeDirectory.js'
 import {
   buildRegions,
   findRegion,
@@ -67,6 +77,8 @@ const DISPARITY_ROLLUPS_PATH = path.join(DERIVED_DIR, 'disparity-rollups.json')
 // by spread desc, so the cap keeps the largest real price gaps and trims the
 // least-interesting (zero-spread) tail; a note discloses the truncation.
 const MAX_CATEGORY_ROWS = 100
+// Gaps inside one company get a short list of their own under the others (ADR-140).
+const MAX_INSIDE_CATEGORY_ROWS = 25
 
 // Single source of truth for the index dataset. The visible <h1>/intro text and
 // the Dataset JSON-LD are built from these SAME strings so Google's "schema text
@@ -140,7 +152,22 @@ export function renderIndexHtml(
       .join('\n')
 
     // Honest "which stores are most often the cheapest" fact (byStore.timesCheapest).
-    const topCheapest = renderTopCheapest(byStore, names)
+    // Counted against other companies (ADR-140), as on /price-index.
+    const topCheapest = renderTopCheapest(
+      companyRollups(Array.isArray(disparitiesEnv.data?.disparities) ? disparitiesEnv.data.disparities : []).byStore,
+      names,
+    )
+
+    const cheapestSection =
+      topCheapest.length > 0
+        ? `
+
+      <h2>Stores most often cheapest</h2>
+      <p>Against stores of other companies, on the same products.</p>
+      <ul>
+${topCheapest}
+      </ul>`
+        : ''
 
     const storeCount =
       (rollupsEnv.coverage as { storeCount?: number } | undefined)?.storeCount ?? byStore.length
@@ -159,12 +186,7 @@ export function renderIndexHtml(
       <h2>Compare by category</h2>
       <ul>
 ${categoryList}
-      </ul>
-
-      <h2>Stores most often cheapest</h2>
-      <ul>
-${topCheapest}
-      </ul>
+      </ul>${cheapestSection}
 
       <p class="accounting">Based on ${totalDisparities} same-product comparisons across ${storeCount} licensed Washington stores${current ? `, drawn from ${current.records} current product listings` : ''}. A product is compared only when two or more stores carry the same item at the same weight.${excluded}${freshnessSentence(asOf, arePricesStale(asOf))}</p>`
   }
@@ -176,6 +198,17 @@ ${topCheapest}
     jsonLd,
     bodyHtml: body,
   })
+}
+
+interface RankedRow {
+  row: Disparity
+  gap: Gap | null
+}
+
+function widestFirst(rows: Disparity[], gapOf: (row: Disparity) => Gap | null): RankedRow[] {
+  return rows
+    .map((row) => ({ row, gap: gapOf(row) }))
+    .sort((a, b) => (b.gap?.spread ?? 0) - (a.gap?.spread ?? 0))
 }
 
 export function renderCategoryHtml(
@@ -205,10 +238,14 @@ export function renderCategoryHtml(
   // Drop rows missing the fields we render/reduce through (isRenderableDisparity)
   // so one broken row is skipped, not a 500; the count below reflects renderable rows.
   const all = Array.isArray(disparitiesEnv.data?.disparities) ? disparitiesEnv.data.disparities : []
-  const rows: Disparity[] = all
-    .filter((d) => d.category === category && isRenderableDisparity(d))
-    .sort((a, b) => b.spread - a.spread)
-  const shown = rows.slice(0, MAX_CATEGORY_ROWS)
+  // Between different companies first, inside one company after them (ADR-140).
+  const inCategory = all.filter((d) => d.category === category && isRenderableDisparity(d))
+  const between = widestFirst(inCategory.filter(isBetweenCompanies), companyGap)
+  const inside = widestFirst(inCategory.filter((d) => !isBetweenCompanies(d)), insideCompanyGap)
+  const rows = [...between, ...inside]
+  const shownBetween = between.slice(0, MAX_CATEGORY_ROWS)
+  const shownInside = inside.slice(0, MAX_INSIDE_CATEGORY_ROWS)
+  const shownCount = shownBetween.length + shownInside.length
 
   let body: string
   if (rows.length === 0) {
@@ -216,34 +253,33 @@ export function renderCategoryHtml(
       <p class="lede">${escapeHtml(description)}</p>
       <p>No comparisons are available in this category right now.</p>`
   } else {
-    const items = shown
-      .map((d) => {
-        const n = d.storesCarrying.length
-        const label = `${escapeHtml(d.displayName)} (${d.weightGrams}g)`
-        // Shared endpoints: null on a tie (every store at one price) → state it plainly
-        // rather than naming a single store as both cheapest and priciest.
-        const ep = disparityEndpoints(d)
-        if (!ep) {
-          return `        <li>${label}: ${formatUsd(d.lowPrice)} at all ${n} stores</li>`
-        }
-        return (
-          `        <li>${label}: ` +
-          `${formatUsd(ep.cheapest.price)} at ${escapeHtml(storeName(ep.cheapest.dispensaryId, names))} to ` +
-          `${formatUsd(ep.priciest.price)} at ${escapeHtml(storeName(ep.priciest.dispensaryId, names))} across ${n} stores</li>`
-        )
-      })
-      .join('\n')
+    const item = ({ row, gap }: RankedRow): string => {
+      const n = row.storesCarrying.length
+      const label = `${escapeHtml(row.displayName)} (${row.weightGrams}g)`
+      // No gap = every store at one price → state it plainly rather than naming a single
+      // store as both cheapest and priciest.
+      if (!gap) return `        <li>${label}: ${formatUsd(row.lowPrice)} at all ${n} stores</li>`
+      return (
+        `        <li>${label}: ` +
+        `${formatUsd(gap.cheapest.price)} at ${escapeHtml(storeName(gap.cheapest.dispensaryId, names))} to ` +
+        `${formatUsd(gap.priciest.price)} at ${escapeHtml(storeName(gap.priciest.dispensaryId, names))} across ${n} stores` +
+        `${taxMayDiffer(gap) ? '. Part of it can be tax, see below' : ''}</li>`
+      )
+    }
+    const section = (heading: string, list: RankedRow[]): string =>
+      list.length === 0
+        ? ''
+        : `
+      <h2>${heading}</h2>
+      <ul>
+${list.map(item).join('\n')}
+      </ul>`
 
     const capNote =
-      rows.length > shown.length
-        ? ` Showing the ${shown.length} largest price gaps of ${rows.length}.`
-        : ''
+      rows.length > shownCount ? ` Showing ${shownCount} of ${rows.length}, gaps between companies first.` : ''
 
     body = `      <h1>${escapeHtml(name)}</h1>
-      <p class="lede">${escapeHtml(description)}</p>${saleNoteHtml(sales, rows.flatMap((d) => d.storesCarrying.map((s) => s.dispensaryId)), asOf)}
-      <ul>
-${items}
-      </ul>
+      <p class="lede">${escapeHtml(description)}</p>${saleNoteHtml(sales, rows.flatMap((r) => r.row.storesCarrying.map((s) => s.dispensaryId)), asOf)}${section('Between different companies', shownBetween)}${section('Between stores of the same company', shownInside)}${taxNoteHtml([...shownBetween, ...shownInside].flatMap((r) => r.row.storesCarrying.map((s) => s.dispensaryId)), names)}
       <p class="accounting">${rows.length} same-product comparisons.${capNote} Each row is the same product at the same weight sold at two or more stores; prices ${PRICE_BASIS}.${freshnessSentence(asOf, arePricesStale(asOf))} Verify in store.</p>`
   }
 
@@ -389,6 +425,28 @@ function areaOverlapSentence(floors: RegionalFloor[], region: Region): string {
   )
 }
 
+// The prices cover only the stores whose menus can be read. This says how many legal stores there are,
+// and links to all of them (ADR-139).
+function allStoresHtml(region: Region): string {
+  try {
+    const directory = loadStoreDirectory()
+    const members = new Set(region.memberDispensaryIds)
+    const counties = directory.counties.filter((county) =>
+      storesIn(directory, county).some((s) => members.has(s.id)),
+    )
+    return counties
+      .map(
+        (county) =>
+          `\n      <p>These are not all the stores: <a href="${countyPath(county)}">see all ` +
+          `${storesIn(directory, county).length} legal weed stores in ${escapeHtml(county)} County</a>, ` +
+          `with address and hours.</p>`,
+      )
+      .join('')
+  } catch {
+    return '' // no store list → no sentence about it
+  }
+}
+
 // GET /compare/<region> — region landing: coverage + links to each category page.
 export function renderRegionIndexHtml(
   region: Region,
@@ -398,9 +456,9 @@ export function renderRegionIndexHtml(
   const canonical = `${BASE_URL}/compare/${region.slug}`
   const name = `Cheapest cannabis prices in the ${region.label}, WA area`
   const description =
-    `The lowest observed shelf prices on cannabis products across ${region.storeCount} licensed ` +
-    `retailers in the ${region.label}, Washington area. Compare same-product prices by category to ` +
-    `find the cheapest option and decide whether it is worth the drive.`
+    `The lowest shelf price on each weed product at the ${region.storeCount} dispensaries in the ` +
+    `${region.label}, Washington area whose menus Gmas List can read. Compare the same product ` +
+    `between stores and decide whether it is worth the drive.`
 
   const jsonLd = regionDatasetJsonLd({
     id: `${canonical}#dataset`,
@@ -443,7 +501,7 @@ export function renderRegionIndexHtml(
     const asOfSentence = freshnessSentence(generatedAt, allStale)
     body = `      <h1>${escapeHtml(name)}</h1>
       <p class="lede">${escapeHtml(description)}</p>
-      <p>${areaOverlapSentence(region.floors, region)}</p>${saleNoteHtml(sales, region.memberDispensaryIds, generatedAt)}
+      <p>${areaOverlapSentence(region.floors, region)}</p>${saleNoteHtml(sales, region.memberDispensaryIds, generatedAt)}${allStoresHtml(region)}
 
       <h2>Compare by category</h2>
       <ul>
@@ -454,7 +512,7 @@ ${catList}
   }
 
   return page({
-    title: `Cheapest cannabis deals in ${region.label}, WA | Gmas List`,
+    title: `Weed deals in ${region.label}, WA: lowest price by product | Gmas List`,
     description,
     canonical,
     jsonLd,

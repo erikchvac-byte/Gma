@@ -1190,6 +1190,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 
 ### ADR-117: WA Cannabis Price Index — flagship citable `/price-index` reach surface (ACCEPTED)
 **Status**: Accepted — Phase 1a BUILT 2026-08-08 (in `review`); Phase 1b/2/3 still deferred
+**Amended by ADR-140 (2026-12-28)**: gaps between different companies come first, and a gap reads "2.3 times the price", no longer "1.3× the lowest price".
 **Amended by ADR-131 (2026-12-28)**: Erik chose to build the product boxes now. They improve the home page for visitors and are not a reach measure. Reach stays the main constraint.
 **Date**: 2026-08-08
 **Context**: Reach is the binding constraint (STRATEGY.md) and nothing outbound is running. A `/bmad-prfaq` run (2026-08-08; `prfaq-Happy.md` + distillate) chose the keystone reach play: publish the derivation engine's proprietary cross-store price disparities as a public, dated, AI-citable "WA Cannabis Price Index," because 2026 research says original proprietary data is the #1 AI-cited format and the engine already emits it (moat == reach lever). Code investigation found `/compare` already answers ~6 of the 8 citation-monitor questions yet the baseline is still 0/8 — so the gap is a flagship asset + distribution, NOT missing pages.
@@ -1287,6 +1288,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 **Status**: Accepted (2026-12-26). Replaces decision 1 of ADR-121.
 **Amended by ADR-134 (2026-12-28)**: the health check of decision 3 still covers these stores, but writes no file any more.
 **Amended by ADR-137 (2026-12-28)**: the four stores have a short card on the home page again, with address and miles, and stand in `storeList` of `/api/data`. Their deals, prices and pages stay off.
+**Amended by ADR-139 (2026-12-28)**: their addresses lead to the county page (301) and no longer answer 404.
 **Date**: 2026-12-26
 **Context**: Jet Cannabis, Salish Coast Cannabis and The Vault left Dutchie, and Remedy Tulalip's site shows automated visitors a check (ADR-119, ADR-121). Each still had a `/store/<id>` page without deals, a place in the sitemap and in `llms.txt`, and Remedy caused the home page's "1 source unavailable" line. Erik: "Take the 4 pages down".
 **Decision**:
@@ -1501,6 +1503,39 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 **Consequences**: Stores on the other side of the water are mostly farther than 50 miles and leave the list: from Clinton (98236) 9 stores are left of 84, from Mukilteo 67 of 73. Gas costs follow the miles. Bays that the road goes around, such as Bellingham Bay, are still a straight line times 1.3.
 **Testing**: Tests for both directions, for the islands' own ZIP codes, for the shore towns opposite and for the mainland, where nothing changes; all client and server tests and the full root build.
 
+### ADR-139: One page per county, with the closest legal store to each town
+**Status**: Accepted (2026-12-28). Changes the 404 of ADR-124.
+**Date**: 2026-12-28
+**Context**: Erik wants to be the answer when someone asks a search or an AI for a legal store close to them. No page said which legal stores exist: the home page text for machines named only stores with a deal, and `/compare/mount-vernon` spoke of "2 licensed retailers" in an area with 20. Search Console, September 27 to December 26: 106 impressions, no clicks, the home page not among the pages shown. The searches were in plain words: weed, dispensary, deals, near me.
+**Decision**:
+1. `/stores/island-county`, `/stores/skagit-county`, `/stores/snohomish-county` and `/stores/whatcom-county` (`server/routes/countyRoute.ts`). Each starts with the count and the closest legal store to each town, then lists every store with address, phone, hours and what else is known, then three questions.
+2. The 66 towns are in `server/data/towns.json`, at the point the Census gives for each. The closest store is counted with the same miles as on the cards, in all four counties and over the bridges (ADR-138). Darrington has a `via` point, because the straight line to Granite Falls crosses the mountains.
+3. The list stops at the King County line. Towns where that line is closer than the store get a star and a sentence that a store there can be closer. The Whatcom page says that Point Roberts can only be reached through Canada.
+4. The home page text lists every store of the four counties, under the deals, and links to the county pages. So does the line under the list in the app, the sitemap, `llms.txt` and the area price pages.
+5. The four store pages of ADR-124 answer 301 to their county page and no longer 404. The pages themselves stay down.
+6. Page titles use the words people type, where they are true: the county pages, the area price pages and the home page's title and description. No other company's name is used to draw searches.
+7. The area price pages say how many stores their prices come from and link to all legal stores of the county.
+**Consequences**: The server imports one function from the client at run time, `roadDistanceMiles`, so that a page and a card can't show different miles; until now it took only types. The home page HTML grows by about 10 KB. Hours on the county pages disappear 90 days after `checkedOn`, as on the cards.
+**Testing**: Tests for the towns, for the closest store over a county line, a bridge and the mountains, for every store and town on its page, for the questions in both forms, for old hours, for the redirects, the sitemap, `llms.txt` and the home page text; all client and server tests, the full root build and the built server.
+
+---
+
+### ADR-140: Price pages compare different companies first
+**Status**: Accepted (2026-12-28). Changes the row order and wording of ADR-117.
+**Date**: 2026-12-28
+**Context**: On December 28 there were 1,415 same-product comparisons, and 1,040 of them were between two stores of one chain (Hangar 420, 2020 Solutions, CannaZone), whose stores buy the same products. So `/price-index`, the page Google shows most, mostly compared a chain with itself. It also said nothing about tax, and "1.3× the lowest price" beside $19.20 and $45.00 did not say what a reader takes from it.
+**Decision**:
+1. Stores with the same website in `storeDirectory.json` are one company (`server/utils/companyGaps.ts`). Two names with one owner still count as two companies: each sets its prices under its own name, and the site names no owners.
+2. `/price-index` starts with the 15 widest gaps between different companies. The 10 widest gaps between two stores of one company follow in a section of their own. In a comparison with both, the first list takes the widest gap between two companies, not the widest of all.
+3. `/compare/<type>` has the same two sections: up to 100 rows, then up to 25.
+4. "Prices vary" by type and "Stores most often cheapest" count only comparisons with at least two companies.
+5. Tax: `pricesIncludeTax` with its source is in the store list only where the store's own page says it. On December 28 that is The Joint ("out-the-door, all-taxes-calculated"). The pages say this, and that nothing was found from the others. Where the higher price is one with tax and the lower isn't known, the row says that part of the gap can be tax, and it can't be the headline.
+6. A gap is told as "2.3 times the price" or "73% more", the higher price against the lower.
+7. `/price-index` has a title and a description in the words people type.
+8. The home page links to `/price-index`, in its text for machines and in the footer. Until now no page of the site did, only the sitemap and `llms.txt`.
+**Consequences**: The price pages count from `disparities.json` when they are asked for; `disparity-rollups.json` still gives the list and the counts of `/compare`. A new chain needs nothing but its website in the store list. If a store says something about tax, add the two fields to its entry.
+**Testing**: Tests for the companies, the two kinds of gaps, the counts, the tax sentence and the row order on both pages; all client and server tests, the full root build and the built server.
+
 ---
 
 ## Technical Constraints
@@ -1577,6 +1612,8 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 
 ## Change Log
 
+| 2026-12-28 | **ADR-140 — price pages compare different companies first.** Gaps inside one company get their own section; the pages say what is known about tax; a gap reads "2.3 times the price". |
+| 2026-12-28 | **ADR-139 — one page per county.** The closest legal store to each of 66 towns and every store with address and hours; the home page text lists every store; the four closed store pages lead to their county; plain-word titles. |
 | 2026-12-28 | **ADR-138 — miles go over the bridges.** To and from Whidbey Island, Camano Island, Point Roberts and the west side of Puget Sound. Mukilteo to a Freeland store: 85.6 miles, was 15.6. |
 | 2026-12-28 | **ADR-137 — every store on the list has a card.** Stores without a deal card get a short one with name, miles, open or not, and place, nearest first among the deal cards; the four stores of ADR-124 included, without deals. Deal cards say "Open until 10 PM" too. |
 | 2026-12-28 | **ADR-136 — a checked list of every store, and ZIP codes that start where people live.** All 107 stores in four counties with address, position and, for 68, opening hours from their own page. 98274 to Happy Time: 3.1 miles, was 12.0. |

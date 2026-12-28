@@ -2,14 +2,16 @@ import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import type { Request, Response } from 'express'
 import type { MatchReport } from '../utils/crossStoreValue.js'
-import type { Disparity } from '../types/index.js'
-import type { DisparityRollupsReport } from '../utils/disparityRollups.js'
 import { dataAsOf, type DerivedEnvelope } from '../utils/derivedEnvelope.js'
+import { readDerived, EMPTY_DISPARITIES_ENVELOPE } from './valueRoute.js'
 import {
-  readDerived,
-  EMPTY_DISPARITIES_ENVELOPE,
-  EMPTY_DISPARITY_ROLLUPS_ENVELOPE,
-} from './valueRoute.js'
+  companyGap,
+  companyRollups,
+  insideCompanyGap,
+  taxMayDiffer,
+  taxNoteHtml,
+  type Gap,
+} from '../utils/companyGaps.js'
 import { readRegions, categorySlug } from './compareRoute.js'
 import {
   BASE_URL,
@@ -21,7 +23,6 @@ import {
   page,
   datasetJsonLd,
   isRenderableDisparity,
-  disparityEndpoints,
   renderTopCheapest,
   freshnessSentence,
   arePricesStale,
@@ -50,13 +51,14 @@ import { AGE_NOTICE } from '../utils/renderShellBody.js'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const DERIVED_DIR = path.join(__dirname, '../data/derived')
 const DISPARITIES_PATH = path.join(DERIVED_DIR, 'disparities.json')
-const DISPARITY_ROLLUPS_PATH = path.join(DERIVED_DIR, 'disparity-rollups.json')
 
 const CANONICAL = `${BASE_URL}/price-index`
 
 // Lead the page with the biggest same-product gaps; cap so the page stays a tight,
 // citable summary (the long tail lives on the per-category /compare pages).
 const MAX_HOOK_ROWS = 15
+// Gaps inside one company come after those, in a section of their own (ADR-140).
+const MAX_INSIDE_ROWS = 10
 
 // Single source of truth for the Dataset name/description. The visible <h1> + lede
 // and the Dataset JSON-LD are built from these SAME strings so Google's "schema
@@ -67,6 +69,11 @@ export const PRICE_INDEX_DESCRIPTION =
   'A daily index of same-product cannabis price gaps across the licensed Washington dispensaries ' +
   'Gmas List tracks. For each product carried by two or more stores, the lowest and highest shelf ' +
   'price and the gap between them. These are computed relational facts, not store menus.'
+
+const META_DESCRIPTION =
+  'The same weed product can cost twice as much at another dispensary. See the biggest price gaps between ' +
+  'Washington dispensaries, product by product, with the store and the price. An independent information ' +
+  'service, not a cannabis seller.'
 
 // ---- FAQ (the GEO element) --------------------------------------------------
 // Questions mirror server/scripts/citation-questions.json VERBATIM (the 8 queries
@@ -143,20 +150,17 @@ function faqSectionHtml(): string {
   return `      <h2>Common questions</h2>\n${items}`
 }
 
-// spreadPct = spread / lowPrice → the gap as a multiple/fraction of the cheapest price.
-// Show "N×" for a real multiple; a sub-0.1 ratio would round to "0.0×" (reads as no
-// gap), so fall back to a percent — always an honest, non-empty figure (review #5).
-function multiplePhrase(spreadPct: number): string {
-  return spreadPct >= 0.1
-    ? `${spreadPct.toFixed(1)}× the lowest price`
-    : `${Math.round(spreadPct * 100)}% of the lowest price`
+// The higher price against the lower one, in words that can be checked with the two prices beside
+// them: "2.3 times the price" from double up, "73% more" below. (Until ADR-140 the page gave the gap
+// as a multiple of the lowest price, so $19 against $45 read as "1.3×".)
+function highAgainstLow(spreadPct: number): string {
+  return spreadPct >= 1 ? `${(1 + spreadPct).toFixed(1)} times the price` : `${Math.round(spreadPct * 100)}% more`
 }
 
 // ---- render (pure over the derived envelopes; exported for tests) -----------
 
 export function renderPriceIndexHtml(
   disparitiesEnv: DerivedEnvelope<MatchReport> = EMPTY_DISPARITIES_ENVELOPE,
-  rollupsEnv: DerivedEnvelope<DisparityRollupsReport> = EMPTY_DISPARITY_ROLLUPS_ENVELOPE,
   regionLinks: { slug: string; label: string }[] = [],
   names: StoreNames = NO_STORE_NAMES,
   sales: StoreSale[] = [],
@@ -185,59 +189,40 @@ export function renderPriceIndexHtml(
   const allRows = Array.isArray(disparitiesEnv.data?.disparities)
     ? disparitiesEnv.data.disparities
     : []
-  const hookRows: Disparity[] = allRows
-    // One pass: renderable AND a real cross-store gap (ties have nothing to show).
-    .filter((d) => isRenderableDisparity(d) && d.highPrice > d.lowPrice)
-    .sort((a, b) => b.spread - a.spread)
-    .slice(0, MAX_HOOK_ROWS)
-
-  // .filter() already returns a fresh array, so sort it in place (no extra .slice()).
-  const byCategory = (Array.isArray(rollupsEnv.data?.byCategory) ? rollupsEnv.data.byCategory : [])
-    .filter(
-      (c) =>
-        !!c &&
-        typeof c.category === 'string' &&
-        Number.isFinite(c.avgSpreadPct) &&
-        Number.isFinite(c.disparityCount) &&
-        Number.isFinite(c.distinctStoresInvolved),
-    )
-    .sort((a, b) => b.avgSpreadPct - a.avgSpreadPct)
-
-  const byStore = (Array.isArray(rollupsEnv.data?.byStore) ? rollupsEnv.data.byStore : []).filter(
-    (s) =>
-      !!s &&
-      typeof s.dispensaryId === 'string' &&
-      Number.isFinite(s.timesCheapest) &&
-      Number.isFinite(s.disparityCount),
-  )
+  const rows = allRows.filter(isRenderableDisparity)
+  const widest = (of: (row: (typeof rows)[number]) => Gap | null, max: number): Gap[] =>
+    rows
+      .map(of)
+      .filter((g): g is Gap => g !== null)
+      .sort((x, y) => y.spread - x.spread)
+      .slice(0, max)
+  // Between different companies first, inside one company apart (ADR-140). Ties have no gap to show.
+  const hookGaps = widest(companyGap, MAX_HOOK_ROWS)
+  const insideGaps = widest(insideCompanyGap, MAX_INSIDE_ROWS)
+  const rollups = companyRollups(rows)
+  const byCategory = rollups.byCategory.sort((x, y) => y.avgSpreadPct - x.avgSpreadPct)
 
   let body: string
-  if (hookRows.length === 0) {
+  if (hookGaps.length === 0) {
     // Never-derived / empty / all-tie artifact — a safe page, still schema-bearing.
     body = `      <h1>${escapeHtml(PRICE_INDEX_NAME)}</h1>
       <p class="lede">${escapeHtml(PRICE_INDEX_DESCRIPTION)}</p>
       <p>No price comparison data is available right now. Please check back later.</p>
 ${faqSectionHtml()}`
   } else {
-    const hookItems = hookRows
-      .map((d) => {
-        // Shared endpoints: price pulled from the SAME store object we name (number and
-        // store can never disagree). ties are pre-filtered above, so ep is non-null, but
-        // guard so a slipped-through tie skips the row rather than crashing.
-        const ep = disparityEndpoints(d)
-        if (!ep) return ''
-        const n = d.storesCarrying.length
-        const label = `${escapeHtml(d.displayName)} (${d.weightGrams}g)`
-        // Render both the $ spread and the multiple/percent of the lowest price (#3/#5).
-        return (
-          `        <li>${label}: ` +
-          `${formatUsd(ep.cheapest.price)} at ${escapeHtml(storeName(ep.cheapest.dispensaryId, names))} to ` +
-          `${formatUsd(ep.priciest.price)} at ${escapeHtml(storeName(ep.priciest.dispensaryId, names))} — ` +
-          `a ${formatUsd(d.spread)} gap, ${multiplePhrase(d.spreadPct)}, across ${n} stores</li>`
-        )
-      })
-      .filter((s) => s !== '')
-      .join('\n')
+    const gapItem = (g: Gap): string => {
+      const n = g.row.storesCarrying.length
+      // Render both the $ spread and the higher price against the lower (#3/#5). The price
+      // comes from the SAME store object we name, so number and store can never disagree.
+      return (
+        `        <li>${escapeHtml(g.row.displayName)} (${g.row.weightGrams}g): ` +
+        `${formatUsd(g.cheapest.price)} at ${escapeHtml(storeName(g.cheapest.dispensaryId, names))} to ` +
+        `${formatUsd(g.priciest.price)} at ${escapeHtml(storeName(g.priciest.dispensaryId, names))} — ` +
+        `a ${formatUsd(g.spread)} gap, ${highAgainstLow(g.spreadPct)}, across ${n} stores` +
+        `${taxMayDiffer(g) ? '. Part of it can be tax, see below' : ''}</li>`
+      )
+    }
+    const hookItems = hookGaps.map(gapItem).join('\n')
 
     const categoryItems = byCategory
       .map((c) => {
@@ -251,52 +236,29 @@ ${faqSectionHtml()}`
           : escapeHtml(c.category)
         return (
           `        <li>${link} prices vary about ${pct}% store to store on average, ` +
-          `across ${c.disparityCount} same-product comparisons at ${c.distinctStoresInvolved} stores</li>`
+          `across ${c.count} same-product comparisons between different companies at ${c.storeCount} stores</li>`
         )
       })
       .join('\n')
 
-    const topCheapest = renderTopCheapest(byStore, names)
-
-    // Accounting counts. Prefer the rollups' own totals; when the rollups artifact is
-    // missing/empty (but disparities are present), recover honest figures from the
-    // disparities artifact itself rather than printing "across 0 stores" / over-counting
-    // broken rows (review #2/#4). Ties ARE real same-product comparisons, so they count
-    // toward totalDisparities; only non-renderable (shapeless) rows are excluded.
-    const coverageStoreCount = (rollupsEnv.coverage as { storeCount?: number } | undefined)
-      ?.storeCount
-    let storeCount = coverageStoreCount ?? byStore.length
-    let totalDisparities =
-      typeof rollupsEnv.data?.totalDisparities === 'number' ? rollupsEnv.data.totalDisparities : 0
-    // A falsy count here (rollups missing, or the EMPTY fallback whose totals are 0)
-    // while we DO have hook rows is the degraded state — recover honest figures from
-    // the disparities artifact rather than print "0 comparisons" / "across 0 stores".
-    if (!storeCount || !totalDisparities) {
-      const seen = new Set<string>()
-      let renderable = 0
-      for (const row of allRows) {
-        if (!isRenderableDisparity(row)) continue
-        renderable++
-        for (const s of row.storesCarrying) seen.add(s.dispensaryId)
-      }
-      if (!storeCount) storeCount = seen.size
-      if (!totalDisparities) totalDisparities = renderable
-    }
+    const topCheapest = renderTopCheapest(rollups.byStore, names)
 
     // Only the current-listing count may be quoted (ADR-126); without it, say nothing.
     const current = disparitiesEnv.data?.current
 
-    // Lead the prose with the most DRAMATIC multiple (readiness #3 — "lead with the ×
-    // so the copy matches the PRFAQ hook"), not the top-by-$ row: live, the biggest $
-    // gap can be a low multiple (e.g. $100 → $200 = 1.0×) while the quotable hook is a
-    // smaller-$ but far larger multiple ($14 → $84 = 4.8×). The TABLE still ranks by $;
-    // only the headline features the max spreadPct among the shown rows. Anchored by the
-    // real price range so the multiple is never an untethered claim.
-    const topByMultiple = hookRows.reduce((hi, d) => (d.spreadPct > hi.spreadPct ? d : hi))
+    // Lead the prose with the biggest price against price, not the top row: the list ranks by $,
+    // and the biggest $ gap is often between two high prices.
+    // A gap that can be partly tax is never the headline, unless there is no other.
+    const sure = hookGaps.filter((g) => !taxMayDiffer(g))
+    const topByMultiple = (sure.length > 0 ? sure : hookGaps).reduce((hi, g) =>
+      g.spreadPct > hi.spreadPct ? g : hi,
+    )
     const hookLede =
       `${stale ? 'When Gmas List last checked, the same product could' : 'Right now the same product can'} ` +
-      `cost far more at one store than another. The biggest difference Gmas List ${stale ? 'saw was' : 'sees is'} ${multiplePhrase(topByMultiple.spreadPct)} — ${escapeHtml(topByMultiple.displayName)} ` +
-      `${stale ? 'ranged' : 'ranges'} from ${formatUsd(topByMultiple.lowPrice)} to ${formatUsd(topByMultiple.highPrice)}.`
+      `cost far more at one company's store than at another's. The biggest difference Gmas List ${stale ? 'saw' : 'sees'}: ` +
+      `${escapeHtml(topByMultiple.row.displayName)} ${stale ? 'cost' : 'costs'} ${formatUsd(topByMultiple.cheapest.price)} at ` +
+      `${escapeHtml(storeName(topByMultiple.cheapest.dispensaryId, names))} and ${formatUsd(topByMultiple.priciest.price)} at ` +
+      `${escapeHtml(storeName(topByMultiple.priciest.dispensaryId, names))}, ${highAgainstLow(topByMultiple.spreadPct)}.`
 
     // Category-list section is optional (present only when rollups have categories).
     const categorySection =
@@ -309,11 +271,23 @@ ${categoryItems}
       </ul>`
         : ''
 
+    const insideSection =
+      insideGaps.length > 0
+        ? `
+
+      <h2>Price gaps between two stores of the same company</h2>
+      <p>The same product at two stores with one name and one website. The other store of the chain can be the cheaper one.</p>
+      <ul>
+${insideGaps.map(gapItem).join('\n')}
+      </ul>`
+        : ''
+
     const cheapestSection =
       topCheapest.length > 0
         ? `
 
       <h2>Stores most often cheapest</h2>
+      <p>Against stores of other companies, on the same products.</p>
       <ul>
 ${topCheapest}
       </ul>`
@@ -341,12 +315,12 @@ ${regionItems}
 
     body = `      <h1>${escapeHtml(PRICE_INDEX_NAME)}</h1>
       <p class="lede">${escapeHtml(PRICE_INDEX_DESCRIPTION)}</p>
-      <p>${hookLede}</p>${saleNoteHtml(sales, byStore.map((s) => s.dispensaryId), asOf)}
+      <p>${hookLede}</p>${saleNoteHtml(sales, rollups.byStore.map((s) => s.dispensaryId), asOf)}
 
-      <h2>Biggest same-product price gaps ${stale ? 'when last checked' : 'right now'}</h2>
+      <h2>Biggest same-product price gaps between different companies ${stale ? 'when last checked' : 'right now'}</h2>
       <ul>
 ${hookItems}
-      </ul>${categorySection}${cheapestSection}${regionSection}
+      </ul>${insideSection}${taxNoteHtml(rows.flatMap((d) => d.storesCarrying.map((s) => s.dispensaryId)), names)}${categorySection}${cheapestSection}${regionSection}
 
       <p><a href="/compare">See all cross-store price comparisons</a>.</p>
 
@@ -354,12 +328,13 @@ ${faqSectionHtml()}
 
       <p>${escapeHtml(AGE_NOTICE)}</p>
 
-      <p class="accounting">Based on ${totalDisparities} same-product comparisons across ${storeCount} licensed Washington stores${current ? `, drawn from ${current.records} current product listings` : ''}. A product is compared only when two or more stores carry the same item at the same weight; prices ${PRICE_BASIS}.${freshnessSentence(asOf, stale)} Verify in store.</p>`
+      <p class="accounting">Based on ${rollups.between} same-product comparisons between different companies and ${rollups.inside} between stores of one company, across ${rollups.storeCount} licensed Washington stores${current ? `, drawn from ${current.records} current product listings` : ''}. A product is compared only when two or more stores carry the same item at the same weight; prices ${PRICE_BASIS}.${freshnessSentence(asOf, stale)} Verify in store.</p>`
   }
 
   return page({
-    title: `Washington cannabis price index — same-product price gaps | Gmas List`,
-    description: PRICE_INDEX_DESCRIPTION,
+    // what a searcher reads, in their words; the Dataset keeps its own name and description
+    title: 'Weed prices compared between Washington dispensaries | Gmas List',
+    description: META_DESCRIPTION,
     canonical: CANONICAL,
     jsonLd,
     bodyHtml: body,
@@ -372,15 +347,11 @@ ${faqSectionHtml()}
 // at request time (mirror compareIndexRoute); fail-soft to a safe page.
 export function priceIndexRoute(_req: Request, res: Response) {
   const disparities = readDerived<MatchReport>(DISPARITIES_PATH, EMPTY_DISPARITIES_ENVELOPE)
-  const rollups = readDerived<DisparityRollupsReport>(
-    DISPARITY_ROLLUPS_PATH,
-    EMPTY_DISPARITY_ROLLUPS_ENVELOPE,
-  )
   // Region hubs for the "Compare by area" funnel. readRegions() is itself fail-soft
   // (returns [] regions on any read failure) — the same direct call compareSegmentRoute
   // makes, so no extra try/catch is warranted here (review #10).
   const { regions, nameById, sales } = readRegions()
   const regionLinks = regions.map((r) => ({ slug: r.slug, label: r.label }))
   res.set('Cache-Control', 'public, max-age=3600')
-  res.type('html').send(renderPriceIndexHtml(disparities, rollups, regionLinks, nameById, sales))
+  res.type('html').send(renderPriceIndexHtml(disparities, regionLinks, nameById, sales))
 }

@@ -40,6 +40,9 @@ export interface DirectoryStore {
   /** What another site says, for whoever checks the hours next. Never show it as the store's hours. */
   hoursElsewhere?: string
   payment?: string
+  /** Only when the store's own page says so (pricesIncludeTaxSource). Absent: not known. */
+  pricesIncludeTax?: boolean
+  pricesIncludeTaxSource?: string
   parking?: string
   wheelchairAccess?: boolean
   entrance?: string

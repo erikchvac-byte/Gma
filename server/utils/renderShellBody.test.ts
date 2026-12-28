@@ -100,6 +100,7 @@ describe('renderShellBody', () => {
     const html = renderShellBody(data([store({ id: 'b', name: 'No Deals', deals: [] })]))
     expect(html).toContain('not a cannabis seller')
     expect(html).toContain('href="/about"')
+    expect(html).toContain('href="/price-index"')
   })
 })
 

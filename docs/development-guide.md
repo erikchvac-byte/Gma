@@ -90,6 +90,10 @@ npm run lint --prefix client      # ESLint flat config
 
 **Correct a store's address, hours or phone in the store list:** change it in `server/data/storeDirectory.json` (ADR-136). Hours need `hoursSource`, the store's own page. After checking all hours again, set `checkedOn`: hours older than 90 days are not shown (ADR-137). For a store in `data.json`, change the address in `server/scripts/geocodeStores.ts` first.
 
+**A store says whether its prices include tax:** add `pricesIncludeTax` and `pricesIncludeTaxSource`, the store's own page, to its entry in `server/data/storeDirectory.json` (ADR-140).
+
+**Add a town to a county page:** add its line to `server/data/towns.json` (ADR-139).
+
 **Correct where a ZIP code's miles start:** see [zip-starting-points.md](./zip-starting-points.md).
 
 **Run the scrape+ingest pipeline manually (CI-equivalent):**
