@@ -14,7 +14,8 @@ import { roadDistanceMiles } from './distance'
 //   - no location               → strip distanceMiles from every store
 //   - location but store has no  → strip (Honest Math: never a faked distance)
 //     finite coords
-//   - location + finite coords   → distanceMiles = haversine × 1.3 road factor
+//   - location + finite coords   → distanceMiles = roadDistanceMiles: straight line × 1.3,
+//     through the bridges where water is in between (ADR-138)
 // A computed value that comes back non-finite (defensive) is also stripped.
 export function applyUserDistance(
   dispensaries: Dispensary[],

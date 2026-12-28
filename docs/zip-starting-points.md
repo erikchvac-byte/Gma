@@ -15,7 +15,7 @@ Until December 28, 2026 every ZIP started at the middle of its land. Where a ZIP
 | 98290 Snohomish | Hangar 420 Machias | 4.4 | 4.2 | 5.8 |
 | 98223 Arlington | Hangar 420 Machias | 21.7 | 18.2 | 18.0 |
 
-Miles are counted as the site counts them: straight line times 1.3. "The middle of the town" is the Census point of the town, used only to compare. A ZIP is wider than its town, so the two don't have to be the same.
+Miles are counted as the site counts them: straight line times 1.3, over the bridges where water is in between (ADR-138). "The middle of the town" is the Census point of the town, used only to compare. A ZIP is wider than its town, so the two don't have to be the same.
 
 Of the 605 ZIP codes, 251 moved more than 2 miles by that count.
 

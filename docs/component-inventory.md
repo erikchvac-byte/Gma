@@ -58,6 +58,7 @@ Reusable design-system building blocks (exported via `ui/index.ts`):
 | `sortDeals` | Order deals/stores (closest-first, ADR-039). |
 | `dealView` | Map raw deals to view models for `DealCard`. |
 | `dealTime` / `formatTime` | Parse/format deal windows and countdowns. |
+| `distance` / `waterCrossings` | Miles to a store: straight line × 1.3, over the bridges where water is in between (ADR-138). |
 | `normalizeDispensaries` | Drop malformed dispensary records before render. |
 | `normalizeStoreList` | The same check for the store list; bad hours count as not known (ADR-137). |
 | `openHours` | "Open until 10 PM" from a store's hours, in Pacific time, with the holidays (ADR-137). |

@@ -543,6 +543,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 ### ADR-057: User-Relative Distance via Device GPS + WA ZIP Centroids — Retire Fixed-Origin Distance (ADR-008/011)
 **Status**: Accepted (2026-06-26) — supersedes ADR-008 and ADR-011 (fixed-origin, hardcoded `distanceMiles`)
 **Amended by ADR-136 (2026-12-28)**: a typed ZIP starts at the middle of its homes, not of its land, and a saved ZIP is looked up again on every visit.
+**Amended by ADR-138 (2026-12-28)**: where water is in between, the miles go over the bridges.
 **Amended by ADR-131 (2026-12-28)**: the product boxes sit below the gas line. On a card without one (no location, or a store without a position) they sit directly below the store header.
 **Context**: Chunk 2 of `SPEC-location-distance-and-card-revisions` (CAP-2 + CAP-3, the rest of ADR-044 #2/#3). The 4 original stores carried a single fixed-origin distance (from ZIP 98270, ADR-008/011) identical for every visitor — a Honest-Math violation (ADR-007/009): exact-looking, meaningless to anyone not in Marysville. All 20 stores already carry committed `lat`/`lng` (ADR-044). No paid services / API keys allowed (Render free).
 **Decision**: (1) **Location input — two doors** (Erik-confirmed placement): a first-run onboarding step after the age gate AND a persistent top-of-feed `LocationBar`, both driving one `useLocation` hook. Door A = browser Geolocation (one tap, exact, any region); Door B = a typed WA ZIP resolved against a committed Census-2024 ZCTA centroid table (`client/src/data/zipCentroids.wa.json`, 605 WA ZIPs, public domain, filtered to GEOID 98001–99403 ∩ WA bounds). A non-WA/garbage ZIP → honest no-location state (no number, no crash). Location persists in `localStorage` (`gma_location`), validated at the use site like `gma_vehicle_mpg`. (2) **One transform** `applyUserDistance` REPLACES every store's `distanceMiles` = `haversine(user, store) × 1.3` road factor, run once in `DealFeed` before the radius filter / nearest-first sort / render — so all existing consumers and the existing `roundTripGasCost` are untouched. With no location (or no store coords) it STRIPS `distanceMiles` → no pill, no gas line anywhere; deals still list (CAP-2, ADR-043). (3) **Carry-in (ADR-044 #1):** `normalizeDispensaries` now STRIPS a present-but-non-finite `lat`/`lng` but KEEPS the store + its deals — coords are deals-first enrichment like `address`, NOT a drop gate (deviation from mechanism.md's "mirror the distanceMiles drop", Erik/advisor-aligned).
@@ -1489,12 +1490,23 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 **Consequences**: The hours disappear by themselves 90 days after `checkedOn`, so the list has to be checked again before then (March 28, 2027 for this one).
 **Testing**: Tests for the opening line (each side of opening and closing, midnight, the end of the week, holidays, summer time), for what leaves the server, for the check in the browser, for the card and for the order in the list; all client and server tests and the full root build.
 
+### ADR-138: Miles go over the bridges, not across the water
+**Status**: Accepted (2026-12-28). Changes the distance formula of ADR-057.
+**Date**: 2026-12-28
+**Context**: The miles were the straight line times 1.3. With the short cards (ADR-137) stores on Whidbey Island came onto the site, and a visitor in Mukilteo (98275) read 15.6 miles to a store in Freeland that is about 86 miles away by road. In the other direction, a visitor on Whidbey Island read 8.6 miles to a store in Mukilteo. That second error is older than the short cards.
+**Decision**:
+1. `client/src/utils/waterCrossings.ts` holds the places that the road reaches at one point only, each with that point: Whidbey Island (Deception Pass bridge), Camano Island (State Route 532), Point Roberts (through Canada) and the land west of Puget Sound (Tacoma Narrows bridge). Between two such places the miles are the sum of the parts, times 1.3 as before. The outlines of Whidbey and Camano Island are the Census ones; the others are rough.
+2. Lummi Island and the San Juan Islands have no bridge. Their miles go through the ferry landing (Gooseberry Point, Anacortes).
+3. Everywhere else ferries don't count, because a fare and a wait are not in the gas cost. A line under the store list says that miles are estimates and go over the bridges.
+**Consequences**: Stores on the other side of the water are mostly farther than 50 miles and leave the list: from Clinton (98236) 9 stores are left of 84, from Mukilteo 67 of 73. Gas costs follow the miles. Bays that the road goes around, such as Bellingham Bay, are still a straight line times 1.3.
+**Testing**: Tests for both directions, for the islands' own ZIP codes, for the shore towns opposite and for the mainland, where nothing changes; all client and server tests and the full root build.
+
 ---
 
 ## Technical Constraints
 
 - US only, WA-focused; distance is now user-relative (ADR-057) — measured from the visitor's device GPS or typed WA ZIP, not a fixed origin
-- Distance = `haversine(user, store) × 1.3` road factor, computed client-side from committed store `lat`/`lng` (ADR-044) + a committed table of WA ZIP starting points (ADR-057, ADR-136); no routing API. Retires the pre-computed fixed-origin `distanceMiles` (ADR-008/011)
+- Distance = `haversine(user, store) × 1.3` road factor, over the bridges where water is in between (ADR-138), computed client-side from committed store `lat`/`lng` (ADR-044) + a committed table of WA ZIP starting points (ADR-057, ADR-136); no routing API. Retires the pre-computed fixed-origin `distanceMiles` (ADR-008/011)
 - Deal data sourced by scraping public dispensary sites (Axios + Cheerio for plain HTML; Python Scraper microservice on port 8000 for Dutchie/iFrame sites — see ADR-017)
 - Gas-cost calc: MPG comes ONLY from the user's vehicle via fueleconomy.gov (ADR-028), or typed by the user while that list doesn't answer (ADR-130); the hardcoded national-average default was removed (ADR-013 retired by ADR-055) — no vehicle → no gas figure (distance still shows)
 - Gas price: EIA public API (weekly refresh), stored in data.json meta
@@ -1565,6 +1577,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 
 ## Change Log
 
+| 2026-12-28 | **ADR-138 — miles go over the bridges.** To and from Whidbey Island, Camano Island, Point Roberts and the west side of Puget Sound. Mukilteo to a Freeland store: 85.6 miles, was 15.6. |
 | 2026-12-28 | **ADR-137 — every store on the list has a card.** Stores without a deal card get a short one with name, miles, open or not, and place, nearest first among the deal cards; the four stores of ADR-124 included, without deals. Deal cards say "Open until 10 PM" too. |
 | 2026-12-28 | **ADR-136 — a checked list of every store, and ZIP codes that start where people live.** All 107 stores in four counties with address, position and, for 68, opening hours from their own page. 98274 to Happy Time: 3.1 miles, was 12.0. |
 | 2026-12-28 | **ADR-135 — the nightly Weedmaps task is switched off.** Weedmaps refused every request since about August 1. The code stays. |

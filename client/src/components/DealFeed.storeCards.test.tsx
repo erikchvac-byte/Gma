@@ -94,7 +94,7 @@ describe('DealFeed: short store cards (ADR-137)', () => {
   it('says which counties the list covers, and "about" for a position that is not exact', () => {
     show([], [listed('a', 1, { approximate: true })])
     expect(document.querySelector('.gma-storecard__miles')).toHaveTextContent(/^about 9\.0 mi$/)
-    expect(screen.getByText('The store list covers Island, Skagit counties.')).toBeInTheDocument()
+    expect(screen.getByText(/^The store list covers Island, Skagit counties\. Miles are estimates\./)).toBeInTheDocument()
   })
 
   it('works as before when there is no list', () => {

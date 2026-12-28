@@ -1,6 +1,8 @@
+import { crossingsBetween } from './waterCrossings.js'
+
 // Great-circle + road-distance math for user-relative store distance (CAP-3).
-// One home for the formula; `applyUserDistance` is the only caller and feeds the
-// result to the existing `roundTripGasCost` (gasCost.ts). No second formula.
+// One home for the formula: `applyUserDistance` feeds the result to the existing
+// `roundTripGasCost` (gasCost.ts), and the short store cards use it too. No second formula.
 
 const EARTH_RADIUS_MILES = 3958.8
 // Straight-line miles understate a real drive; 1.3 is the conventional
@@ -29,7 +31,8 @@ export function haversineMiles(
   return 2 * EARTH_RADIUS_MILES * Math.asin(Math.min(1, Math.sqrt(h)))
 }
 
-// Approximate driving distance in miles = great-circle × road factor.
+// Approximate driving distance in miles = great-circle × road factor. Between places with water in
+// between, the sum of the parts through the bridges (ADR-138).
 // Returns NaN when any input is non-finite (the finite-guard the transform
 // relies on so a poisoned coordinate never reaches the pill/sort).
 export function roadDistanceMiles(
@@ -38,5 +41,10 @@ export function roadDistanceMiles(
   bLat: number,
   bLng: number,
 ): number {
-  return haversineMiles(aLat, aLng, bLat, bLng) * ROAD_FACTOR
+  const stops = [[aLat, aLng], ...crossingsBetween(aLat, aLng, bLat, bLng), [bLat, bLng]]
+  let miles = 0
+  for (let i = 1; i < stops.length; i++) {
+    miles += haversineMiles(stops[i - 1][0], stops[i - 1][1], stops[i][0], stops[i][1])
+  }
+  return miles * ROAD_FACTOR
 }

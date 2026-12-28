@@ -376,7 +376,8 @@ export default function DealFeed({ mpg = null, location = null }: DealFeedProps)
       )}
       {data.storeList !== undefined && category === null && (
         <Notice variant="muted">
-          The store list covers {data.storeList.counties.join(', ')} counties.
+          The store list covers {data.storeList.counties.join(', ')} counties. Miles are estimates. To
+          Whidbey and Camano Island they go over the bridges, not by ferry.
         </Notice>
       )}
       {lastUpdated !== '' && (
