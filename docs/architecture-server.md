@@ -43,7 +43,7 @@ boot: refreshGasPrice() now, then every 24h
 
 See [API Contracts](./api-contracts.md) for full request/response detail.
 
-- **`GET /api/data`** — reads `data.json`, runs `filterActiveDeals` (drops expired/out-of-window deals at read time), returns `{ meta, dispensaries }`. 500 on read/parse failure.
+- **`GET /api/data`** — reads `data.json`, runs `filterActiveDeals` (drops expired/out-of-window deals at read time), adds the store list for the short cards (`utils/shortCards.ts`, ADR-137), returns `{ meta, dispensaries, storeList? }`. 500 on read/parse failure.
 - **`POST /api/ingest`** — fails closed if `INGEST_SECRET` unset (503); constant-time secret check via SHA-256 + `timingSafeEqual` (401); shape-validates `{ stores: [{dispensaryId, deals}] }` (400); applies via `applyIngest` and returns per-store `ok|stale|unknown`.
 
 ## Data layer

@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 // Every licensed or tribal cannabis store in Island, Skagit, Snohomish and Whatcom counties, whether
-// or not Gmas List reads its menu (ADR-136). No page uses this list yet.
+// or not Gmas List reads its menu (ADR-136). The short store cards show it (ADR-137, shortCards.ts).
 //
 // The facts live in server/data/storeDirectory.json and are changed there by hand, never by a scrape.
 // A fact that nobody could confirm is null or absent. Nothing in the file is a guess.

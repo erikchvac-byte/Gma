@@ -54,7 +54,7 @@ Feed-level metadata used for the gas cost and freshness.
 | `gasPriceUpdatedAt` | `string` | ISO of last gas refresh |
 
 ### `ApiDataResponse`
-`{ meta: Meta, dispensaries: Dispensary[] }` — the `GET /api/data` payload.
+`{ meta: Meta, dispensaries: Dispensary[], storeList?: StoreList }` — the `GET /api/data` payload. `StoreList` is `{ checkedOn, counties, stores: ListedStore[] }`, added at read time from the store list below (`server/utils/shortCards.ts`, ADR-137); `data.json` doesn't hold it.
 
 ## Server-only contracts (`server/types/index.ts`)
 
@@ -76,17 +76,19 @@ driveCost = distanceMiles * 2 * (gasPrice / mpg)   // client/src/utils/gasCost.t
 
 ## Store list (`server/data/storeDirectory.json`, ADR-136)
 
-Every licensed or tribal store in Island, Skagit, Snohomish and Whatcom counties, on the site or not. Type: `DirectoryStore` in `server/utils/storeDirectory.ts`. Changed by hand; read by no page yet. `hours` is null where the store's own page doesn't give them. `hoursElsewhere` is what a listing site says and must not be shown as the store's hours. `position.precision` is `address` or `approximate`.
+Every licensed or tribal store in Island, Skagit, Snohomish and Whatcom counties, on the site or not. Type: `DirectoryStore` in `server/utils/storeDirectory.ts`. Changed by hand. The short store cards and the "Open until" line show it (ADR-137). Set `checkedOn` when the hours are checked again: after 90 days they are no longer shown. `hours` is null where the store's own page doesn't give them. `hoursElsewhere` is what a listing site says and must not be shown as the store's hours. `position.precision` is `address` or `approximate`.
 
 ## Relationships
 
 ```
 ApiDataResponse
  ├── meta: Meta            (1)
- └── dispensaries: [       (0..n)
-       Dispensary
-        └── deals: [Deal]  (0..n)
-     ]
+ ├── dispensaries: [       (0..n)
+ │     Dispensary
+ │      └── deals: [Deal]  (0..n)
+ │   ]
+ └── storeList             (0..1, from storeDirectory.json)
+       └── stores: [ListedStore]  (0..n, same id as the Dispensary where there is one)
 ```
 
 No foreign keys, no migrations — schema evolution is a TypeScript type change plus a `data.json` reshape (no ORM/migration tooling).

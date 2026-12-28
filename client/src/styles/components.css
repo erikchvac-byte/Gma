@@ -324,6 +324,12 @@ article.gma-card::before {
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
+/* "Open until 10 PM" under the address (ADR-137) */
+.gma-dealcard__open {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  line-height: 1.3;
+}
 /* store name — the card's identity line (spec: 26px) */
 .gma-dealcard__name {
   font-family: var(--font-head);
@@ -743,3 +749,75 @@ article.gma-card::before {
   font: var(--font-caption);
   color: var(--text-muted);
 }
+
+/* ---------------------------------------------------------------
+   Short store card (ADR-137): a store without a deal card. Two lines
+   high while closed; <details> opens the rest in place. No accent
+   line on top: that marks the deal cards.
+   --------------------------------------------------------------- */
+.gma-storecard {
+  background: var(--surface-card);
+  border: var(--border-hairline) solid var(--border-default);
+  border-radius: var(--radius-lg);
+}
+.gma-storecard__summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  cursor: pointer;
+  list-style: none;
+  border-radius: inherit;
+}
+.gma-storecard__summary::-webkit-details-marker { display: none; }
+.gma-storecard__main { flex: 1 1 auto; min-width: 0; }
+.gma-storecard__name {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 1rem;
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+  color: var(--text-strong);
+  overflow-wrap: anywhere;
+}
+/* one line: a long address is cut here and shown whole when the card is open */
+.gma-storecard__line {
+  display: block;
+  font-size: var(--text-sm);
+  line-height: 1.3;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gma-storecard__miles {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--accent);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+.gma-storecard__arrow { flex: none; display: inline-flex; color: var(--text-muted); }
+.gma-storecard[open] .gma-storecard__arrow { transform: rotate(180deg); }
+.gma-storecard__more {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0 var(--space-4) var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--text-body);
+}
+.gma-storecard__address { font-style: normal; overflow-wrap: anywhere; }
+.gma-storecard__facts { margin: 0; display: grid; gap: var(--space-1); }
+.gma-storecard__facts > div { display: flex; gap: var(--space-2); }
+.gma-storecard__facts dt { color: var(--text-muted); }
+.gma-storecard__facts dd { margin: 0; }
+.gma-storecard__links { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); }
+/* 44px high, so a thumb hits the right one */
+.gma-storecard__links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+}
+.gma-storecard__checked { margin: 0; color: var(--text-muted); }

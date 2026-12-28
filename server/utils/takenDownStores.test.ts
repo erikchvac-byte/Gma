@@ -33,16 +33,26 @@ describe('stores taken off the site (ADR-124)', () => {
     }
   })
 
-  it('leaves them out of the data, the sitemap and llms.txt', async () => {
+  it('leaves their deals out of the data, and the stores out of the sitemap and llms.txt', async () => {
     const data = await request(app).get('/api/data')
     expect(data.body.dispensaries).toHaveLength(stored.length - DOWN.length)
-    const texts = [JSON.stringify(data.body)]
+    const texts = [JSON.stringify(data.body.dispensaries)]
     for (const url of ['/sitemap.xml', '/llms.txt']) texts.push((await request(app).get(url)).text)
     for (const { id, name } of stored.filter((s) => DOWN.includes(s.id))) {
       for (const text of texts) {
         expect(text).not.toContain(id)
         expect(text).not.toContain(name)
       }
+    }
+  })
+
+  // Erik, 2026-12-28 (ADR-137): name, address and miles, no deals
+  it('gives each of them a short card without deals', async () => {
+    const { storeList } = (await request(app).get('/api/data')).body
+    for (const id of DOWN) {
+      const store = storeList.stores.find((s: { id: string }) => s.id === id)
+      expect(store, id).toBeDefined()
+      expect(store).not.toHaveProperty('deals')
     }
   })
 

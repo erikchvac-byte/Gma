@@ -78,9 +78,48 @@ export interface UserLocation {
   zip?: string
 }
 
+export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun'
+
+// Opening and closing time per day, Pacific time, 24-hour "HH:MM"; "24:00" is midnight at the end of
+// the day. No store in the list closes after midnight.
+export type WeekHours = Record<Weekday, [open: string, close: string]>
+
+// ADR-137: one store of the checked store list, for the short card. Built by the server from
+// storeDirectory.json (server/utils/shortCards.ts). A fact nobody could confirm is absent.
+export interface ListedStore {
+  // same id as the Dispensary when Gmas List also reads this store's deals
+  id: string
+  name: string
+  address: string
+  city: string
+  zip: string
+  lat: number
+  lng: number
+  // the position is right to the street or neighborhood only, so the miles are shown with "about"
+  approximate?: boolean
+  // a source says that the store may have closed
+  mayBeClosed?: boolean
+  phone?: string
+  website?: string
+  hours: WeekHours | null
+  payment?: string
+  parking?: string
+  wheelchairAccess?: boolean
+  entrance?: string
+}
+
+export interface StoreList {
+  // the day the facts were read, YYYY-MM-DD
+  checkedOn: string
+  counties: string[]
+  stores: ListedStore[]
+}
+
 export interface ApiDataResponse {
   meta: Meta
   dispensaries: Dispensary[]
+  // absent when the list could not be read; the feed then shows only the deal cards
+  storeList?: StoreList
 }
 
 // ADR-131 — one product box on a store card. Mirrors server/utils/priceDropPicks.ts `PriceDropPick`;

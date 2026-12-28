@@ -30,6 +30,11 @@ describe('GET /api/data', () => {
         gasPriceUpdatedAt: expect.any(String),
       },
       dispensaries: expect.any(Array),
+      storeList: {
+        checkedOn: expect.any(String),
+        counties: expect.any(Array),
+        stores: expect.any(Array),
+      },
     })
   })
 

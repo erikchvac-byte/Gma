@@ -33,7 +33,7 @@ client/
 └── src/
     ├── main.tsx            # ★ entry point — mounts <App/>
     ├── App.tsx             # composition root: AgeGate > LocationOnboarding > Header > LocationBar > VehicleBar > DealFeed > Footer + VehicleSelector
-    ├── components/         # feature components (DealCard, DealFeed, AgeGate, Header, filters…)
+    ├── components/         # feature components (DealCard, StoreCard, DealFeed, AgeGate, Header, filters…)
     │   └── ui/             # design-system primitives (Button, Card, Select, RangeSlider…)
     ├── hooks/              # useDeals (fetch /api/data), useVehicleMpg, useLocalStorage, useNow…
     ├── utils/              # gasCost (true-cost math), sortDeals, dealView, dealTime, formatTime…
@@ -123,7 +123,7 @@ scraper-svc/
 | `server/scrapers` | Per-store scrapers; `index.ts` is the single source of truth for the CI matrix |
 | `server/scripts/ingestRun.ts` | The CI scrape-and-push entry the cron invokes |
 | `server/data/data.json` | Deals |
-| `server/data/storeDirectory.json` | Every store in four counties: address, position, hours; changed by hand, on no page yet (ADR-136) |
+| `server/data/storeDirectory.json` | Every store in four counties: address, position, hours; changed by hand, shown on the short cards (ADR-136, ADR-137) |
 | `client/src/data/zipCentroids.wa.json` | Where the miles start for each ZIP code ([zip-starting-points.md](./zip-starting-points.md)) |
 | `server/data/derived/` | Prices, calculated nightly on Erik's PC |
 | `scraper-svc/api/server.py` | Stealth scrape endpoints for Dutchie menus |

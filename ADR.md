@@ -6,7 +6,7 @@
 
 Gma's Helper (working title; BMad project name: "Happy") is a single-page web app that shows active cannabis happy-hour deals within a user-set road-distance radius from the user's location. Each listing shows miles to the shop and a gas-cost-vs-savings calculation. No browsing, no discovery — just "is this deal worth the drive, right now?" (Since ADR-131 a store card also shows up to five of that store's products, one per type, that are far below their own usual price.)
 
-**Status:** LIVE in production at gmaslist.com (Render). All numeric epics (1–4, 6) shipped and deployed, and the Tier-1 derivation engine shipped through Epics 1–3 (honest cross-store relational facts). 14 WA stores on the site, all with deals, 13 with prices (2026-12-27; four more taken off, ADR-124; Starbuds without prices, ADR-129), all geocoded; deals arrive via ADR-034 push-ingest (GitHub Actions hourly cron → `/api/ingest`), prices via the daily tasks on Q (ADR-077, 10 AM since ADR-128), server read-only. Full picture: [docs/baseline.md](./docs/baseline.md). The original scrape-at-request and national-MPG-default paths were superseded (ADR-034, ADR-055). Current frontier per STRATEGY.md: AI-search / crawler visibility to earn reach, while the engine's price-history facts accrue on their own. The product boxes on the store card (ADR-131) are an exception that Erik decided. *(The prior status through 2026-06-13 — "code-complete, data-complete for only 1 of 4 sources" — is obsolete; its detail is preserved in the change log.)*
+**Status:** LIVE in production at gmaslist.com (Render). All numeric epics (1–4, 6) shipped and deployed, and the Tier-1 derivation engine shipped through Epics 1–3 (honest cross-store relational facts). 14 WA stores on the site with deals, every other store in the four counties as a short card (ADR-137), 13 with prices (2026-12-27; four more taken off, ADR-124; Starbuds without prices, ADR-129), all geocoded; deals arrive via ADR-034 push-ingest (GitHub Actions hourly cron → `/api/ingest`), prices via the daily tasks on Q (ADR-077, 10 AM since ADR-128), server read-only. Full picture: [docs/baseline.md](./docs/baseline.md). The original scrape-at-request and national-MPG-default paths were superseded (ADR-034, ADR-055). Current frontier per STRATEGY.md: AI-search / crawler visibility to earn reach, while the engine's price-history facts accrue on their own. The product boxes on the store card (ADR-131) are an exception that Erik decided. *(The prior status through 2026-06-13 — "code-complete, data-complete for only 1 of 4 sources" — is obsolete; its detail is preserved in the change log.)*
 **Owner:** Erik (solo founder), Marysville WA area.
 
 ---
@@ -1285,6 +1285,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 ### ADR-124: Stores whose menus cannot be read are off the site
 **Status**: Accepted (2026-12-26). Replaces decision 1 of ADR-121.
 **Amended by ADR-134 (2026-12-28)**: the health check of decision 3 still covers these stores, but writes no file any more.
+**Amended by ADR-137 (2026-12-28)**: the four stores have a short card on the home page again, with address and miles, and stand in `storeList` of `/api/data`. Their deals, prices and pages stay off.
 **Date**: 2026-12-26
 **Context**: Jet Cannabis, Salish Coast Cannabis and The Vault left Dutchie, and Remedy Tulalip's site shows automated visitors a check (ADR-119, ADR-121). Each still had a `/store/<id>` page without deals, a place in the sitemap and in `llms.txt`, and Remedy caused the home page's "1 source unavailable" line. Erik: "Take the 4 pages down".
 **Decision**:
@@ -1461,7 +1462,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 **Date**: 2026-12-28
 **Context**: Erik chose a complete store finder as the next direction, and asked for its first two pieces: a checked list of every store with address and opening hours, and correct miles. The site knew 14 of the 107 stores in the four counties and no store's hours. A typed ZIP code started at the middle of its land, so 98274 showed 12.0 miles to a store that is about 3 miles from the homes there.
 **Decision**:
-1. `server/data/storeDirectory.json` holds all 107 stores in Island, Skagit, Snohomish and Whatcom counties: 103 on the state's list of December 15 and four tribal stores. `server/utils/storeDirectory.ts` reads it. It is changed by hand, never by a scrape. No page uses it yet; the short cards are a later piece.
+1. `server/data/storeDirectory.json` holds all 107 stores in Island, Skagit, Snohomish and Whatcom counties: 103 on the state's list of December 15 and four tribal stores. `server/utils/storeDirectory.ts` reads it. It is changed by hand, never by a scrape. The short cards show it since ADR-137.
 2. Opening hours count only when the store's own page gives them: 68 stores. For the other 39 the hours are empty and what a listing site says is kept apart (`hoursElsewhere`), because Leafly was wrong for a store whose own page could be read. Never show that field as the store's hours.
 3. Where a store's own page gives two sets of hours, the shorter one is used, so nobody drives to a closed door. The note says so.
 4. 103 positions are to the address, 4 to the street or neighbourhood (`precision: "approximate"`). A store that is or was on the site keeps its id, address and position from `geocodeStores.ts` (ADR-127); a test holds the two together.
@@ -1471,6 +1472,22 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 **Not done**: Hours from Google aren't used. Happy Time's and Remedy Tulalip's sites check for automated visitors, and that was left alone.
 **Consequences**: Distances and gas costs change for visitors who typed a ZIP code. The area pages and the price files don't change. The store list goes out of date: `checkedOn` says when it was read, and a script that reports changes is a later piece.
 **Testing**: Tests for the list (every store once, the whole week, hours only from a store's own page, positions near the store's own ZIP, agreement with `data.json`), for the ZIP points and for the saved ZIP; all client and server tests and the full root build.
+
+### ADR-137: Every store on the list has a card, nearest first
+**Status**: Accepted (2026-12-28). Changes ADR-124 for the home page.
+**Date**: 2026-12-28
+**Context**: Erik wants every local store on the site, also the ones whose deals cannot be collected, as a small card about as tall as an icon, with name, miles and place, at its place by distance. ADR-136 made the list.
+**Decision**:
+1. A store with a deal card keeps it. Every other store in `storeDirectory.json` gets a short card (`StoreCard.tsx`): name and miles, then whether it is open, street and town. A tap opens the rest in place: full address, payment, parking and access where the store publishes them, directions, phone, the store's own website and the day the facts were checked. It shows no deals and no prices.
+2. Deal cards and short cards are one list, nearest first. Without a location the deal cards come first, then the short cards by town, without miles. The distance slider covers both. Short cards hide while a product-type button is pressed, because they have no deals to filter.
+3. A store on the site without a deal at the moment, or whose last collection failed, gets a short card too. It used to be missing from the list.
+4. The four stores of ADR-124 have a short card again (Erik, 2026-12-28: "Yes, as short cards"). Everything else of ADR-124 stays: no deals, no prices, no page, not in the sitemap or `llms.txt`.
+5. Both cards say "Open until 10 PM" or when the store opens, in Pacific time, only from hours on the store's own page. Otherwise the short card says "Hours not checked" and the deal card says nothing. On Thanksgiving, December 24, 25 and 31 and January 1 they say "Holiday hours: check first". Hours checked more than 90 days ago are not shown.
+6. A store that is not open yet has no card. One that may have closed says so. Where the position is not exact, the miles say "about".
+7. The list travels as `storeList` in `/api/data` and in the page (`server/utils/shortCards.ts`), without the working notes: sources, licence numbers and hours from listing sites. If it can't be read, the page shows the deal cards alone, as before.
+**Defaults Erik can change**: the list keeps to the four counties and their tribal stores, a line under the list names them, and there is no address for corrections yet.
+**Consequences**: The hours disappear by themselves 90 days after `checkedOn`, so the list has to be checked again before then (March 28, 2027 for this one).
+**Testing**: Tests for the opening line (each side of opening and closing, midnight, the end of the week, holidays, summer time), for what leaves the server, for the check in the browser, for the card and for the order in the list; all client and server tests and the full root build.
 
 ---
 
@@ -1548,7 +1565,8 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 
 ## Change Log
 
-| 2026-12-28 | **ADR-136 — a checked list of every store, and ZIP codes that start where people live.** All 107 stores in four counties with address, position and, for 68, opening hours from their own page; no page shows it yet. 98274 to Happy Time: 3.1 miles, was 12.0. |
+| 2026-12-28 | **ADR-137 — every store on the list has a card.** Stores without a deal card get a short one with name, miles, open or not, and place, nearest first among the deal cards; the four stores of ADR-124 included, without deals. Deal cards say "Open until 10 PM" too. |
+| 2026-12-28 | **ADR-136 — a checked list of every store, and ZIP codes that start where people live.** All 107 stores in four counties with address, position and, for 68, opening hours from their own page. 98274 to Happy Time: 3.1 miles, was 12.0. |
 | 2026-12-28 | **ADR-135 — the nightly Weedmaps task is switched off.** Weedmaps refused every request since about August 1. The code stays. |
 | 2026-12-28 | **ADR-134 — unused code and price files removed.** Five price files with their code, the file (not the calculation) of the store health check, `brandKey.ts` and four functions that only tests called. |
 | 2026-12-28 | **ADR-133 — security updates.** Packages with known problems: 50 before, 9 after, all nine in cheerio, which the web server doesn't load. Server tests on Vitest 4. New: `server/vitest.config.mjs`. |

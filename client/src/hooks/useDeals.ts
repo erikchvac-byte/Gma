@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ApiDataResponse } from '../types'
 import { normalizeDispensaries } from '../utils/normalizeDispensaries'
+import { normalizeStoreList } from '../utils/normalizeStoreList'
 
 // Server-injected /api/data snapshot (spec-phase-0a-data-snapshot-injection).
 // Present only on the production shell served by Express; absent in dev and
@@ -24,7 +25,13 @@ function validateApiData(raw: unknown): ApiDataResponse | null {
   if (raw === null || typeof raw !== 'object') return null
   const json = raw as ApiDataResponse
   if (json.meta == null || !Array.isArray(json.dispensaries)) return null
-  return { ...json, dispensaries: normalizeDispensaries(json.dispensaries) }
+  const { storeList: rawList, ...rest } = json
+  const storeList = normalizeStoreList(rawList)
+  return {
+    ...rest,
+    dispensaries: normalizeDispensaries(json.dispensaries),
+    ...(storeList && { storeList }),
+  }
 }
 
 // A corrupted snapshot must be indistinguishable from no snapshot — including

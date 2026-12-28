@@ -12,8 +12,9 @@
 | `LocationBar` | Navigation / form | Persistent top-of-feed control to set/change user location; no location → no distances/gas (ADR-057). |
 | `VehicleBar` | Navigation / form | Persistent labeled control; no vehicle → "Set your vehicle…" CTA, set → "label · NN MPG" + Change; opens `VehicleSelector` (CAP-5, ADR-058). |
 | `LocationInput` | Form | Shared two-door input (GPS button + WA-ZIP field) used by `LocationOnboarding` and `LocationBar` (ADR-057). |
-| `DealFeed` | Container | Fetches via `useDeals`, applies user-relative distance, resolves MPG, computes gas cost, sorts/groups, renders `DealCard`s; owns loading/error/empty states. |
-| `DealCard` | Display | One store: name, address, distance pill, gas line, up to five product boxes (ADR-131), status badge, its deals. |
+| `DealFeed` | Container | Fetches via `useDeals`, applies user-relative distance, resolves MPG, computes gas cost, sorts/groups, renders `DealCard`s and, for every other store on the list, `StoreCard`s in one order by distance (ADR-137); owns loading/error/empty states. |
+| `StoreCard` | Display | One store without a deal card: name, miles, open or not, place; a tap opens address, payment, parking, access, directions, phone and website in place. No deals or prices (ADR-137). |
+| `DealCard` | Display | One store: name, address, "Open until" line (ADR-137), distance pill, gas line, up to five product boxes (ADR-131), status badge, its deals. |
 | `DealCategoryFilter` | Form / filter | Chip filter over product categories. |
 | `DistanceFilter` | Form / filter | Distance slider. Opens at 50 mi, its maximum, on every visit; not saved (ADR-130). |
 | `VehicleSelector` | Form / sheet | Bottom sheet to pick vehicle/MPG; drives gas math. Shows a form to type the MPG when the car list doesn't answer (ADR-130). Opened by `VehicleBar`. |
@@ -58,6 +59,8 @@ Reusable design-system building blocks (exported via `ui/index.ts`):
 | `dealView` | Map raw deals to view models for `DealCard`. |
 | `dealTime` / `formatTime` | Parse/format deal windows and countdowns. |
 | `normalizeDispensaries` | Drop malformed dispensary records before render. |
+| `normalizeStoreList` | The same check for the store list; bad hours count as not known (ADR-137). |
+| `openHours` | "Open until 10 PM" from a store's hours, in Pacific time, with the holidays (ADR-137). |
 
 ## Constants & types
 

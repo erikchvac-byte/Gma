@@ -41,9 +41,27 @@ Returns the current deal feed. Reads `data/data.json` and strips expired/out-of-
         }
       ]
     }
-  ]
+  ],
+  "storeList": {
+    "checkedOn": "2026-12-28",
+    "counties": ["Island", "Skagit", "Snohomish", "Whatcom"],
+    "stores": [
+      {
+        "id": "example-store",
+        "name": "Example Store",
+        "address": "1 Main St",
+        "city": "Everett",
+        "zip": "98201",
+        "lat": 47.98,
+        "lng": -122.2,
+        "hours": null
+      }
+    ]
+  }
 }
 ```
+
+`storeList` is every store in the four counties, for the short cards (ADR-137). `hours` is null or a pair of times per day (`"mon": ["08:00", "22:00"]`). Optional per store: `approximate`, `mayBeClosed`, `phone`, `website`, `payment`, `parking`, `wheelchairAccess`, `entrance`. The whole field is absent when the list can't be read.
 
 **Errors:** `500` `{ "error": "Internal server error", "code": "SERVER_ERROR" }` on read/parse failure.
 

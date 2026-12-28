@@ -30,6 +30,8 @@ export interface DealCardProps {
   picks?: PriceDropPick[]
   // when the prices in the boxes were seen; one value for all cards. null → no date
   pricesAsOf?: string | null
+  // ADR-137: "Open until 10 PM" from the checked store list. null → no line, never a guess
+  openText?: string | null
 }
 
 // url is a required field but not validated upstream (scraped/ingested data) —
@@ -45,7 +47,7 @@ function isLinkableUrl(url: string): boolean {
 
 // Purely presentational: receives data and computed values as props.
 // No fetching, no intervals, no hooks.
-export default function DealCard({ dispensary, deals, gasCostText, rotatingIconSrcs = {}, picks = [], pricesAsOf = null }: DealCardProps) {
+export default function DealCard({ dispensary, deals, gasCostText, rotatingIconSrcs = {}, picks = [], pricesAsOf = null, openText = null }: DealCardProps) {
   // next unconsumed pool src per family; render-scoped so every render replays
   // the same assignment (the srcs themselves are stable — DealFeed derives them
   // from a per-mount seed)
@@ -108,11 +110,12 @@ export default function DealCard({ dispensary, deals, gasCostText, rotatingIconS
               dispensary.name
             )}
           </h2>
-          {(addressText !== null || distanceText !== null) && (
+          {(addressText !== null || openText !== null || distanceText !== null) && (
             <div className="gma-dealcard__head-right">
               {addressText !== null && (
                 <address className="gma-dealcard__address">{addressText}</address>
               )}
+              {openText !== null && <span className="gma-dealcard__open">{openText}</span>}
               {distanceText !== null && <span className="gma-distance-pill">{distanceText}</span>}
             </div>
           )}

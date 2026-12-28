@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import DealCard from './DealCard'
+import StoreCard from './StoreCard'
 import DealCategoryFilter from './DealCategoryFilter'
 import DistanceFilter, {
   DEFAULT_DISTANCE_MILES,
@@ -28,6 +29,8 @@ import { formatCountdown, formatLastUpdated, formatTimeOfDay } from '../utils/fo
 import { formatGasCost, isPositiveFinite, roundTripGasCost } from '../utils/gasCost'
 import { picksForCard } from '../utils/pickTypes'
 import { applyUserDistance } from '../utils/withUserDistance'
+import { roadDistanceMiles } from '../utils/distance'
+import { openText, storeClock } from '../utils/openHours'
 import StaleIndicator from './StaleIndicator'
 import { Notice, SkeletonFeed } from './ui'
 import type { Deal, Dispensary, PriceDropPick, UserLocation } from '../types'
@@ -71,6 +74,13 @@ function windowText(deal: Deal): string | null {
 function countdownText(deal: Deal, now: Date): string | null {
   if (deal.type !== 'happy_hour' || !hasValidTimedWindow(deal)) return null
   return formatCountdown(minutesUntilEnd(deal.endTime as string, now))
+}
+
+// "2026-12-28" → "Dec 28, 2026"; '' when it can't be read
+function checkedDate(day: string): string {
+  const date = new Date(`${day}T12:00:00Z`)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 }
 
 export default function DealFeed({ mpg = null, location = null }: DealFeedProps) {
@@ -217,6 +227,31 @@ export default function DealFeed({ mpg = null, location = null }: DealFeedProps)
   const storeGroups = [...baseGroups, ...dropOnlyGroups].sort(byDistanceMiles)
   const lastUpdated = formatLastUpdated(data.meta.lastScraperRun)
 
+  // ADR-137: every store on the checked list that has no deal card right now gets a short card. The type
+  // buttons narrow the list to deals, and a short card has none, so they hide with any button pressed.
+  const listed = data.storeList?.stores ?? []
+  const clock = storeClock(now)
+  const openById = new Map(listed.map((store) => [store.id, openText(store.hours, clock)]))
+  const cardIds = new Set(storeGroups.map((group) => group.dispensary.id))
+  const shortCards =
+    category === null
+      ? listed
+          .filter((store) => !cardIds.has(store.id))
+          .map((store) => ({
+            store,
+            miles:
+              location === null
+                ? undefined
+                : roadDistanceMiles(location.lat, location.lng, store.lat, store.lng),
+          }))
+          .filter(({ miles }) => miles === undefined || miles <= maxDistance)
+          // this order shows only without a location: by town, after the deals
+          .sort(
+            (a, b) =>
+              a.store.city.localeCompare(b.store.city) || a.store.name.localeCompare(b.store.name),
+          )
+      : []
+
   // build each store's DealView list once — the same array drives both the
   // rotation counting below and the card render, so they can never disagree
   const storeViews = storeGroups.map(({ dispensary, deals }) => ({
@@ -270,6 +305,43 @@ export default function DealFeed({ mpg = null, location = null }: DealFeedProps)
     return cost === null ? null : formatGasCost(cost)
   }
 
+  // One list, nearest first, deal cards and short cards mixed (Erik, 2026-12-28). The sort is stable:
+  // without a location the deal cards stay first, and at equal miles the deal card comes first.
+  const rows = [
+    ...storeViews.map(({ dispensary, views, picks }, storeIndex) => ({
+      id: dispensary.id,
+      miles: dispensary.distanceMiles,
+      card: (
+        <DealCard
+          dispensary={dispensary}
+          deals={views}
+          gasCostText={gasCostText(dispensary.distanceMiles)}
+          rotatingIconSrcs={rotatingByStore[storeIndex]}
+          picks={picks}
+          pricesAsOf={pricesAsOf}
+          openText={openById.get(dispensary.id) ?? null}
+        />
+      ),
+    })),
+    ...shortCards.map(({ store, miles }) => ({
+      id: store.id,
+      miles,
+      card: (
+        <StoreCard
+          store={store}
+          milesText={
+            miles === undefined ? null : `${store.approximate === true ? 'about ' : ''}${miles.toFixed(1)} mi`
+          }
+          openText={openById.get(store.id) ?? null}
+          checkedText={checkedDate(data.storeList?.checkedOn ?? '')}
+        />
+      ),
+    })),
+  ].sort((a, b) => {
+    const [x, y] = [a.miles ?? Infinity, b.miles ?? Infinity]
+    return x === y ? 0 : x - y
+  })
+
   return (
     <section aria-label="Deal feed" style={feedStyle}>
       <DistanceFilter value={maxDistance} onChange={setMaxDistance} />
@@ -278,26 +350,34 @@ export default function DealFeed({ mpg = null, location = null }: DealFeedProps)
         selected={category}
         onSelect={setSelectedCategory}
       />
-      {storeGroups.length === 0 ? (
+      {storeGroups.length === 0 && (
         <Notice variant="muted" role="status" aria-live="polite">
           No active deals right now
         </Notice>
-      ) : (
-        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 'var(--gap-feed)' }}>
-          {storeViews.map(({ dispensary, views, picks }, storeIndex) => (
-            // one listitem per STORE; deals + the product boxes are grouped inside the card
-            <li key={dispensary.id}>
-              <DealCard
-                dispensary={dispensary}
-                deals={views}
-                gasCostText={gasCostText(dispensary.distanceMiles)}
-                rotatingIconSrcs={rotatingByStore[storeIndex]}
-                picks={picks}
-                pricesAsOf={pricesAsOf}
-              />
-            </li>
+      )}
+      {rows.length > 0 && (
+        <ul
+          style={{
+            listStyle: 'none',
+            margin: 0,
+            padding: 0,
+            display: 'grid',
+            // the short cards keep their second line on one line; minmax(0, …) lets it be cut there
+            // instead of pushing the page wider than a phone
+            gridTemplateColumns: 'minmax(0, 1fr)',
+            gap: 'var(--gap-feed)',
+          }}
+        >
+          {/* one listitem per STORE; deals + the product boxes are grouped inside the card */}
+          {rows.map(({ id, card }) => (
+            <li key={id}>{card}</li>
           ))}
         </ul>
+      )}
+      {data.storeList !== undefined && category === null && (
+        <Notice variant="muted">
+          The store list covers {data.storeList.counties.join(', ')} counties.
+        </Notice>
       )}
       {lastUpdated !== '' && (
         <Notice variant="muted" role="status">

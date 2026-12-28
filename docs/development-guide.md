@@ -84,11 +84,11 @@ npm run lint --prefix client      # ESLint flat config
 3. Add the dispensary record (matching `id`) to `server/data/data.json`.
 4. Add a test with a fixture under `scrapers/__fixtures__/`.
 
-**Take a store off the site, or bring it back:** add or delete its line in `server/utils/takenDownStores.ts` (ADR-124).
+**Take a store off the site, or bring it back:** add or delete its line in `server/utils/takenDownStores.ts` (ADR-124). It keeps its short card with name, address and miles (ADR-137); to remove that too, take the store out of `server/data/storeDirectory.json`.
 
 **Leave only a store's prices out, because its Dutchie menu is no longer updated:** add its line in `server/utils/outdatedMenus.ts` (ADR-129).
 
-**Correct a store's address, hours or phone in the store list:** change it in `server/data/storeDirectory.json` (ADR-136). Hours need `hoursSource`, the store's own page. For a store in `data.json`, change the address in `server/scripts/geocodeStores.ts` first.
+**Correct a store's address, hours or phone in the store list:** change it in `server/data/storeDirectory.json` (ADR-136). Hours need `hoursSource`, the store's own page. After checking all hours again, set `checkedOn`: hours older than 90 days are not shown (ADR-137). For a store in `data.json`, change the address in `server/scripts/geocodeStores.ts` first.
 
 **Correct where a ZIP code's miles start:** see [zip-starting-points.md](./zip-starting-points.md).
 

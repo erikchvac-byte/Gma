@@ -4,6 +4,8 @@
 //   llms.txt, /api/data and the city names on the area pages;
 // - the nightly price calculation (deriveFactsRun) leaves its products out of every price file;
 // - /status/deals does not watch it (dataFreshness).
+// The store still has a short card with its name, address and miles (ADR-137), by Erik's decision of
+// December 28, 2026. That card comes from storeDirectory.json and shows no deals or prices.
 // The hourly deal scrape and the nightly price scrape still try these stores, and data.json keeps
 // their records, so nothing has to be added again to bring one back.
 //

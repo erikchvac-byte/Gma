@@ -40,10 +40,10 @@ The Python scraper runs inside the Actions job (deals) and inside the daily Dutc
 ### 1. Client → Server: `GET /api/data`
 - **Type:** REST (HTTP GET), same-origin in production.
 - **Caller:** `client/src/hooks/useDeals.ts` (fetch on mount, AbortController-cancellable).
-- **Payload:** `ApiDataResponse = { meta: Meta, dispensaries: Dispensary[] }` (see [Data Models](./data-models.md)).
+- **Payload:** `ApiDataResponse = { meta: Meta, dispensaries: Dispensary[], storeList?: StoreList }` (see [Data Models](./data-models.md)).
 - **Production:** one Render origin serves both the React build and the API, so this is same-origin (no CORS).
 - **Dev:** server enables CORS for `http://localhost:5173`.
-- **Resilience:** client validates response shape and `normalizeDispensaries` drops malformed records; a malformed 200 sets an error state rather than crashing render.
+- **Resilience:** client validates response shape and `normalizeDispensaries` and `normalizeStoreList` drop malformed records; a malformed 200 sets an error state rather than crashing render.
 
 ### 2. GitHub Actions cron → Server: `POST /api/ingest`
 - **Type:** REST (HTTP POST), shared-secret authenticated.
