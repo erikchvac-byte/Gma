@@ -2,7 +2,7 @@
 baseline_commit: 120bd6d2007a8a895d702d5650cbf7573564626c
 ---
 
-> **Note, Dec 28, 2026:** this fact is unchanged: movers only, no weight, no potency. The comparison behind it now also hands all compared series to a separate step that chooses the product boxes (ADR-131) by usual price per gram inside one store, with its own size checks.
+> **Note, Dec 28, 2026:** this fact is unchanged: movers only, no weight, no potency. The comparison behind it now also hands all compared series to a separate step that chooses the product boxes (ADR-131) inside one store: by usual price per gram, and for edibles per milligram of THC, with its own size checks.
 
 # Story derivation-2.1: Price vs own rolling median (D6 / FR13) — the honest discount
 

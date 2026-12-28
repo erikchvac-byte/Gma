@@ -1,6 +1,6 @@
 # Investigation: Data-Collection Pipeline Forensic Audit
 
-> **Note, Dec 28, 2026:** the product boxes on the store card (ADR-131) choose by highest usual price per gram. Packs with a doubtful weight (Finding 2 and its open gaps) are left out there, with the new flag `unverified-pack` and a check on pack words.
+> **Note, Dec 28, 2026:** the product boxes on the store card (ADR-131) choose by highest usual price per gram, and edibles, which have no gram weight, per milligram of THC. Packs with a doubtful weight (Finding 2 and its open gaps) are left out there, with the new flag `unverified-pack` and a check on pack words.
 
 ## Hand-off Brief
 

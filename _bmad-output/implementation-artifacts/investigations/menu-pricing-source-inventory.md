@@ -1,6 +1,6 @@
 # Menu / Product Pricing Source Inventory — Reconnaissance
 
-> **Note, Dec 28, 2026:** weights are now checked in `normalizeProduct.ts`, which flags records that do not add up. Any per-gram use, the product boxes included (ADR-131), skips the flags in `EXCLUDED_FLAGS`.
+> **Note, Dec 28, 2026:** weights are now checked in `normalizeProduct.ts`, which flags records that do not add up. Everything that uses price per gram, the product boxes included (ADR-131), leaves out products that carry a flag from `EXCLUDED_FLAGS`. The boxes also leave out products with the flag `unverified-pack`.
 
 **Date:** 2026-06-24
 **Scope:** Read-only recon of the Dutchie **product menu pricing** path — the data that gives an actual product price (e.g. a pre-roll), which the *specials* feed does NOT contain. Companion to `deal-source-data-inventory.md` (that one covered `GetSpecialMenuCards`). NOT a plan, recommendation, or feasibility judgment.

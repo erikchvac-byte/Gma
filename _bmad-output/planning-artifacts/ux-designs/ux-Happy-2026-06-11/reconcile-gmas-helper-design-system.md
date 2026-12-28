@@ -1,5 +1,7 @@
 # Reconciliation — imports/gmas-helper-design-system → DESIGN.md / EXPERIENCE.md
 
+> **Note, Dec 28, 2026:** this is a record of June 12, 2026. The look, the icons and the card layout have changed since: Erik's own product-type icons (ADR-067) and the product boxes (ADR-131). `DESIGN.md` and `EXPERIENCE.md` hold today's.
+
 Run: ux-Happy-2026-06-11 · Spines win on conflict (.decision-log.md). Import paths below are relative to `imports/gmas-helper-design-system/`.
 
 ## 1. Captured

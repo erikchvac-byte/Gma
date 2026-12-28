@@ -1,6 +1,6 @@
 # Retrospective — Epic `backlink-1`: Backlink Measure-and-Surface Toolkit
 
-> **Note, Dec 28, 2026:** the product boxes on the store card (ADR-131) choose by highest usual price per gram, so products flagged with an unreliable weight are left out first.
+> **Note, Dec 28, 2026:** the product boxes on the store card (ADR-131) choose by highest usual price per gram (edibles: per milligram of THC), so products whose weight or THC figure is in doubt are left out first.
 
 **Date:** 2026-08-07
 **Facilitator:** Dev (AI)

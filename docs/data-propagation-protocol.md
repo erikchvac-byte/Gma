@@ -15,7 +15,7 @@ A checklist is a memo you can forget. Rank the ways of keeping surfaces in sync,
 2. **CI guard test.** When surfaces genuinely can't share one source, add a test that fails if they drift. Example: `normalizeProduct.test.ts:214` asserts `WEIGHT_BASED_CATEGORIES ⊆ DEFAULT_PRODUCT_CATEGORIES`.
 3. **This checklist.** Only for the residue that neither of the above covers yet. Every time you rely on the checklist, ask whether the step could be promoted to #1 or #2.
 
-**Rule: single-source every list; never re-type a category literal.** The category sets below are exported and imported, not duplicated.
+**Rule: single-source every list; never re-type a category literal.** The category sets below are exported and imported, not duplicated. Separate on purpose (ADR-131): the types that can have a product box, row A9.
 
 ---
 
@@ -33,6 +33,7 @@ A category is a Dutchie-verbatim `type` string (e.g. `Flower`, `Edible`, `Concen
 | A6 | `ScrapedCategory` / `BANNER_LINKABLE_CATEGORIES` | `server/types/index.ts`, `server/utils/dealScope.ts:148` | The deliberately *narrower* set of categories deal banners are allowed to link to. Widening collection must **not** silently widen the banner bridge | Separate set on purpose — a decision, not a mirror of A1 |
 | A7 | Coupling guard test | `server/utils/normalizeProduct.test.ts:214` | Fails if `WEIGHT_BASED_CATEGORIES` isn't a subset of `DEFAULT_PRODUCT_CATEGORIES` | CI invariant (principle #2) |
 | A8 | Sitemap / `/llms.txt` / `/compare` | `server/routes/sitemapRoute.ts`, `compareRoute.ts` | Per-category crawlable URLs | **Automatic** (principle #1) — reads rollups, no manual edit needed |
+| A9 | Types that can have a product box (ADR-131) | `PICK_CATEGORIES` in `server/utils/priceDropPicks.ts`, `PriceDropType` in `client/src/types/index.ts`, `PICK_TYPES` in `client/src/utils/pickTypes.ts` | Which types get a box, with its icon and its type buttons | By hand, all three together. A new category gets no box until Erik decides it |
 
 **Honest-Math boundary (non-negotiable):** never emit a `$/gram` figure whose denominator isn't a real product weight. A mg-THC-labeled category (edibles) stays out of `WEIGHT_BASED_CATEGORIES`; its absence of a per-gram figure is `n/a`, not a defect. New categories default to **out** of the weight set until an honest unit basis exists.
 
@@ -45,12 +46,12 @@ A category is a Dutchie-verbatim `type` string (e.g. `Flower`, `Edible`, `Concen
 | # | Touchpoint | File | Why |
 |---|-----------|------|-----|
 | B1 | Emit the artifact | `server/scripts/deriveFactsRun.ts` | Write the new `server/data/derived/<name>.json` via the honesty envelope (`generatedAt` + fail-soft empty shape) |
-| B2 | **Publish list** | `scripts/derive-facts-local.ps1` `$derivedFiles` (line ~50) | ⚠️ **The known gap.** A new `derived/*.json` NOT appended here is generated locally but never committed/republished — it silently goes stale. No CI catches this today. |
+| B2 | **Publish list** | `scripts/derive-facts-local.ps1` `$derivedFiles` (line ~50) | A new `derived/*.json` NOT appended here is generated locally but never committed/republished. Since ADR-131 a test in `deriveFactsRun.test.ts` fails when one is missing. |
 | B3 | Read route | `server/routes/valueRoute.ts` | Add a `readDerived<T>(PATH, EMPTY_ENVELOPE)` reader — fail-soft to the empty envelope, never a 500 |
 | B4 | Client hook / surface | `client/src/...` | If it feeds the app, wire the hook + component |
 | B5 | Sitemap / `/llms.txt` | `server/routes/sitemapRoute.ts` | **Only if** it mints a new URL type. A new *fact on an existing page* needs nothing here; a new *page type* must fan out like `/compare/<region>` does (see `readRegionPaths`) |
 
-**Recommended promotion (closes the B2 gap):** add a guard test asserting every `server/data/derived/*.json` on disk is present in the `derive-facts-local.ps1` `$derivedFiles` list. This turns the last manual sync point into an enforced invariant (principle #2). *Proposed, not yet built.*
+**B2 gap closed (ADR-131, 2026-12-28):** a guard test in `server/scripts/deriveFactsRun.test.ts` checks that every file the calculation writes is in the `$derivedFiles` list of `derive-facts-local.ps1` (principle #2).
 
 ---
 
@@ -66,7 +67,7 @@ A category is a Dutchie-verbatim `type` string (e.g. `Flower`, `Edible`, `Concen
 
 ## Known gaps (promote these over time)
 
-- **B2 — `$derivedFiles` is hand-maintained.** The one manual sync point with no CI guard. Highest-value promotion.
+- **B2 — `$derivedFiles` is hand-maintained.** Still edited by hand, but guarded by a test since ADR-131.
 - **A6 is intentionally manual.** The banner-linkable set is a *decision*, not a mirror; keep it a conscious edit, but the coupling to `ScrapedCategory` could get its own guard test.
 
 ---

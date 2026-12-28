@@ -7,7 +7,7 @@ context: []
 baseline_commit: '1d423e6a2befbab4fe908be9f4e04d1caba6713d'
 ---
 
-> **Note, Dec 28, 2026:** between the gas line and the status badge the card can now also show up to five product boxes, one per product type (ADR-131).
+> **Note, Dec 28, 2026:** between the gas line and the status badge the card can now also show up to five product boxes, one per product type (ADR-131). They are a small list inside the card; the feed still has one top-level list item per store, and deals are still not list items. A fresh store in range with any price drop of 1% or more keeps its card without an active deal (ADR-088, ADR-131).
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 

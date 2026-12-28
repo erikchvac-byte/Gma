@@ -1,6 +1,6 @@
 # Value Analysis — Derivations from Live Data (2026-06-24)
 
-> **Note, Dec 28, 2026:** the product boxes on the store card (ADR-131) choose one discounted product per type inside one store by highest usual price per gram. That is Erik's one exception to the ban on ranking different products per gram below; it is a price rule and not a quality claim. Records with a weight or pack flag are left out.
+> **Note, Dec 28, 2026:** the product boxes on the store card (ADR-131) choose one discounted product per type inside one store, by highest usual price per gram, and edibles, which have no gram weight, per milligram of THC. That is Erik's one exception to the ban on ranking different products per gram below; it is a price rule and not a quality claim. Records whose weight or pack size is in doubt (the flags in `EXCLUDED_FLAGS` and `unverified-pack`) are left out; a pre-roll marked only `assumed-single` can still win.
 
 > **Status banner (2026-07-02):** partially superseded. `FIXES.md` (adversarial review, same
 > folder) invalidates §1's banner-derived discount input, and `fix6-basePrice-verdict.md`

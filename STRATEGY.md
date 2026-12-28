@@ -42,6 +42,6 @@ Therefore the marginal founder hour goes to reach until traffic justifies otherw
 
 ## What this does not change
 
-- The brief still governs brand, UX, and legal (WAC 314-55-155, age gate, no cannabis imagery in the brand, logo or ads (Erik's own product-type icons on the store cards are the one exception, ADR-067), no out-of-state targeting).
+- The brief still governs brand, UX, and legal (WAC 314-55-155, age gate, no cannabis imagery in the brand, logo or ads (Erik's own product-type icons on the home page are the one exception, ADR-067), no out-of-state targeting).
 - Honesty gates stay load-bearing — never surface a fact the data cannot honestly support.
 - The data-buy question stays closed (ADR-095). Do not re-litigate.

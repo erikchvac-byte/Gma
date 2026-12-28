@@ -88,8 +88,8 @@ Every derivation MUST obey the gates the corpus proved load-bearing. A derivatio
 
 ## Open questions for the PRD (don't guess — resolve with Erik / in `bmad-prd`)
 
-1. **Rolling-median window** for D6 — 30 vs 60 day, and the minimum-observations threshold before a discount is shown as honest.
-2. **Potency-coverage threshold** (Gate 5) — what % populated before a THC-per-dollar fact is allowed to ship.
+1. **Rolling-median window** for D6 — 30 vs 60 day, and the minimum-observations threshold before a discount is shown as honest. **Decided:** 30 days, at least 7 of them seen (ADR-084). The product boxes use the same (ADR-131).
+2. **Potency-coverage threshold** (Gate 5) — what % populated before a THC-per-dollar fact is allowed to ship. **Decided:** 80% per category (FR16). The edibles box is the exception (ADR-131).
 3. **`/api/products` fate** intersects here (ADR-077 open decision #2) — does any Tier-1 fact need a bounded raw-product view, or do the derived artifacts fully replace it?
 4. **Freshness SLA** for derived facts — daily is simplest; does any fact (disparities?) need tighter?
 

@@ -1,5 +1,7 @@
 # Investigation: "Real Price Drops — Clarity & AI Visibility Fix Spec" — Claim Validation
 
+> **Note, Dec 28, 2026:** this is the state of July 25. The "Real price drops" list on the store card (`ValueDropStrip`, `useValueDrops`) is replaced by the product boxes (ADR-131), which explain "was" and show the date of the prices. The method (own 30-day median) and the list on the `/store/<id>` pages are unchanged.
+
 ## Hand-off Brief
 An outsider spec critiques the "Real price drops" surface on three axes (unclear "usual", no freshness, invisible to
 crawlers) and asks which of three methodologies (A same-store / B cross-store / C store-declared) is implemented. The

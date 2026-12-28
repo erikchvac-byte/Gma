@@ -13,6 +13,8 @@ user_name: 'Erikc'
 date: '2026-06-08'
 ---
 
+> **Note, Dec 28, 2026:** this is the June 2026 design. The site has more addresses now (`docs/api-contracts.md`), and the store card also shows product boxes (ADR-131). Those come from `server/data/derived/price-drop-picks.json`, with the first page load or through `GET /api/value/price-drop-picks`, and not from `/api/data`.
+
 # Architecture Decision Document
 
 _This document builds collaboratively through step-by-step discovery. Sections are appended as we work through each architectural decision together._
@@ -511,7 +513,7 @@ happy/
 **Component Boundaries:**
 - `AgeGate` wraps `App` — nothing below renders until `gma_age_confirmed` is set
 - `DealFeed` owns distance filtering — receives full dispensary list, applies `gma_distance_miles` client-side
-- `DealCard` is purely presentational — receives `Dispensary` + computed `gasCostDollars` as props
+- `DealCard` is purely presentational — receives the store, its deals, the gas cost as text, and its product boxes with their date (`picks`, `pricesAsOf`, ADR-131) as props
 - `VehicleSelector` owns its own localStorage state; notifies parent via `onMpgChange(mpg, label)` callback
 - All data fetching isolated to `hooks/` — zero direct `fetch()` calls in component files
 

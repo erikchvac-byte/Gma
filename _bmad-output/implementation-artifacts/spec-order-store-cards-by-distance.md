@@ -7,6 +7,8 @@ context: []
 baseline_commit: 'f64097c3380feb4b109b588c1f7cb0cf3af564c3'
 ---
 
+> **Note, Dec 28, 2026:** since ADR-088 a store without a posted deal can still get a card through a price drop, and ADR-131 (product boxes) keeps that. Such a card takes its place by distance like every other.
+
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
 ## Intent

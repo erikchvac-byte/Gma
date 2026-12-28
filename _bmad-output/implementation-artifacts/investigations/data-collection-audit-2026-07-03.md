@@ -1,6 +1,6 @@
 # Data Collection & Insight Audit — 2026-07-03
 
-> **Note, Dec 28, 2026:** the product boxes on the store card (ADR-131) choose by highest usual price per gram inside one store and one type, among products at least 30% down. The ban below on a whole-catalog cheapest-per-gram list still stands. Packs with an uncertain weight are left out.
+> **Note, Dec 28, 2026:** the product boxes on the store card (ADR-131) choose inside one store and one type, among products at least 30% down and in the top half by usual price for their size: the highest usual price per gram wins, and for edibles the highest per milligram of THC. The ban below on a whole-catalog cheapest-per-gram list still stands. Packs with an uncertain weight are left out.
 
 **Scope:** Audit of current state only (per `C:\Users\erikc\Dev\Scrap\Data_Collection_Audit.md`). No redesign, no proposals.
 

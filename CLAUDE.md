@@ -27,4 +27,4 @@ Non-negotiable rules from that protocol:
 - **Single-source every list; never re-type a category literal.** Edit the source of truth (`DEFAULT_PRODUCT_CATEGORIES` for categories) and let it fan out; the protocol's maps trace each touchpoint.
 - Prefer an enforced invariant over a checklist: **fan-out-from-one-source > CI guard test > checklist.** Add a guard test for any manual sync step.
 - Honest Math: a new category stays **out** of `WEIGHT_BASED_CATEGORIES` (no `$/gram`) until it has a real product-weight basis.
-- The known gap: a new `server/data/derived/*.json` must be appended to `$derivedFiles` in `scripts/derive-facts-local.ps1` or it silently never republishes.
+- The known gap: a new `server/data/derived/*.json` must be appended to `$derivedFiles` in `scripts/derive-facts-local.ps1` or it never republishes (a test in `deriveFactsRun.test.ts` fails when one is missing).

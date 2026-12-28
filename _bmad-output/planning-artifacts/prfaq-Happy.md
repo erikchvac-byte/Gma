@@ -41,7 +41,7 @@ A: Weedmaps and Leafly show you one store's menu at a time — you still do the 
 
 ### Q: Is the price you show actually current, or will I drive there and find it's wrong or sold out?
 
-A: Prices are read from each store's live menu and refreshed regularly; every figure carries the date it was captured (on a store card, one "Prices as of" line covers all its product boxes), and if a store's data goes stale we hold the old number back rather than show you a stale "deal." That said, we're a price record, not a reservation — inventory can sell out between our read and your visit. The honest promise is: the price was real and current when we recorded it, and we tell you exactly when that was.
+A: Prices are read from each store's live menu and refreshed regularly; every figure carries the date it was captured (on a store card, one "Prices as of" line covers all its product boxes), and if one store's prices can't be read, we show no product box for it rather than a stale "deal." If our daily price run itself stops, the last prices stay up with the date they were seen. That said, we're a price record, not a reservation — inventory can sell out between our read and your visit. The honest promise is: the price was real and current when we recorded it, and we tell you exactly when that was.
 
 ### Q: Do you cover MY town, or just a few areas?
 

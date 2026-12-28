@@ -8,6 +8,8 @@ context:
   - '{project-root}/_bmad-output/implementation-artifacts/investigations/real-price-drops-spec-validation-investigation.md'
 ---
 
+> **Note, Dec 28, 2026:** the "Real price drops" list on the store card is replaced by the product boxes (ADR-131), and `ValueDropStrip` and `useValueDrops` are removed. The boxes keep the two ideas of this spec: one line says that "was" is the store's own usual price, and when the prices were seen. The `/store/<id>` pages keep their list.
+
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
 ## Intent

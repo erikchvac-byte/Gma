@@ -16,15 +16,15 @@ sources:
 
 > Paired with `DESIGN.md` (visual identity; token references below use `{path.to.token}` against its frontmatter). Upstream requirements (UJ-1/2/3, FR-1…FR-13, ADRs) are inherited by reference from `sources` — not restated here. **The spines win on conflict with any mock, the import, or the UI kit.** Composition reference throughout: [imports/gmas-helper-design-system/ui_kits/app/index.html](imports/gmas-helper-design-system/ui_kits/app/index.html) (clickable age gate → feed → settings sheet).
 >
-> **Visual identity is the dark "Tidewater" reskin (ADR-037, 2026-06-19):** the behavioral contract below is unchanged, but the surface is dark-only with a single teal accent and the lowercase `gmas list` wordmark. "Gma's Helper" remains the internal product/project name; `gmas list` is the user-facing wordmark. Where rows below still read "Gma's Helper" as displayed copy, the shipped legal disclaimer text still uses that name pending an Erik/counsel rename decision.
+> **Visual identity is the light "Daylight" look (ADR-042):** warm paper, emerald accent, amber for discounts only, crimson for urgency only, and the lowercase `gmas list` wordmark. It replaced the dark "Tidewater" look of ADR-037. "Gma's Helper" remains the internal product/project name; `gmas list` is the user-facing wordmark. Where rows below still read "Gma's Helper" as displayed copy, the shipped legal disclaimer text still uses that name pending an Erik/counsel rename decision.
 
 ## Foundation
 
-Single-surface, phone-first web app. UI system = the **Gma's Helper design system** per `DESIGN.md` (ten primitives + composed surfaces, lifted from [imports/gmas-helper-design-system/](imports/gmas-helper-design-system/readme.md)). App context: Vite + React + TypeScript + Tailwind CSS v4 client against a single `GET /api/data` endpoint; server pre-filters to Active Deals; the client filters only by distance (ADR-015). All user state is localStorage (`gma_` keys) — no accounts, no server-side user data (NFR-6).
+Single-surface, phone-first web app. UI system = the **Gma's Helper design system** per `DESIGN.md` (ten primitives + composed surfaces, lifted from [imports/gmas-helper-design-system/](imports/gmas-helper-design-system/readme.md)). App context: Vite + React + TypeScript + Tailwind CSS v4 client; the deals come from `GET /api/data`; server pre-filters to Active Deals; the client filters by distance (ADR-015) and by type. The product boxes come separately, with the first page load or from `GET /api/value/price-drop-picks` (ADR-131). All user state is localStorage (`gma_` keys) — no accounts, no server-side user data (NFR-6).
 
 Stakes are **consumer**: real public users post-R&D. That sets the floor — WCAG AA, 44px targets, visible focus, keyboard complete, calm error states, age-gate rigor.
 
-The product answers one question — "is this deal worth the drive, right now?" — and gets out of the way. Every behavioral rule below serves scan speed and trust; nothing invites browsing. A store card names at most one product per product type (ADR-131), never a menu.
+The product answers one question — "is this deal worth the drive, right now?" — and gets out of the way. Every behavioral rule below serves scan speed and trust; nothing invites browsing. The product boxes on a store card name at most one product per product type (ADR-131), never a menu.
 
 ## Information Architecture
 
@@ -55,7 +55,7 @@ Microcopy only — brand voice and aesthetic posture live in `DESIGN.md`. Plain,
 | Load error | "Couldn't load deals. Please try again later." | Raw error text, status codes, "Oops!" |
 | Stale sources | "2 sources unavailable" / "1 source unavailable" | Warning banners, icons, alarm color |
 | Freshness | "Last updated Jun 10, 7:45 AM" (pinned en-US format, ADR-022) | Relative spin ("Fresh as of…") |
-| Discount Display | "30% off — $1.46 to get there" | "You could save up to 30%!" / any net-savings figure |
+| Discount Display | "30% off" in the deal row; "$1.46" once in the gas line under the store name (ADR-040) | "You could save up to 30%!" / any net-savings figure |
 | Countdown | "24 min left" / "1 hr 36 min left" | "Hurry!" / "Ending soon!" |
 | Window ladder (ADR-023) | "9:00 PM – 11:30 PM" / "9:00 PM – close" / "Until 11:30 PM" / "Active today" | Invented windows for malformed data |
 | Distance filter | Label "Within", value "25 miles" (singular "1 mile"), ticks "1 mi" / "50 mi" | "Deals near you!" |
@@ -72,7 +72,7 @@ Behavioral. Visual specs live in `DESIGN.md → Components`.
 | Button | Age-gate confirm; sheet actions | One `primary` per surface — it is the single go action. `danger` reserved; no destructive actions exist in v1. Disabled buttons stay visible (50% opacity), never hidden. |
 | IconButton | Header gear; sheet close | `aria-label` required ("Vehicle & settings", "Close"). Gear opens the sheet; focus moves into it. |
 | Badge | Deal type; source status | `urgent` ⇄ happy hour, `neutral` ⇄ daily deal — type is shown by badge, never by color alone. `fresh`/`stale` (dotted) and `discount` exist for status/specimen use; the v1 feed omits stale dispensaries instead of badging them (ADR-026). |
-| Card / Deal card | One per deal row | Purely presentational — all strings (window ladder, countdown, gas text) computed in the feed and passed down (ADR-023). `urgent` tint iff type is happy hour. Cards are not links in v1 — no navigation exists. `interactive` styling only if a future tap action ships. |
+| Card / Deal card | One per store: header, gas line, product boxes, status badge, deals (ADR-038, ADR-131) | Purely presentational — all strings (window ladder, countdown, gas text) computed in the feed and passed down (ADR-023). `urgent` tint iff type is happy hour. Cards are not links in v1 — no navigation exists. `interactive` styling only if a future tap action ships. |
 | RangeSlider | Distance filter, top of feed | 1–50 whole miles, default 25, persisted as `gma_distance_miles`. Out-of-contract stored values (garbage, fractional, out-of-range) **fall back to 25 — never clamped** (ADR-025). Filtering is `distanceMiles <= max`, client-side on in-memory data: zero network on change. Slider stays visible when filtering empties the feed. Painted thumb is 22px inside a 44px hit target; behaves as (or is) a native `input[type=range]` — a tap on the track sets the value directly, the single-pointer alternative to dragging (2.5.7). Accessible name "Within" programmatically associated; `aria-valuetext` mirrors the visible copy ("25 miles" / "1 mile"). On settle (debounced, never per-tick), one polite status line announces "N deals within X miles" so re-filtering is never silent to screen readers. |
 | Select | Year → Make → Model cascade in the sheet | Cascading: each choice populates the next; Model disabled until Make; changing an upstream select resets downstream ones. Data from fueleconomy.gov (`Accept: application/json`, single-entry normalization). MPG resolves via first-trim policy — three dropdowns, never a fourth (ADR-028). On completed selection the resolved MPG applies to every card in the same render pass, the panel collapses to show the vehicle + MPG, and the pair persists (`gma_vehicle_mpg` as a JSON number + `gma_vehicle_label`). The three Selects stack one per row (no 320px reflow breakage; three taps either way). While a menu loads, one polite `role="status"` line speaks ("Loading models…") — copy only, within the ADR-028 deferral of spinners/timeouts. |
 | TextField | None on v1 primary surfaces | Reserved (built primitive). Earmarked for a future manual "Your MPG" input (ADR-013 fallback idea). |
@@ -83,7 +83,7 @@ Behavioral. Visual specs live in `DESIGN.md → Components`.
 | Age gate | First load | Two-option gate (ADR-036, builds on ADR-035's decline; supersedes ADR-021): confirm + **returnable** decline ("No, take me back" → "Come back at 21" out-state with a "Go back" return to ask). A "Remember me on this device" checkbox (default on) controls persistence — checked persists `gma_age_confirmed`, unchecked grants a session-only pass. Decline is session-only, never persisted. Strict `=== true` storage check; corrupted values re-show the gate. A real `Tab` focus-trap holds focus inside the gate. |
 | Settings sheet | Gear | Bottom sheet over the flat scrim. Focus moves to the sheet title (or first Select) on open and is trapped within the sheet while open; closes via close IconButton, scrim tap, or Esc; on close, focus returns to the gear. Skipping (closing without a vehicle) is always allowed — the default path needs zero setup. A "use national average" action clears the stored vehicle. Per FR-8, a completed Year→Make→Model selection applies immediately — there is no mandatory Save step (the import mock's explicit "Save vehicle" button is superseded by this spine). |
 
-Deal feed assembly order (fixed): omit stale → distance filter → client expiry (only fully-valid timed windows expire client-side; every degenerate time shape mirrors the server and stays) → sort. Sort tiers (ADR-022): **timed happy hours by countdown ascending → untimed happy hours (stable input order) → daily deals by discount descending.** Countdown ticks on a single 60s clock; expired timed deals drop off as their window closes. If the focused element sits inside a card removed by expiry or filtering, focus moves to the next card — or to the slider when none remain — never silently to `<body>`.
+Deal feed assembly order (fixed): omit stale → distance filter → client expiry (only fully-valid timed windows expire client-side; every degenerate time shape mirrors the server and stays) → sort. Sort tiers (ADR-022): **timed happy hours by countdown ascending → untimed happy hours (stable input order) → daily deals by discount descending.** These tiers order the deals inside a card; the store cards stand nearest first (ADR-039). A fresh store in range with a price drop of 1% or more keeps its card without a posted deal, also with no product box (ADR-088, ADR-131). Countdown ticks on a single 60s clock; expired timed deals drop off as their window closes. If the focused element sits inside a card removed by expiry or filtering, focus moves to the next card — or to the slider when none remain — never silently to `<body>`.
 
 ## State Patterns
 
@@ -91,7 +91,7 @@ Deal feed assembly order (fixed): omit stale → distance filter → client expi
 |---|---|---|
 | Cold load | Deal feed | SkeletonFeed (3 rows) below the slider. No spinners, no layout shift on resolve. SkeletonFeed is `aria-hidden="true"` with the feed region `aria-busy="true"` while loading; the always-visible "Last updated …" status line doubles as the loaded announcement (4.1.3). |
 | Populated | Deal feed | Sorted cards; "Last updated …" line always visible below the rows (FR-3), with the standing disclaimer footer beneath it (see Voice and Tone). |
-| Empty (no deals in range) | Deal feed | Notice muted: "No active deals right now" + the last-updated line. Slider remains visible and usable. Same copy whether the zone is empty or the filter emptied it — ruled 2026-06-12 (ADR-025's Ask-First satisfied). |
+| Empty (no store card left in range) | Deal feed | Notice muted: "No active deals right now" + the last-updated line. A store with a price drop but no posted deal still shows its card, with "No current deals" (ADR-088, ADR-131). Slider remains visible and usable. Same copy whether the zone is empty or the filter emptied it — ruled 2026-06-12 (ADR-025's Ask-First satisfied). |
 | Load error | Deal feed | Notice error: "Couldn't load deals. Please try again later." Fixed copy; nothing technical leaks. |
 | Offline | Deal feed | Same as load error on cold load; a populated feed keeps working — all interaction is local (single fetch, client-side filtering). |
 | Stale sources | Deal feed footnote | Single muted line, "N source(s) unavailable", `role="status"` — informs without nagging (ADR-026). Coexists with the empty state. |
@@ -107,12 +107,12 @@ Deal feed assembly order (fixed): omit stale → distance filter → client expi
 
 The product-specific contract — what makes the page trustworthy. (ADR-009, ADR-024; gas formula demo in [ui_kits/app/data.js](imports/gmas-helper-design-system/ui_kits/app/data.js).)
 
-1. **Never collapse discount and gas cost into a net-savings figure.** The display is always side by side: "30% off — $1.46 to get there." A dollar "you save" number requires knowing basket size, which the app doesn't — inventing one would be lying (ADR-009).
+1. **Never collapse discount and gas cost into a net-savings figure.** Both always stand on the same card as two separate figures: the gas cost once under the store name, the percent in the deal row, with any product boxes in between (ADR-040, ADR-131). A dollar "you save" number requires knowing basket size, which the app doesn't — inventing one would be lying (ADR-009).
 2. **One formula, one home:** round-trip gas cost = `(distanceMiles × 2) × (gasPrice ÷ mpg)`, computed in a single pure module. Any invalid input or non-finite product → null → the card shows the discount alone (ADR-024).
-3. **Formats are fixed:** distance to 1 decimal ("9.8 mi"), dollars to 2 ("$1.46"), countdowns in minutes/hours ("24 min left", "1 hr 36 min left"). All in {typography.figure} — tabular, slashed-zero — so ticking values never wiggle. The Discount Display keeps its visual em-dash but the DOM reads as one sentence; an explicit `aria-label` ("30% off, $1.46 to get there") is acceptable if testing shows the dash mis-voices.
+3. **Formats are fixed:** distance to 1 decimal ("9.8 mi"), dollars to 2 ("$1.46"; the product boxes leave out ".00": "$14", "$12.50", ADR-131), countdowns in minutes/hours ("24 min left", "1 hr 36 min left"). All in {typography.figure} — tabular, slashed-zero — so ticking values never wiggle. The percent off and the gas cost are two separate texts (ADR-040); each product box is read as one sentence (ADR-131).
 4. **MPG precedence:** valid stored Vehicle MPG (JSON number, finite, > 0) → else National Average MPG, silently. Garbage never half-applies.
 5. **Feed honesty beats feed breadth** (SM-C1): stale sources are omitted, not badged-and-kept; the unavailable count is stated plainly; "Last updated" is always visible. A smaller true feed wins over a larger doubtful one.
-6. **Deal descriptions are third-party retailer copy, displayed under constraint:** plain text only — markup and emoji stripped, length capped (~80 characters); any description matching an operator-maintained blocklist of therapeutic-claim / youth-appeal terms is suppressed entirely, the card rendering badge + discount + window only. Descriptions are never rewritten or embellished client-side. [Pending counsel: whether republishing retailer promotional copy makes the aggregator an advertiser under WAC 314-55-155.] Product names in the product boxes are third-party text as well and go through the same function: plain text, length cap, and a product whose name matches the blocklist is not shown (ADR-131).
+6. **Deal descriptions are third-party retailer copy, displayed under constraint:** plain text only — markup and emoji stripped, length capped (160 characters); any description matching an operator-maintained blocklist of therapeutic-claim / youth-appeal terms is suppressed entirely, the card rendering badge + discount + window only. Descriptions are never rewritten or embellished client-side. [Pending counsel: whether republishing retailer promotional copy makes the aggregator an advertiser under WAC 314-55-155.] Product names in the product boxes are third-party text as well and go through the same function: plain text, length cap, and a product whose name matches the blocklist is not shown (ADR-131).
 
 ## Interaction Primitives
 
@@ -126,7 +126,7 @@ The product-specific contract — what makes the page trustworthy. (ADR-009, ADR
 
 Behavioral; contrast and focus-ring visuals live in `DESIGN.md`. Consumer stakes — this floor is non-negotiable.
 
-- **WCAG 2.2 AA** across the dark Tidewater surface; the teal accent ({colors.accent}) and text tokens are verified AA against the dark base (see DESIGN.md contrast audit). The old light-mode green pairs do not carry over.
+- **WCAG 2.2 AA** across the light "Daylight" surface; text, emerald, amber and crimson are checked against it (see the contrast table in `DESIGN.md`).
 - **Document semantics**: `<html lang="en">`; page title "gmas list — cannabis deals worth the drive" (sentence case); landmarks `banner` (header) and `main` (feed); the visible lowercase `gmas list` wordmark is the page's only `h1` (Header); dispensary names are `h2` headings so screen-reader users jump card-to-card.
 - **Age gate** (ADR-036): `role="alertdialog"`, `aria-modal="true"`, labelled heading; focus moves into the gate on mount and on return from the out-state, and a real `Tab` focus-trap (`handleKeyDown`, no Escape by design) keeps it there. The feed is unreachable — visually and in the accessibility tree — until confirmed.
 - **Settings sheet**: `role="dialog"`, `aria-modal`, labelled; focus enters on open, Esc closes, focus returns to the gear.
@@ -141,14 +141,14 @@ Behavioral; contrast and focus-ring visuals live in `DESIGN.md`. Consumer stakes
 | Context | Behavior |
 |---|---|
 | Phone (primary) | Single column, full-width within {spacing.gutter-page} gutters, capped at {spacing.content-max} (640px). The settings sheet rises from the bottom edge. |
-| Tablet / desktop | The same single column, centered on the {colors.surface-page} gray page. No layout reflow, no sidebar, no breakpoint variants. |
+| Tablet / desktop | The same single column, centered on the {colors.surface-page} gray page. No sidebar, no breakpoint variants. Inside a card, deals and product boxes stand side by side where they fit (ADR-131). |
 | Surrounding desktop space | **Deliberately unspecced** — future consideration (possibly ads; if so, banner/sidebar only, never competing with deal information, per ADR-005). Not a layout today. Note: mainstream ad networks prohibit cannabis-content placement; any future inventory requires a cannabis-compliant network and re-review under WA advertising rules. |
 | Platform | Web only — no native app, no app-store presence (NFR-8). Mobile-first because the primary moment is a phone before getting in the car (NFR-5). |
 | Color scheme | **Light-only** — the "Daylight" identity (ADR-042, values in `DESIGN.md`): warm paper base, emerald accent, amber for discounts only, crimson for urgency only. A dark variant is not offered. |
 
 ## Inspiration & Anti-patterns
 
-- **Rejected — the browse paradigm (Weedmaps, Leafly):** every existing cannabis platform makes you explore stores and scroll menus. Gma's Helper refuses that job; it never reproduces a store's menu. A store card shows at most one product per type, and only when its price is at least 30% below its own usual price at that store (ADR-131). One question, one surface.
+- **Rejected — the browse paradigm (Weedmaps, Leafly):** every existing cannabis platform makes you explore stores and scroll menus. Gma's Helper refuses that job; it never reproduces a store's menu. Its product boxes show at most one product per type, and only when its price is at least 30% below its own usual price at that store (ADR-131). One question, one surface.
 - **Rejected — collapsed "you save $X" math:** dishonest without basket size (ADR-009). The side-by-side display *is* the product.
 - **Rejected — urgency theater:** no flashing countdowns, no "HURRY!", no scarcity copy. Crimson + a mono countdown states the fact; the user supplies the urgency. Amber is for discounts only.
 - **Rejected — cannabis-culture branding:** no leaf imagery, slang, or youth-coded visuals (PRD §8). Erik's own product-type icons, on deals and product boxes, are labels and not branding (ADR-067). The posture is a public-utility tool.
@@ -161,10 +161,10 @@ UJ-2 (Linda, laptop) traverses Flow 1 identically — same centered column, no d
 ### Flow 1 — Is tonight worth it? (Stacy, budget-conscious regular, phone, 7:25 PM — realizes UJ-1)
 
 1. Stacy opens Gma's Helper in her kitchen. She confirmed the age gate weeks ago, so the feed is first paint: slider on top (restored to her saved 10 miles), three skeleton rows pulsing.
-2. Cards resolve, sorted: a timed happy hour first ("24 min left", amber tint), an untimed "9:00 PM – close" happy hour next, daily deals below.
+2. Cards resolve, nearest store first. The nearest one has a happy hour on ("24 min left", crimson); inside each card timed happy hours come first, then untimed ones ("9:00 PM – close"), then daily deals.
 3. She scans the top card: dispensary name, `4.8 mi` right-aligned, the gas cost, any product boxes (product, percent down, price now and usual price), then the "Happy hour" badge, "Top-shelf flower, every gram."
-4. Below the description sits the one line the product exists for — **"30% off — $1.46 to get there."**
-5. **Climax:** Stacy reads both numbers side by side and does the only math left — thirty percent off against a buck and a half of gas, with 24 minutes on the clock. Worth it. Nothing on the page told her to go; the numbers did.
+4. The deal row shows **"30% off"**; the gas cost, **$1.46**, already stood once under the store name, above the product boxes (ADR-040, ADR-131).
+5. **Climax:** Stacy reads both numbers on the one card and does the only math left — thirty percent off against a buck and a half of gas, with 24 minutes on the clock. Worth it. Nothing on the page told her to go; the numbers did.
 6. She checks "Last updated Jun 10, 7:45 AM" under the feed — current — pockets the phone, and leaves. Total time on page: under thirty seconds.
 
 Failure path: the fetch fails → "Couldn't load deals. Please try again later." in a calm error Notice. No retry spinner, no raw error; she reloads once from the browser, and it resolves.
@@ -182,12 +182,12 @@ Failure path: fueleconomy.gov is unreachable → an error appears inside the pan
 
 ### Flow 3 — First contact (Marco, newcomer, new in town, phone — realizes UJ-3 + FR-13)
 
-1. Marco opens the link a coworker sent. A dark full-screen takeover on the Tidewater base, the `gmas list` wordmark above a card: a "21" tile, "Are you 21 or older?", and two stacked buttons — "Yes — I'm 21+" and "No, take me back" — with "Remember me on this device" checked by default. Focus is already inside the card. (Had he tapped decline, he'd hit the returnable "Come back at 21" screen with a "Go back" button — no dead-end.)
+1. Marco opens the link a coworker sent. A dark full-screen takeover with a faint pattern of Erik's product pictures (ADR-061), the `gmas list` wordmark above a card: a "21" tile, "Are you 21 or older?", and two stacked buttons — "Yes — I'm 21+" and "No, take me back" — with "Remember me on this device" checked by default. Focus is already inside the card. (Had he tapped decline, he'd hit the returnable "Come back at 21" screen with a "Go back" button — no dead-end.)
 2. He taps "Yes — I'm 21+." Because "Remember me" is checked, the pass persists and the gate never appears for him again. (Unchecked, it would re-gate next visit — the shared-device default.)
 3. The feed loads on the default 25 miles — zero setup. Five dispensaries he's never heard of, each with distance, discount, and gas cost already computed from the national average.
 4. **Climax:** without knowing a single store name, Marco compares two cards — closer-but-smaller discount vs. farther-but-bigger — purely on the numbers, and picks. The app handed a stranger a working mental map of the local market in one screen.
 
-Failure path: no deals in his range → "No active deals right now" plus the last-updated line; he widens the slider to 50 miles and the feed repopulates instantly, no network round-trip.
+Failure path: no store card left in his range → "No active deals right now" plus the last-updated line; he widens the slider to 50 miles and the feed repopulates instantly, no network round-trip.
 
 ## Deferred & Future Considerations
 

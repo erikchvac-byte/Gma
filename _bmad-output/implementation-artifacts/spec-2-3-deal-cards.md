@@ -7,6 +7,8 @@ context: ['{project-root}/_bmad-output/implementation-artifacts/epic-2-context.m
 baseline_commit: '8aabf1b'
 ---
 
+> **Note, Dec 28, 2026:** since ADR-088 a store without a posted deal can still get a card through a price drop, and ADR-131 (product boxes) keeps that. So when a store's last deal ends, its card can stay with "No current deals", and the feed is empty only when no card is left.
+
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
 ## Intent

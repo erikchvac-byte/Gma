@@ -112,7 +112,7 @@ Beyond the two endpoints above, the server serves the SEO / AI-crawler surfaces 
 - `GET /api/value/disparities` — same-SKU cross-store price disparities.
 - `GET /api/value/disparity-rollups` — rollups over the disparities (by category / by store). No caller in this repo.
 - `GET /api/value/regional-price-floor` — lowest price per product in each area (ADR-086/107).
-- `GET /api/value/price-vs-own-median` — the flagship "real price drop" fact (a SKU below its OWN rolling median). Read by the `/store/<id>` pages.
+- `GET /api/value/price-vs-own-median` — the flagship "real price drop" fact (a SKU below its OWN rolling median). No caller in this repo since ADR-131; the `/store/<id>` pages read the same file directly on the server.
 - `GET /api/value/price-drop-picks` — the product boxes on the store cards: at most one product per type and store, and the stores with any drop of 1% or more (ADR-131).
 - `GET /api/value/deal-scope` — deal → SKU scope-bridge report (ADR-070). No caller in this repo.
 

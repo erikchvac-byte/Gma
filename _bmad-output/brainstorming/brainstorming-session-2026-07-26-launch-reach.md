@@ -65,7 +65,7 @@ Real facts available (verified in derived JSON 2026-07-27):
 A MIX: some fully auto-generated from the nightly pipeline; some tended on a set schedule (specific day/time, recurring). Erik's revealed preference: rank auto-compounding items highest.
 
 ### HONESTY / LEGAL RAILS (hard — every idea must obey)
-Relational facts only, never a store's full menu. Washington only (WAC 314-55-155). No potency shown or used as a quality sign (THC only chooses the edibles box and is not shown, ADR-131), no health claims, no banners built on a store's posted discount % (a percent measured against a product's own usual price at that store is allowed, ADR-131). No cannabis imagery outside the site; on the site only Erik's own type icons, behind the age gate, age gate.
+Relational facts only, never a store's full menu. Washington only (WAC 314-55-155). No potency shown or used as a quality sign (THC only chooses the edibles box and is not shown, ADR-131), no health claims, no banners built on a store's posted discount % (a percent measured against a product's own usual price at that store is allowed, ADR-131). No cannabis imagery outside the site; on the site only Erik's own pictures: the background of the age gate (ADR-061) and the type icons behind it (ADR-067, ADR-131). Age gate required.
 
 ## Combinations (Channel × honest-fact-skin)
 

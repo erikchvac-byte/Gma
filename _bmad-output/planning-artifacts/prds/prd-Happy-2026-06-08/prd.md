@@ -6,7 +6,7 @@ updated: 2026-06-08
 finalized: 2026-06-08
 ---
 
-> **Note, Dec 28, 2026:** this is the first plan. The store card has changed since: stores are listed nearest first, and a card shows distance, gas cost, up to five product boxes (one discounted product per type, ADR-131), then the deals. Those boxes are the one exception to "no product discovery beyond active deals". Erik's product-type icons: ADR-067.
+> **Note, Dec 28, 2026:** this is the first plan. The store card has changed since: stores are listed nearest first, and a card shows distance, gas cost, up to five product boxes (one discounted product per type, ADR-131), then the deals. On the store card, those boxes are the one exception to "no product discovery beyond active deals"; the price pages and store pages came later (`docs/baseline.md`). Erik's product-type icons: ADR-067.
 
 # PRD: Gma's Helper
 

@@ -26,7 +26,8 @@ Inside one store and one type. Prices are never compared between stores.
 
 1. Its price today is at least 30% below its own usual price there: the median of the last 30 days, with
    at least 7 days seen (ADR-084). No dollar minimum.
-2. Its usual price is in the top half for its type and size at that store. 1/8 oz and 3.5 g are one size.
+2. Its usual price is in the top half for its type and size at that store. 1/8 oz and 3.5 g are one size;
+   the size of an edible is its milligrams of THC.
 3. Of those, the highest usual price for the smallest amount wins: per gram, and for edibles per
    milligram of THC. On a tie, the most dollars saved.
 
@@ -60,7 +61,8 @@ THC figure only choose; they are never shown.
   posted sale (Gate 2).
 - Boxes follow their store on the distance filter. A failed or stale store shows none.
 - A fresh store in range with any drop of 1% or more keeps its card without a posted deal, also when
-  nothing earns a box. Its status then reads "No current deals".
+  nothing earns a box. Its status then reads "No current deals". This holds while no type button is
+  pressed; with one pressed, only stores with a matching deal show.
 - With a product button pressed, a card shows only the box of that type. Buttons that name a kind of deal
   (store-wide, online order, price drop, special) leave the boxes alone. The buttons themselves still
   come from the deals only.

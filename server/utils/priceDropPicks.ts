@@ -55,7 +55,7 @@ export interface PriceDropPicksReport {
 // Packs that parsePackCount can't count ("Twin Pack", "2 cones", "2 x 0.5g"). Their size label may be
 // the weight of one piece, so they are in doubt.
 const PACK_IN_WORDS =
-  /\b(?:twin|duo|double|triple|two|three|four|five|six|ten|multi)[\s-]*(?:packs?|pk)\b|\bbundle\b|\b\d+\s*x\s*\d*\.?\d+\s*g\b|\b\d+\s*(?:cones|blunts|pre-?rolls)\b/i
+  /\b(?:twin|duo|double|triple|two|three|four|five|six|ten|multi)[\s-]*(?:packs?|pk)\b|\b(?:bundle|duo)\b|\b\d+\s*x\s*\d*\.?\d+\s*g\b|\b\d+\s*(?:cones|blunts|pre-?rolls)\b/i
 
 type ProductFacts = Pick<ProductRecord, 'name' | 'category' | 'packCount' | 'thc' | 'flags'>
 

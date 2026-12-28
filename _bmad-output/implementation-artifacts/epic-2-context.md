@@ -19,8 +19,8 @@ A user opens the app, confirms they are 21+, and immediately sees active cannabi
 
 - **Age gate first**: a full-page overlay blocks ALL content until the user clicks "I am 21 or older." Deal feed must not render before confirmation. Confirmation persists in localStorage; clearing localStorage resets the gate. This is a legal compliance requirement, not a UX nicety.
 - **Sort order**: active Happy Hours first (soonest-ending first), then Daily Deals (highest discount % first). Happy Hours starting later today appear below active ones with a "Starts at HH:MM" label.
-- **Deal card content**: dispensary name, road distance (1 decimal, e.g., "12.4 miles"), gas cost (2 decimals, e.g., "$1.80"), deal description, discount %, and active window or "Active today." The gas cost comes first; the product boxes stand directly under it (ADR-131), then the active window, then the deals with their discount %.
-- **Countdown**: active Happy Hour cards show time remaining (HH:MM), ticking every 60 seconds without page reload. When the window closes, the card disappears automatically.
+- **Deal card content**: dispensary name, road distance (1 decimal, e.g., "12.4 miles"), gas cost (2 decimals, e.g., "$1.80"), deal description, discount %, and active window or "Active today." The order on the card is: name, address and distance; gas cost; the product boxes (ADR-131; directly under the header when there is no gas line); the active window; the deals with their discount %.
+- **Countdown**: active Happy Hour cards show time remaining (HH:MM), ticking every 60 seconds without page reload. When the window closes, that deal disappears automatically. The card goes too when it was the store's last deal, unless the store has a price drop of 1% or more: then it stays and says "No current deals" (ADR-088, ADR-131).
 - **Gas cost**: visible on every card on first load with zero user action. Formula: `(distanceMiles × 2) × (gasPrice / mpg)`. Uses `gma_vehicle_mpg` from localStorage if set, otherwise `meta.nationalMpg` (28) from the API.
 - **Distance filter**: 1–50 miles, default 25, applied client-side against the full dispensary array — no re-fetch on change. Persists as `gma_distance_miles`. Values above 50 are not settable.
 - **Last-updated timestamp** (`meta.lastScraperRun`) is visible at all times, not only in the empty state. Empty state shows a no-deals message plus this timestamp.
@@ -31,7 +31,7 @@ A user opens the app, confirms they are 21+, and immediately sees active cannabi
 
 - **API contract**: single `GET /api/data` returns `{ meta: { lastScraperRun, gasPrice, nationalMpg, gasPriceUpdatedAt }, dispensaries: [...] }` — deals already filtered to active-only server-side. The client applies only the distance filter. Errors: `{ error, code }` with HTTP 500.
 - **Component boundaries** (files in `client/src/components/`): `AgeGate.tsx` wraps `App` — nothing below renders until confirmed. `DealFeed.tsx` owns distance filtering and empty/loading/error states. `DealCard.tsx` is purely presentational — receives `Dispensary` data and computed values as props, fetches nothing. `DistanceFilter.tsx`, `StaleIndicator.tsx` complete the set.
-- **Hooks-only data access**: all fetching goes through `client/src/hooks/useDeals.ts` returning `{ data, isLoading, error }`. Zero direct `fetch()` calls in components. Render pattern: `isLoading` → skeleton, `error` → friendly message (no raw errors), `data` → feed.
+- **Hooks-only data access**: all fetching goes through hooks: the deals through `client/src/hooks/useDeals.ts` returning `{ data, isLoading, error }`, the product boxes through `usePriceDropPicks.ts` (`GET /api/value/price-drop-picks`, ADR-131). Zero direct `fetch()` calls in components. Render pattern: `isLoading` → skeleton, `error` → friendly message (no raw errors), `data` → feed.
 - **Pure utilities**: gas cost is a pure function in `client/src/utils/gasCost.ts` (never inlined in components); time formatting (countdown, 24h→12h, ISO→readable) in `client/src/utils/formatTime.ts`.
 - **Types**: `Deal`, `Dispensary`, `Meta`, `ApiDataResponse` live in `client/src/types/index.ts` (created in Epic 1 — consume, don't redefine).
 - **localStorage keys**: `gma_` prefix, snake_case — `gma_age_confirmed` (`"true"`), `gma_distance_miles` (default `"25"`), `gma_vehicle_mpg` (read-only fallback handling in this epic; set by Epic 3). Generic typed access via `hooks/useLocalStorage.ts`.
@@ -43,7 +43,7 @@ A user opens the app, confirms they are 21+, and immediately sees active cannabi
 
 - **Mobile-first, responsive** — the primary use case is checking deals on a phone before getting in the car; desktop must also work.
 - **Distance filter is a slider** (`<input type="range" min="1" max="50">`), not a numeric text input — recorded decision.
-- **Tone**: clear, direct, honest math. Not cannabis-branded (no green-leaf imagery or stoner humor), not youth-coded, and not "simplified for seniors."
+- **Tone**: clear, direct, honest math. Not cannabis-branded (no green-leaf imagery or stoner humor; Erik's own product-type icons are the exception, ADR-067 and ADR-131), not youth-coded, and not "simplified for seniors."
 - **Stale indicator is non-intrusive** — must not disrupt feed layout or demand user action.
 
 ## Cross-Story Dependencies

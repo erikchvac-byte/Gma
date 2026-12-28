@@ -145,7 +145,7 @@ These are legal requirements, not style choices. Bake them in.
 
 - **Age gate is mandatory.** 21+ only.
 - Must display **"21+"** / "for use by persons 21 and over only" language.
-- **No depictions of cannabis plants or products** in the logo, the brand, the interface icons, or ads (smoke, leaves, buds, product imagery all prohibited). The teal-dot brand is intentionally abstract — keep it that way. **Exception:** Erik's own product-type icons on the store cards, next to deals and in the product boxes (ADR-066, ADR-067, ADR-131).
+- **No depictions of cannabis plants or products** in the logo, the brand, the interface icons, or ads (smoke, leaves, buds, product imagery all prohibited). The teal-dot brand is intentionally abstract — keep it that way. **Exception:** Erik's own product pictures: the type icons next to deals and in the product boxes on the store cards and on the type buttons above them (ADR-066, ADR-067, ADR-076, ADR-131), and the faint background of the age gate (ADR-061).
 - Nothing designed to appeal to minors (no toys, cartoons, mascots).
 - **No** coupons, giveaways, free/branded merch, or "free/donated" language.
 - Don't target out-of-state users.

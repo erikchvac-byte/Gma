@@ -1,6 +1,6 @@
 # "Real price drops" — value surface spec (Story derivation-3-2)
 
-> **Replaced on the store card by [product-boxes-in-card.md](./product-boxes-in-card.md) (Erik, 2026-12-28, ADR-131).** Placement, rows, copy and "no drop lost" below no longer describe the card. Still in force: a drop is measured only against the product's own usual price at that store, no verdict words, no posted sale percent, nothing for a failed or stale store, and boxes follow their store on the distance filter. The list on the `/store/<id>` pages keeps this copy and its 1% floor (ADR-100).
+> **Replaced on the store card by [product-boxes-in-card.md](./product-boxes-in-card.md) (Erik, 2026-12-28, ADR-131).** Placement, rows and copy below no longer describe the card. Still in force: a drop is measured only against the product's own usual price at that store, no verdict words, no posted sale percent, and nothing for a failed or stale store. Changed since: the boxes follow their store on the distance filter. The list on the `/store/<id>` pages keeps this copy and its 1% floor (ADR-100).
 
 Status: final · Created 2026-07-13 · Author: Sally (bmad-ux) · Ratified by: Erik
 

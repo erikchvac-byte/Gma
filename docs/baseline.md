@@ -45,8 +45,8 @@ A deal older than 24 hours is not shown. The store then reads "No current deals"
 Addresses that only programs use:
 
 - `/api/data` (home page) and `/api/ingest` (the GitHub job sends deals here, with a secret).
-- `/api/value/price-drop-picks` (home page), `/api/value/price-vs-own-median`, `/api/value/disparities` and `/api/value/regional-price-floor` (the hourly job checks that prices are fresh).
-- `/api/value/deal-scope` and `/api/value/disparity-rollups`: nothing in this project calls them.
+- `/api/value/price-drop-picks` (home page), `/api/value/disparities` and `/api/value/regional-price-floor` (the hourly job checks that prices are fresh).
+- `/api/value/price-vs-own-median`, `/api/value/deal-scope` and `/api/value/disparity-rollups`: nothing in this project calls them.
 
 ## 3. Stores
 

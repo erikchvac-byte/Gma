@@ -8,7 +8,7 @@ context:
   - '{project-root}/_bmad-output/implementation-artifacts/investigations/lighthouse-perf-investigation.md'
 ---
 
-> **Note, Dec 28, 2026:** the product boxes on the store card (ADR-131) sit above the deals. Their data comes with the first page load and their icons have a fixed width and height, so that this target holds.
+> **Note, Dec 28, 2026:** the product boxes on the store card (ADR-131) sit above the deals. Their data comes with the first page load and their icons have a fixed width and height, to keep the layout shift (CLS) under the 0.1 this document asks for. That has not been measured with boxes on the page yet.
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 

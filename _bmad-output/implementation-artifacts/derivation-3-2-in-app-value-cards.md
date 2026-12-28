@@ -2,7 +2,7 @@
 baseline_commit: d4d8e28646700510d23d38de6896ec5ec0858e00
 ---
 
-> **Note, Dec 28, 2026:** the "Real price drops" list on the store card is replaced by at most one product box per type (ADR-131). Its place had already changed with ADR-088. The copy, the rows and the order described here no longer describe the card. The fact behind it (ADR-084) is unchanged.
+> **Note, Dec 28, 2026:** the "Real price drops" list on the store card is replaced by at most one product box per type (ADR-131). Its place had already changed with ADR-088. The copy, the rows and the order described here no longer describe the card. The fact behind it (ADR-084) is unchanged. The honesty gates below still hold, with two exceptions by Erik (ADR-131): inside one store and type, price per gram, and for edibles milligrams of THC, decide which product gets the box. Neither figure is shown.
 
 # Story 3.2: In-app value cards (Derivation Epic 3, slice 2)
 

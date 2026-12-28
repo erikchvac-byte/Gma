@@ -2,7 +2,7 @@
 baseline_commit: 1e66563288ce54a50570bcd5b8072529acab9b21
 ---
 
-> **Note, Dec 28, 2026:** the store card shows product boxes now (ADR-131). Price drops this tool cites are still checked on the `/store/<id>` pages, which keep their full list.
+> **Note, Dec 28, 2026:** the store card shows product boxes now (ADR-131). The `/store/<id>` pages keep their own "Real price drops" list, where a price drop this tool cites can be checked. It shows a store's 12 biggest drops at most, and none while the store's data is failed or stale.
 
 # Story 1.3: Opportunity finder
 

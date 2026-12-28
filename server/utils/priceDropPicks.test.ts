@@ -209,7 +209,7 @@ describe('pickAmount — a size in doubt is no size', () => {
     expect(pickAmount(p({ name: 'OG 0.5g 2pk', category: 'Pre-Rolls', packCount: 2 }), '1g', 1)).toBe(1)
   })
 
-  it.each(['Twin Pack Haze', 'Haze 2 cones', 'Haze 2 x 0.5g', 'Haze bundle'])('refuses an uncounted pack: %s', (name) => {
+  it.each(['Twin Pack Haze', 'Haze 2 cones', 'Haze 2 x 0.5g', 'Haze bundle', 'Haze Duo'])('refuses an uncounted pack: %s', (name) => {
     expect(pickAmount(p({ name, category: 'Pre-Rolls', packCount: 1 }), '1g', 1)).toBeNull()
   })
 

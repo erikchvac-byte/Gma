@@ -7,7 +7,7 @@ context: []
 baseline_commit: 'eadd54ae818ef76507a83b6294c85a42b8ef7d14'
 ---
 
-> **Note, Dec 28, 2026:** the product boxes on the store card (ADR-131) rank edibles by the stored milligrams of THC. One without a figure in milligrams cannot win; nothing is guessed or converted, and no THC figure is shown.
+> **Note, Dec 28, 2026:** the product boxes on the store card (ADR-131) rank edibles by usual price per milligram of THC, using the stored figure. One without a figure in milligrams cannot win; nothing is guessed or converted, and no THC figure is shown.
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 

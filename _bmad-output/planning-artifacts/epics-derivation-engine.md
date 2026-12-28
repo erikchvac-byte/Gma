@@ -92,7 +92,7 @@ FR12: Epic 1 — brand→store matrix (Story 1.6)
 FR13: Epic 2 — price vs own rolling median (Story 2.1)
 FR14: Epic 2 — cheapest-delivered input fact (Story 2.2)
 FR15: Epic 2 — regional price floor + availability gap (Story 2.3)
-FR16: Epic 2 cross-cutting — type-gate AC on every Epic 2 story (Erik's ruling: no dedicated FR16 story); potency facts stay blocked until ≥80% per-category coverage The one exception is the edibles box (Gate 5 above).
+FR16: Epic 2 cross-cutting — type-gate AC on every Epic 2 story (Erik's ruling: no dedicated FR16 story); potency facts stay blocked until ≥80% per-category coverage. The one exception is the edibles box (Gate 5 above, ADR-131).
 
 ## Epic List
 

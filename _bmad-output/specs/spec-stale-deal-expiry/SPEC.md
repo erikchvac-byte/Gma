@@ -25,7 +25,7 @@ The fix is a **time bound** on last-known-good: after a store has gone long enou
 
 - id: CAP-2
   intent: An expired store still appears in the feed honestly — it is not silently dropped — showing that it has no current deals while preserving its identity and trip info (name, address, distance, link).
-  success: An expired store renders its card with a clear "No current deals" state and keeps its header (name, address, distance pill, store link) in place — same card position, no re-sorting. It does not show a discount badge, a deal title, or an "active today" status for the expired deals. [RESOLVED D2 = relabel in place (option a). Expired stores are NOT segmented or sorted lower.] The product boxes (ADR-131) are not deals: they come from the store's own price history and may show on this card, above the "No current deals" line.
+  success: An expired store renders its card with a clear "No current deals" state and keeps its header (name, address, distance pill, store link) in place — same card position, no re-sorting. It does not show a discount badge, a deal title, or an "active today" status for the expired deals. [RESOLVED D2 = relabel in place (option a). Expired stores are NOT segmented or sorted lower.] The product boxes (ADR-131) do not show on this card: a store not fetched successfully for more than 3 hours counts as stale and shows none. They can stand above "No current deals" only on the card of a freshly fetched store that has no deal active right now.
 
 - id: CAP-3
   intent: The expiry threshold is a single named constant, documented and easy to tune, distinct from the existing freshness/alert windows.
@@ -53,7 +53,7 @@ On the live feed, a store that has stopped running deals no longer advertises an
 ## Assumptions
 
 - **[RESOLVED D1 = 24h]** `DEAL_EXPIRY_MS = 24h`. Reference points: `applyIngest` refreshes `lastFetchedAt` hourly on any non-empty scrape; `alertGate` already treats >6h as persistent-stale. A full day with no successful non-empty scrape ⇒ the deals are almost certainly gone. Tunable later via the single constant if we want to be more conservative (e.g. 48h).
-- **[RESOLVED D2 = relabel in place (option a)]** An expired store keeps its card in the same feed position, with its deals replaced by a "No current deals" line and header/trip info (name, address, distance, link) preserved. Expired stores are NOT segmented or sorted lower (option b declined) and NOT hidden (option c declined). If the store has product boxes (ADR-131), they stand between the gas line and the "No current deals" line.
+- **[RESOLVED D2 = relabel in place (option a)]** An expired store keeps its card in the same feed position, with its deals replaced by a "No current deals" line and header/trip info (name, address, distance, link) preserved. Expired stores are NOT segmented or sorted lower (option b declined) and NOT hidden (option c declined). An expired store shows no product boxes (ADR-131).
 - The `stale` boolean remains the ingest-empty/rejected flag (ADR-026); this spec reads `lastFetchedAt` for the time bound, so the two signals stay distinct and neither is repurposed.
 
 ## Review checklist (for Erik)

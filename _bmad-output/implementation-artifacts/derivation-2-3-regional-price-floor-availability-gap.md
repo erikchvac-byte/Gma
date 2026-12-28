@@ -2,7 +2,7 @@
 baseline_commit: 85da4db4f579614b70051741b4f587bcf1e21c9c
 ---
 
-> **Note, Dec 28, 2026:** this rule covers the regional price floor. The product boxes on the store card (ADR-131) choose inside a single store and publish no lowest price for a type or region.
+> **Note, Dec 28, 2026:** AC2 (Gate 1, no price floor across products or a whole category) covers the regional price floor in this story. The product boxes on the store card (ADR-131) choose inside a single store and publish no lowest price for a type or region.
 
 # Story derivation-2.3: Regional price floor + availability gap (D8 / FR15)
 

@@ -2,7 +2,7 @@
 baseline_commit: e1fbab326ca9a20d7ba71c0b377c6a4ef9c893fa
 ---
 
-> **Note, Dec 28, 2026:** the product boxes on the store card (ADR-131) rank by usual price per gram inside one store. The full menus collected since this story are what makes their "top half" test possible.
+> **Note, Dec 28, 2026:** the product boxes on the store card (ADR-131) rank by usual price per gram inside one store, and edibles per milligram of THC. The full menus collected since this story are what makes their "top half" test possible.
 
 # Story: Dutchie product scrape — capture the full paginated menu (kill the ~100-item cap)
 
