@@ -45,10 +45,12 @@ function escapeAttr(text: string): string {
 // shows it as "No current deals" (ADR-119): this HTML must not list month-old specials.
 // Every legal store in the four counties, with or without a deal, under the deals (ADR-139): a name, an
 // address and a phone number each, and a link to the county page with the hours and the closest store
-// to each town. '' when the list isn't in the data.
+// to each town. A store with a page of its own is a link to it, deal or no deal (ADR-142); the ones taken
+// down (ADR-124) are not in `dispensaries` and stay plain. '' when the list isn't in the data.
 function storeListHtml(data: ApiDataResponse): string {
   if (data.storeList === undefined) return ''
   const countyOf = new Map(loadStoreDirectory().stores.map((s) => [s.id, s.county]))
+  const withPage = new Set(data.dispensaries.map((d) => d.id))
   const { counties, stores } = data.storeList
   const sections = counties.map((county) => {
     const items = stores
@@ -56,7 +58,10 @@ function storeListHtml(data: ApiDataResponse): string {
       .sort((a, b) => a.city.localeCompare(b.city) || a.name.localeCompare(b.name))
       .map((s) => {
         const phone = s.phone === undefined ? '' : `, ${s.phone}`
-        return `<li>${escapeHtml(`${s.name}, ${s.address}, ${s.city}, WA ${s.zip}${phone}`)}</li>`
+        const name = withPage.has(s.id)
+          ? `<a href="/store/${escapeAttr(s.id)}">${escapeHtml(s.name)}</a>`
+          : escapeHtml(s.name)
+        return `<li>${name}${escapeHtml(`, ${s.address}, ${s.city}, WA ${s.zip}${phone}`)}</li>`
       })
       .join('')
     return `<h3><a href="${escapeAttr(countyPath(county))}">Legal weed stores in ${escapeHtml(county)} County</a></h3><ul>${items}</ul>`

@@ -11,7 +11,7 @@ import { areDealsExpired } from '../utils/dealExpiry.js'
 import { GA_HEAD_SNIPPET } from './gaSnippet.js'
 import { socialMetaTags } from '../utils/socialMeta.js'
 import { isTakenDown } from '../utils/takenDownStores.js'
-import { countyPath } from '../utils/countyStores.js'
+import { countyPath, storesIn } from '../utils/countyStores.js'
 import { loadStoreDirectory } from '../utils/storeDirectory.js'
 
 // Per-store SEO / AI-search pages (SEO plan Phase 1a / CAP-3 + CAP-4). One stable,
@@ -250,11 +250,23 @@ ${items}
       </ul>`
 }
 
+// The way from one store to all the others near it (ADR-142). '' without a county or a store list.
+function countyLinkHtml(county: string | undefined): string {
+  if (county === undefined) return ''
+  try {
+    const count = storesIn(loadStoreDirectory(), county).length
+    return `<p><a href="${countyPath(county)}">See all ${count} legal weed stores in ${escapeHtml(county)} County</a>, with address and hours.</p>`
+  } catch {
+    return ''
+  }
+}
+
 export function renderStoreHtml(
   store: Dispensary,
   drops: PriceVsOwnMedianRow[] = [],
   region?: Region,
   now: Date = new Date(),
+  county?: string,
 ): string {
   // Same display expiry as the home feed: cached deals this old are never shown as active.
   const expired = areDealsExpired(store.lastFetchedAt, now)
@@ -333,6 +345,8 @@ export function renderStoreHtml(
 
       ${renderAreaLinksHtml(region)}
 
+      ${countyLinkHtml(county)}
+
       <p class="notice">${escapeHtml(AGE_NOTICE)}</p>
       ${positioningDisclaimerHtml('notice')}
     </main>
@@ -363,7 +377,7 @@ function countyOf(storeId: string): string | undefined {
   try {
     return loadStoreDirectory().stores.find((s) => s.id === storeId)?.county
   } catch {
-    return undefined // no list → the plain 404
+    return undefined // no list → the plain 404, or a store page without the county link
   }
 }
 
@@ -412,5 +426,5 @@ export function storeRoute(req: Request, res: Response) {
   // Deals churn hourly, so keep this short-lived — long enough to absorb crawl
   // bursts, short enough that the "active today" list never goes badly stale.
   res.set('Cache-Control', 'public, max-age=300')
-  res.type('html').send(renderStoreHtml(store, storeDrops(store), region))
+  res.type('html').send(renderStoreHtml(store, storeDrops(store), region, new Date(), countyOf(store.id)))
 }

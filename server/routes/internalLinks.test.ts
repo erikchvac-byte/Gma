@@ -8,10 +8,14 @@ import { priceIndexRoute } from './priceIndexRoute.js'
 import { sitemapRoute } from './sitemapRoute.js'
 import { storeRoute } from './storeRoute.js'
 import { buildApiData } from '../utils/buildApiData.js'
+import { countyPath } from '../utils/countyStores.js'
+import { renderShellBody } from '../utils/renderShellBody.js'
+import { loadStoreDirectory } from '../utils/storeDirectory.js'
 import { storeLink } from '../utils/ssrPage.js'
+import { isTakenDown } from '../utils/takenDownStores.js'
 
 // The links between the site's own pages (ADR-141), read from the pages the server really sends, with
-// the committed data. The home page is left out: it needs the client build.
+// the committed data. Of the home page only the text for machines is read: the rest needs the client build.
 
 const app = express()
 app.get('/about', aboutRoute)
@@ -65,6 +69,30 @@ describe('links between the pages', () => {
       }
     }
     expect(rows).toBeGreaterThan(100)
+  })
+
+  it('a page for a type in an area leads to its area', () => {
+    const paths = [...pages.keys()].filter((p) => /^\/compare\/[^/]+\/[^/]+$/.test(p))
+    expect(paths.length).toBeGreaterThan(0)
+    for (const path of paths) expect(pages.get(path)!.links, path).toContain(`/compare/${path.split('/')[3]}`)
+  })
+
+  it('a store page leads to its county', () => {
+    const countyOf = new Map(loadStoreDirectory().stores.map((s) => [s.id, s.county]))
+    for (const { id } of buildApiData().dispensaries) {
+      expect(pages.get(`/store/${id}`)!.links, id).toContain(countyPath(countyOf.get(id)!))
+    }
+  })
+
+  it('the home page text leads to every store page while no store has a deal, and to none taken down', () => {
+    const data = buildApiData()
+    const night = { ...data, dispensaries: data.dispensaries.map((d) => ({ ...d, deals: [] })) }
+    const links = [...renderShellBody(night).matchAll(/<a href="(\/[^"]*)"/g)].map((m) => m[1])
+    for (const { id } of data.dispensaries) expect(links).toContain(`/store/${id}`)
+    for (const link of links) expect(link === '/' || pages.has(link), link).toBe(true)
+    const down = loadStoreDirectory().stores.filter((s) => isTakenDown(s.id))
+    expect(down.length).toBeGreaterThan(0)
+    for (const s of down) expect(renderShellBody(night)).toContain(`<li>${s.name}, ${s.address}`)
   })
 
   it('says 21 and older on every price page', () => {

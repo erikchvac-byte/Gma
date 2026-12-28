@@ -1554,8 +1554,27 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 - ADR-066: a link to our own store page shows no store's advertising on the price page and claims nothing about health. `LocalBusiness`, `Dataset` and the price rows are unchanged.
 - WAC 314-55-155 (as amended, effective July 4, 2026) speaks of advertising by cannabis licensees and doesn't mention links. RCW 69.50.369 part 10 asks for 21+ words on "any advertisement for a cannabis business", and isn't limited to licensees on its face. The site sells nothing, and nothing in the project's files shows a payment from a store, so its pages are read here as information and not as advertising. If a store ever pays, or someone behind the site has an interest in one, this reading has to be checked again. The 21+ words are on every price page anyway. Not legal advice.
 - Google: every page that matters should have a link from another page, as an `<a href>` with words that say where it goes. There is no fixed limit on their number. The spam rules on links are about links to or from other sites, and nothing here is bought, traded or hidden.
-**Consequences**: `/compare/flower` has 233 links to 14 pages and grows from 23 to 33 KB. `internalLinks.test.ts` reads every page of the sitemap but the home page and fails on a link to a page that isn't there, on a store name without its link and on a price page without the 21+ words. Found and left as it is: the home page's text for machines links to a store's page only while the store has a deal; the pages for a type in an area don't link to their area page; store pages don't link to their county page.
+**Consequences**: `/compare/flower` has 233 links to 14 pages and grows from 23 to 33 KB. `internalLinks.test.ts` reads every page of the sitemap but the home page and fails on a link to a page that isn't there, on a store name without its link and on a price page without the 21+ words. Found and left as it is (fixed by ADR-142): the home page's text for machines links to a store's page only while the store has a deal; the pages for a type in an area don't link to their area page; store pages don't link to their county page.
 **Testing**: The new test; all client and server tests, the full root build and a count of the links of the built server before and after.
+
+---
+
+### ADR-142: Every store page, area page and county page has steady links
+**Status**: Accepted (2026-12-28). Closes what ADR-141 left. Adds to ADR-097, ADR-099, ADR-107 and ADR-139.
+**Date**: 2026-12-28
+**Context**: The count for ADR-141 found three more weak spots, and Erik said "Fix them":
+- The home page's text for machines linked to a store's page only in its deals part. A store without a deal lost the link, and at night, when no store has a deal, all 14 did.
+- The 12 pages for one type in one area didn't link to their area's page.
+- Store pages didn't link to their county's page, which lists every legal store there.
+**Decision**:
+1. In the list of all legal stores in the home page text, the name of a store in `dispensaries` is a link to `/store/<id>`, deal or no deal. Stores taken down (ADR-124) aren't in `dispensaries` and stay plain text.
+2. `/compare/<type>/<area>` links to `/compare/<area>` under its rows.
+3. `/store/<id>` links to its county page with the number of legal stores there, from the same `storesIn()` the county page counts with. Without the store list the sentence is left out.
+**Rules checked**: as in ADR-141 (ADR-066, WAC 314-55-155, RCW 69.50.369), and Google's rules on cloaking and hidden links for the home page text:
+- Everyone gets the same file, whatever asks for it, so it isn't cloaking. The app then replaces the text in the browser (ADR-097).
+- The app shows the same stores as cards, but a card doesn't link to the store's page. People reach it from the county pages, which the app links to, and from the price pages. So the link isn't there only for search engines. This is a reading of the rule; a visible link on the card would settle it, and that is Erik's choice.
+**Consequences**: Pages linking in: Skagit County 5 to 8, Snohomish 5 to 11, Whatcom 5 to 10; Bellingham 7 to 11, Everett 9 to 13, Mount Vernon 6 to 10. Island County stays at 4, because no store there has a page. `internalLinks.test.ts` checks all three, the home page text with no deals included.
+**Testing**: The new tests; all client and server tests, the full root build and a count of the links of the built server before and after.
 
 ---
 
@@ -1633,6 +1652,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 
 ## Change Log
 
+| 2026-12-28 | **ADR-142 — steady links to store, area and county pages.** The home page text links every store that has a page, deal or not; a page for a type in an area links to its area; a store page links to its county. |
 | 2026-12-28 | **ADR-141 — the price pages link to the areas, the price index and the stores.** `/compare` leads to every area and to `/price-index`; store names in price rows lead to their page; the 21+ words are on every price page. |
 | 2026-12-28 | **ADR-140 — price pages compare different companies first.** Gaps inside one company get their own section; the pages say what is known about tax; a gap reads "2.3 times the price". |
 | 2026-12-28 | **ADR-139 — one page per county.** The closest legal store to each of 66 towns and every store with address and hours; the home page text lists every store; the four closed store pages lead to their county; plain-word titles. |

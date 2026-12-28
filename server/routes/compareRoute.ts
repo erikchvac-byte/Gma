@@ -615,6 +615,7 @@ export function renderRegionCategoryHtml(
       <ul>
 ${items}
       </ul>
+      <p><a href="/compare/${region.slug}">All weed prices in the ${escapeHtml(region.label)} area</a></p>
       <p class="accounting">${all.length} ${escapeHtml(category.toLowerCase())} product${all.length === 1 ? '' : 's'} from ${region.storeCount} licensed ${escapeHtml(region.label)}-area stores.${coverage}${nickname ? ` ${nickname}` : ''}${capNote} Each row is the lowest observed shelf price for that exact product and weight among the area stores that carry it — a per-product low, not a category ranking. Prices ${PRICE_BASIS}.${asOfSentence} Verify in store.</p>`
   }
 
