@@ -6,7 +6,7 @@ Booted per-run by BOTH production paths:
 - **Deals ingest (CI):** `.github/workflows/scrape-ingest.yml` boots it in-job
   (`uvicorn api.server:app`, port 8000) so `server/scripts/ingestRun.ts` can read
   Dutchie menus and POST results to `/api/ingest`.
-- **Product accrual (local):** `scripts/scrape-dutchie-local.ps1` (nightly
+- **Product accrual (local):** `scripts/scrape-dutchie-local.ps1` (daily
   Scheduled Task) boots the same service from the `~\Dev\Happy-dutchie-ingest`
   worktree for `scrapeProductsRun.ts` → local `products.db` (ADR-077).
 

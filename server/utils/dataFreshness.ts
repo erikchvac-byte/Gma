@@ -14,7 +14,7 @@ const REAL_DATES_SINCE_MS = Date.UTC(2020, 0, 1)
 // The deal scrape runs hourly and the pages stop showing a store's deals after 24 hours
 // (DEAL_EXPIRY_MS), so half of that leaves time to act before the site goes empty.
 export const DEALS_OLD_AFTER_MS = 12 * HOUR_MS
-// Prices are collected nightly on a home PC. Three days lets the PC be off for a night or two
+// Prices are collected once a day on a home PC. Three days lets the PC be off for a day or two
 // without an alarm.
 export const PRICES_OLD_AFTER_MS = 72 * HOUR_MS
 

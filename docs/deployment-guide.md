@@ -7,8 +7,8 @@
 - **One Render web service** (`gmaslist`, runtime `node`, paid **Starter** plan, always on, ADR-101) serves both the React build and the Express API from a single origin.
 - **Domain:** `gmaslist.com` (apex `216.24.57.1` + `www` CNAME), TLS via Google Trust Services. App also at `gma-zr94.onrender.com`.
 - **Data refresh is external:** a GitHub Actions hourly cron runs the scrape pipeline and pushes to `POST /api/ingest`. Render is **read-only** over `data.json` (ADR-034 Goal C).
-- **Prices** come from nightly tasks on Erik's PC, which push `server/data/derived/` to `master` (ADR-077).
-- The Python scraper is **not** a deployed service — it is booted inside the Actions job and by the nightly Dutchie task.
+- **Prices** come from daily tasks on Erik's PC, which push `server/data/derived/` to `master` (ADR-077).
+- The Python scraper is **not** a deployed service — it is booted inside the Actions job and by the daily Dutchie task.
 
 ## Render configuration (`render.yaml`)
 

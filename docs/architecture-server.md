@@ -53,7 +53,7 @@ See [API Contracts](./api-contracts.md) for full request/response detail.
 - **Last-known-good semantics:** an empty/invalid scrape never overwrites good deals — the dispensary is just flagged `stale: true`. `meta.lastScraperRun` advances only when something was actually accepted.
 - **Prototype-pollution safe:** ingest matches dispensaries by `id` via `.find`, never indexing by a request-supplied key.
 - **Ephemeral on Render:** filesystem resets to the committed seed on redeploy; the hourly job keeps that seed fresh by committing it back (ADR-047) and pushes again after each deploy.
-- **Prices:** `data/derived/*.json` come from the nightly derive run on Erik's PC (`scripts/derive-facts-local.ps1`), which commits and pushes them. See [products-local-sqlite-ingest.md](./products-local-sqlite-ingest.md).
+- **Prices:** `data/derived/*.json` come from the daily derive run on Erik's PC (`scripts/derive-facts-local.ps1`), which commits and pushes them. See [products-local-sqlite-ingest.md](./products-local-sqlite-ingest.md).
 
 ## Scrape pipeline
 

@@ -1,23 +1,24 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-  One-time setup for the nightly LOCAL Dutchie product-price accrual (ADR-077 Phase 1).
+  One-time setup for the daily LOCAL Dutchie product-price accrual (ADR-077 Phase 1).
 
 .DESCRIPTION
   Idempotent. Run once from your main Happy checkout. It:
     1. Creates a DEDICATED git worktree pinned to master (default ~\Dev\Happy-dutchie-ingest)
-       so the nightly scrape never touches your working checkout / current branch.
+       so the scrape never touches your working checkout / current branch.
     2. Installs server deps in that worktree (once) so `npx tsx` resolves locally.
     3. Registers a daily Windows Scheduled Task that runs scrape-dutchie-local.ps1 against the
-       worktree. -StartWhenAvailable means a missed night (PC off) simply runs at next wake.
+       worktree. -StartWhenAvailable means a missed run (PC off) simply runs at next wake.
 
   The task runs as the current user when logged on (no stored credentials / prompts). Re-running
   this script is safe: an existing worktree / node_modules is left as-is and the task is replaced.
 
   This is the piece the runbook (docs/products-local-sqlite-ingest.md, "Schedule the three")
   originally left as a manual TODO -- without it the Dutchie feeder only ran when hand-invoked, so
-  accrual silently stalled once nobody ran it by hand (the 2026-07 outage). It is staggered BEFORE
-  the Weedmaps feeder (03:30) and the derive runner (04:00) so derivation sees the fresh menu.
+  accrual silently stalled once nobody ran it by hand (the 2026-07 outage). It runs in
+  opening hours, because some stores switch their store-wide sale off at night (ADR-128), and an hour
+  BEFORE the derive runner (11:00) so derivation sees the fresh menu.
 
   PREREQ (one-time, separate -- see runbook step 3): the scraper's own Python environment at
   ~\GmaS-data\scraper-venv, with the vendored scraper-svc deps and Chromium (ADR-120).
@@ -32,7 +33,7 @@ param(
     [string]$WorktreePath = (Join-Path $HOME 'Dev\Happy-dutchie-ingest'),
     [string]$RepoPath,
     [string]$TaskName     = 'GmaS Dutchie Ingest',
-    [string]$TaskTime     = '03:00'
+    [string]$TaskTime     = '10:00'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -84,17 +85,20 @@ if (Test-Path $nodeModules) {
     } finally { Pop-Location }
 }
 
-# --- 3. nightly scheduled task (idempotent via -Force) ---
+# --- 3. daily scheduled task (idempotent via -Force) ---
 $runner = Join-Path $WorktreePath 'scripts\scrape-dutchie-local.ps1'
 if ($PSCmdlet.ShouldProcess($TaskName, "register daily scheduled task at $TaskTime")) {
     $action = New-ScheduledTaskAction -Execute 'powershell.exe' `
         -Argument ('-NoProfile -ExecutionPolicy Bypass -File "{0}" -WorktreePath "{1}"' -f $runner, $WorktreePath)
     $trigger  = New-ScheduledTaskTrigger -Daily -At $TaskTime
+    # Without this the task keeps the UTC offset of the day it was set up and shifts by an hour when
+    # the clocks change (ADR-128).
+    $trigger.StartBoundary = ([datetime]$TaskTime).ToString('s')
     # 60-min ceiling: the full Dutchie roster via the stealth browser takes several minutes; give
     # comfortable headroom vs. the derive runner's tighter 30-min budget.
     $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 60)
     Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Settings $settings `
-        -Description 'ADR-077 Phase 1: nightly local Dutchie product-price accrual into ~/GmaS-data/products.db (no commit; derive-facts publishes).' `
+        -Description 'ADR-077 Phase 1: daily local Dutchie product-price accrual into ~/GmaS-data/products.db (no commit; derive-facts publishes).' `
         -Force | Out-Null
     Write-Host "Registered scheduled task '$TaskName' (daily $TaskTime, StartWhenAvailable)"
 }

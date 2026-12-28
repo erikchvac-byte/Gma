@@ -6,7 +6,7 @@
 
 Gma's Helper (working title; BMad project name: "Happy") is a single-page web app that shows active cannabis happy-hour deals within a user-set road-distance radius from the user's location. Each listing shows miles to the shop and a gas-cost-vs-savings calculation. No browsing, no discovery — just "is this deal worth the drive, right now?"
 
-**Status:** LIVE in production at gmaslist.com (Render). All numeric epics (1–4, 6) shipped and deployed, and the Tier-1 derivation engine shipped through Epics 1–3 (honest cross-store relational facts). 14 WA stores on the site, all with deals and prices (2026-12-26; four more taken off, ADR-124), all geocoded; deals arrive via ADR-034 push-ingest (GitHub Actions hourly cron → `/api/ingest`), prices via the nightly tasks on Q (ADR-077), server read-only. Full picture: [docs/baseline.md](./docs/baseline.md). The original scrape-at-request and national-MPG-default paths were superseded (ADR-034, ADR-055). Current frontier per STRATEGY.md: AI-search / crawler visibility to earn reach, while the engine's price-history facts accrue on their own. *(The prior status through 2026-06-13 — "code-complete, data-complete for only 1 of 4 sources" — is obsolete; its detail is preserved in the change log.)*
+**Status:** LIVE in production at gmaslist.com (Render). All numeric epics (1–4, 6) shipped and deployed, and the Tier-1 derivation engine shipped through Epics 1–3 (honest cross-store relational facts). 14 WA stores on the site, all with deals and prices (2026-12-26; four more taken off, ADR-124), all geocoded; deals arrive via ADR-034 push-ingest (GitHub Actions hourly cron → `/api/ingest`), prices via the daily tasks on Q (ADR-077, 10 AM since ADR-128), server read-only. Full picture: [docs/baseline.md](./docs/baseline.md). The original scrape-at-request and national-MPG-default paths were superseded (ADR-034, ADR-055). Current frontier per STRATEGY.md: AI-search / crawler visibility to earn reach, while the engine's price-history facts accrue on their own. *(The prior status through 2026-06-13 — "code-complete, data-complete for only 1 of 4 sources" — is obsolete; its detail is preserved in the change log.)*
 **Owner:** Erik (solo founder), Marysville WA area.
 
 ---
@@ -1296,6 +1296,17 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 2. The job runs at minute 23 instead of 0. GitHub names the full hour as the worst time for late and dropped runs. Whether that is enough has to be seen from the run list.
 **Consequences**: For the few minutes between publishing and that update, the three stores keep their old position. The test that compares positions in `data.json` with the recorded ones is replaced by tests of the write.
 **Testing**: Server tests, full root build, and a trial merge with GitHub's current commits and with a daytime update.
+
+### ADR-128: Dutchie prices are collected at 10 AM, the calculation runs at 11 AM
+**Status**: Accepted (2026-12-27)
+**Date**: 2026-12-27
+**Context**: ADR-126 found that CannaZone Old Hwy 99, CannaZone Bellingham, Hangar 420 Machias and Hangar 420 West switch their store-wide sale off at night. The 2 AM collection therefore got full prices, and the site showed them all day. Erik decided on December 27: "Move it to 10 AM".
+**Decision**:
+1. "GmaS Dutchie Ingest" runs at 10:00 AM and "GmaS Derive Facts" at 11:00 AM, still once a day and with the same number of requests. The time is changed on Q in the existing tasks; the two setup scripts get the same times as defaults.
+2. Both tasks now keep their clock time all year. Before, a task kept the time difference of the day it was set up, so it ran an hour earlier in winter.
+3. The Weedmaps task and the other tasks keep their times. The calculation does not need Weedmaps to run just before it.
+**Consequences**: Q must be on, with Erik signed in, at 10 AM; otherwise the run follows when it is. On the day of the change the prices get up to about 32 hours old, within the limits of the warnings (50 and 72 hours). Prices from before and after the move differ at the four stores because of the sale, not because the stores changed them; price drops need seven days of prices, so the few days since December 26 weigh little. Dutchie's terms forbid automated collecting at any hour; the time does not change that risk.
+**Testing**: Server tests, including one that on Windows runs the trigger lines of both setup scripts without registering anything.
 
 ---
 

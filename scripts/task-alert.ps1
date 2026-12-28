@@ -9,10 +9,10 @@
   then asks Windows Task Scheduler for the last result of ALL tasks named "GmaS*". So it also sees
   runs that died before they could log anything, and one task can report another that never started.
 
-  The window stays until OK is pressed, so a failure at 2 AM is still there in the morning. OK marks
+  The window stays until OK is pressed, so a failure while nobody looks is still there later. OK marks
   those runs as seen; the next failed run is shown again. While open it checks again every 5 minutes
   and closes by itself once nothing is wrong. Only one window is open at a time. If the PC restarts
-  before OK is pressed, the next nightly run shows it again.
+  before OK is pressed, the next run shows it again.
 
   KNOWN CASE: Weedmaps refuses every request (HTTP 406, ADR-121), so its task fails every night.
   That is not shown on its own, only as a last line when something else is. If its log shows any

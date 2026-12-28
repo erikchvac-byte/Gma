@@ -20,8 +20,8 @@
   (the root .env is gitignored; it's where EIA_API_KEY etc. already live). Without a key the monitor
   runs in dry-run mode (zero cost).
 
-  Default run time is 05:00 -- after the 04:00 derive task -- so a fresh day's facts are live when
-  the monitor probes. It does not depend on the pipeline, but staggering keeps the machine calm.
+  Default run time is 05:00. It does not depend on the pipeline. Since the prices moved to 10:00 and
+  11:00 (ADR-128) it sees the facts of the day before.
 
 .NOTES
   Verify now (dry, no cost):  pwsh -NoProfile -File scripts/ai-citation-local.ps1 -Dry

@@ -14,8 +14,8 @@
   transient network blip or a run started on battery is not silently skipped (mirrors the citation
   task's hardening, PR #133).
 
-  Default run time is 06:00 -- after the 04:00 derive + 05:00 citation tasks -- so a fresh day's
-  facts are live when the monitor fact-gates.
+  Default run time is 06:00 -- after the 05:00 citation task. Since the prices moved to 10:00 and
+  11:00 (ADR-128) the monitor fact-gates on the facts of the day before.
 
   PREREQUISITE for classification: put your key in the repo-root .env -> ANTHROPIC_API_KEY=sk-ant-...
   (already there for the citation monitor). Without a key survivors are counted but not classified

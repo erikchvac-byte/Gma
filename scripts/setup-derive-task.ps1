@@ -1,18 +1,18 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-  One-time setup for the nightly LOCAL derivation runner (ADR-077 Phase 1).
+  One-time setup for the daily LOCAL derivation runner (ADR-077 Phase 1).
 
 .DESCRIPTION
   Idempotent. Run once from your main Happy checkout. It:
-    1. Creates a DEDICATED git worktree pinned to master (default ~\Dev\Happy-ingest) so the nightly
+    1. Creates a DEDICATED git worktree pinned to master (default ~\Dev\Happy-ingest) so the
        derive never touches your working checkout / current branch.
     2. Installs server deps in that worktree (once) so `npx tsx` resolves locally.
     3. Registers a daily Windows Scheduled Task that runs derive-facts-local.ps1 against the worktree.
-       -StartWhenAvailable means a missed night (PC off) simply runs at next wake.
+       -StartWhenAvailable means a missed run (PC off) simply runs at next wake.
 
   This is the third of the "schedule the three" tasks the runbook (docs/products-local-sqlite-ingest.md)
-  left as a manual TODO. It is staggered AFTER both feeders (Dutchie 03:00, Weedmaps 03:30) so it
+  left as a manual TODO. It runs AFTER both feeders (Weedmaps 03:30, Dutchie 10:00) so it
   reads a freshly-accrued products.db, then commits + pushes the small derived facts to master.
 
   The task runs as the current user when logged on (no stored credentials / prompts). Re-running this
@@ -28,7 +28,7 @@ param(
     [string]$WorktreePath = (Join-Path $HOME 'Dev\Happy-ingest'),
     [string]$RepoPath,
     [string]$TaskName     = 'GmaS Derive Facts',
-    [string]$TaskTime     = '04:00'
+    [string]$TaskTime     = '11:00'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -78,15 +78,18 @@ if (Test-Path $nodeModules) {
     } finally { Pop-Location }
 }
 
-# --- 3. nightly scheduled task (idempotent via -Force) ---
+# --- 3. daily scheduled task (idempotent via -Force) ---
 $runner = Join-Path $WorktreePath 'scripts\derive-facts-local.ps1'
 if ($PSCmdlet.ShouldProcess($TaskName, "register daily scheduled task at $TaskTime")) {
     $action = New-ScheduledTaskAction -Execute 'powershell.exe' `
         -Argument ('-NoProfile -ExecutionPolicy Bypass -File "{0}" -WorktreePath "{1}"' -f $runner, $WorktreePath)
     $trigger  = New-ScheduledTaskTrigger -Daily -At $TaskTime
+    # Without this the task keeps the UTC offset of the day it was set up and shifts by an hour when
+    # the clocks change (ADR-128).
+    $trigger.StartBoundary = ([datetime]$TaskTime).ToString('s')
     $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 30)
     Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Settings $settings `
-        -Description 'ADR-077 Phase 1: nightly local derivation of server/data/derived/*.json from products.db, committed + pushed to master (Render redeploys).' `
+        -Description 'ADR-077 Phase 1: daily local derivation of server/data/derived/*.json from products.db, committed + pushed to master (Render redeploys).' `
         -Force | Out-Null
     Write-Host "Registered scheduled task '$TaskName' (daily $TaskTime, StartWhenAvailable)"
 }

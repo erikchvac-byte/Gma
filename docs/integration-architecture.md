@@ -28,12 +28,12 @@
 The picture above is the **deals** path. **Prices** take a second path that does not touch the live server (ADR-077):
 
 ```
-Erik's PC, nightly:  Dutchie + Weedmaps menus ──▶ products.db (only on this PC)
+Erik's PC, daily:    Dutchie + Weedmaps menus ──▶ products.db (only on this PC)
                      products.db ── deriveFactsRun.ts ──▶ server/data/derived/*.json
                      commit + push to master ──▶ Render redeploys with the new files
 ```
 
-The Python scraper runs inside the Actions job (deals) and inside the nightly Dutchie task on Erik's PC (prices). It is not a long-lived service, and Render never calls it.
+The Python scraper runs inside the Actions job (deals) and inside the daily Dutchie task on Erik's PC (prices). It is not a long-lived service, and Render never calls it.
 
 ## Integration points
 
@@ -61,7 +61,7 @@ The Python scraper runs inside the Actions job (deals) and inside the nightly Du
 - **Response:** `ScrapeResponse` with `intercepted[]` (captured Dutchie GraphQL payloads) or `raw_html`.
 - **Resilience:** `postScrape` **never throws** — service down / non-200 / `success:false` / timeout all return `[]`, degrading the store to `stale` instead of failing the run.
 
-### 4. Nightly price run → Server: committed files
+### 4. Daily price run → Server: committed files
 - **Type:** git push, no HTTP call to the site.
 - **Caller:** `scripts/derive-facts-local.ps1` on Erik's PC, after the Dutchie and Weedmaps price tasks.
 - **Payload:** `server/data/derived/*.json`. The pages and `/api/value/*` read them; a missing file shows as empty, not as an error.

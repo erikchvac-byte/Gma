@@ -31,13 +31,13 @@ export const STALE_ALERT_MS = 6 * 60 * 60 * 1000
 // malformed-old) — excluded from the persistent-stale check.
 export const INGESTED_BASELINE_MS = Date.UTC(2020, 0, 1)
 
-// derivation-1.8: freshness of the DAILY derive run (`GmaS Derive Facts`, 04:00 local,
+// derivation-1.8: freshness of the DAILY derive run (`GmaS Derive Facts`, 11:00 local,
 // -StartWhenAvailable). Same red-only-on-real-staleness discipline as evaluateAlert, but
 // scaled to a 24h cadence instead of the hourly ingest cron:
 //   - FRESH: within ~28h (one day + grace, so a late/next-wake run is still fresh).
 //   - STALE-ALERT: older than ~50h ≈ two full missed daily runs — the real signal (the
 //     ~2-day derive/scraper outage that 1.2.5 and 1.7 kept surfacing). One skipped day
-//     (PC off overnight, ran next evening) must NOT red; two consecutive misses should.
+//     (PC off, ran the next day) must NOT red; two consecutive misses should.
 export const DERIVE_FRESH_WINDOW_MS = 28 * 60 * 60 * 1000
 export const DERIVE_STALE_ALERT_MS = 50 * 60 * 60 * 1000
 // A generatedAt more than this far in the FUTURE is implausible (home-machine clock

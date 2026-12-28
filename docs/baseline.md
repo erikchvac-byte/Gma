@@ -13,7 +13,7 @@ The site has two separate sets of data.
 | | Deals | Prices |
 |---|---|---|
 | What it is | Each store's current specials | Every product and price on each store's menu |
-| Collected by | A job on GitHub, every hour | A task on Q, every night |
+| Collected by | A job on GitHub, every hour | A task on Q, every day at 10:00 AM |
 | Kept in | `server/data/data.json` | `products.db` on Q only; the results go to `server/data/derived/` |
 | Pages that use it | Home, store pages | Price index, all compare pages, price drops on home and store pages |
 | Works when Q is off | Yes | The pages stay up with the last prices |
@@ -78,7 +78,7 @@ Deals as shown on the live site at 8:03 PM on December 26. Products from the 2:0
 | The Vault, Silvana | Same |
 | Remedy Tulalip | Its site shows automated visitors a check. The last deals are from October 23. Its prices came only from Weedmaps. |
 
-The list is in `server/utils/takenDownStores.ts`. Deleting a store's line there brings it back. The hourly and nightly jobs still try all four, and their records stay in `data.json`.
+The list is in `server/utils/takenDownStores.ts`. Deleting a store's line there brings it back. The hourly and daily jobs still try all four, and their records stay in `data.json`.
 
 No deals between about 11 PM and 8 AM is normal. The menus hide them while the stores are closed.
 
@@ -125,10 +125,10 @@ The store counts fell because the old ones included stores that no longer give p
 
    Example: Phat Panda OG Chem, 28 g, at CannaZone Old Hwy 99 was $100 in the evening. The site shows $200, and it is the widest gap on the price index. The four stores are in 540 of the 1,362 comparisons. In 163 of them another store is named cheapest than with the evening prices.
 
-   ADR-126: the price pages now name the stores whose posted store-wide sale is not in the prices, and say when the prices were checked. The prices themselves are still the night prices. Only collecting during opening hours changes that, which is Erik's decision.
+   ADR-126: the price pages now name the stores whose posted store-wide sale is not in the prices, and say when the prices were checked. ADR-128 moves the collection to 10:00 AM, in opening hours, so the sales come into the prices with the first run after the move.
 2. **2020 Solutions, Pacific Highway, is still 20% cheaper than its North Bellingham store,** on 576 of 603 shared products, evening and night alike. This looks real and not like a mistake in the calculation. On products compared in October too, North went up by 25% (155 of 175) and Pacific Highway stayed the same (146 of 171). So both had 20% off in October, and only Pacific Highway still has it. This is worked out from the prices and not confirmed with the store.
 3. **The Mount Vernon pages promise more than they show.** They say each product is sold at two or more Mount Vernon stores. That is true for 1 of the 162 products listed. The others are at one Mount Vernon store and at stores elsewhere. The same happens less often elsewhere: 182 of 792 products on the Bellingham pages and 80 of 638 on the Everett pages are at only one store in that area. ADR-126: each area page now says how many of its products two or more of its stores sell.
-4. **The Joint (9 products) and Evolve (43)** are still low. Days when only the first screen of a menu was read go back to July (105 to 122 products instead of about 2,000 and 1,171), so this is most likely on our side: the walk through the numbered menu pages added nothing. ADR-126 changes how the walk starts and logs whether it worked. Check both counts after the first night with that version.
+4. **The Joint (9 products) and Evolve (43)** are still low. Days when only the first screen of a menu was read go back to July (105 to 122 products instead of about 2,000 and 1,171), so this is most likely on our side: the walk through the numbered menu pages added nothing. ADR-126 changes how the walk starts and logs whether it worked. Check both counts after the first run with that version.
 5. **"Drawn from 53,660 product listings"** on `/compare` and `/price-index` counts every product ever seen, not today's 18,783. ADR-126: only current listings are counted, from the first calculation with that version.
 6. **Price drops stay empty for about a week.** A drop needs 7 days of prices within 30 days, and the gap from October 13 to December 26 broke that.
 
@@ -147,14 +147,14 @@ Times are Pacific, as they run in winter.
 
 | Task | When | What it makes |
 |---|---|---|
-| GmaS Dutchie Ingest | 2:00 AM | Prices from 17 menus, into `products.db` |
+| GmaS Dutchie Ingest | 10:00 AM (2:00 AM until December 27) | Prices from 17 menus, into `products.db` |
 | GmaS Weedmaps Ingest | 2:30 AM | Nothing: Weedmaps refuses all 11 stores (HTTP 406) |
-| GmaS Derive Facts | 3:00 AM | Calculates the price files and publishes them |
+| GmaS Derive Facts | 11:00 AM (3:00 AM until December 27) | Calculates the price files and publishes them |
 | GmaS Store Link Check | 3:30 AM | Checks the links of the stores on the site. December 26, still with 18: none broken. |
 | Reddit monitor | 5:00 AM | Lists posts that mention the topic; changes nothing on the site |
 | GmaS AI Citation Monitor | Mondays | Asks AI services whether they name the site. No real result now: the Perplexity quota is used up and the Anthropic key is refused. |
 
-The setup scripts name times one hour later. The tasks keep summer time, so they run an hour earlier in winter.
+The two price tasks keep their time all year. For the other tasks the setup scripts name times one hour later: they keep summer time, so they run an hour earlier in winter.
 
 Each task opens a warning window on Q when one failed (ADR-122).
 
