@@ -12,7 +12,10 @@ import { GA_HEAD_SNIPPET } from './gaSnippet.js'
 import { socialMetaTags } from '../utils/socialMeta.js'
 import { isTakenDown } from '../utils/takenDownStores.js'
 import { countyPath, storesIn } from '../utils/countyStores.js'
-import { loadStoreDirectory } from '../utils/storeDirectory.js'
+import { loadStoreDirectory, type DirectoryStore, type StoreDirectory } from '../utils/storeDirectory.js'
+import { areHoursCurrent } from '../utils/shortCards.js'
+import { hoursLines, openingHoursJsonLd, openStatusChanges, type Hours } from '../utils/storeHours.js'
+import { storePageScript } from '../utils/storePageScript.js'
 
 // Per-store SEO / AI-search pages (SEO plan Phase 1a / CAP-3 + CAP-4). One stable,
 // crawlable URL per licensed WA retailer — /store/<id> — server-rendered from the
@@ -32,6 +35,9 @@ import { loadStoreDirectory } from '../utils/storeDirectory.js'
 // - Deals shown are the CURRENT active set (buildApiData already filtered them).
 //   No fabricated validity dates — "active today" framing only; deals churn hourly.
 // - geo is emitted only when lat/lng are real finite numbers (Honest Math).
+// - Hours, phone, payment, parking and access come from the checked store list (ADR-136, ADR-143) and
+//   only where it has them; hours go after 90 days, as on the cards. "Open until" is never in the HTML,
+//   because the page can be cached (storeHours.ts).
 // - "Real price drops" (price-vs-own-median, FR13/Gate 2) are the ONE honest discount the
 //   engine computes — a SKU priced below its OWN rolling median, NOT a banner/promo % (which
 //   carries no per-item signal). Rendered as plain prose only, never Offer/Product schema.
@@ -133,8 +139,12 @@ function buildPostalAddress(address: string): Record<string, string> {
 
 // LocalBusiness JSON-LD for one store. `url` is THIS page (the canonical page
 // describing the store); the store's own website goes in `sameAs` to link the two
-// as the same real-world entity.
-export function buildStoreJsonLd(store: Dispensary, canonicalUrl: string): Record<string, unknown> {
+// as the same real-world entity. Phone and hours only as the page itself shows them.
+export function buildStoreJsonLd(
+  store: Dispensary,
+  canonicalUrl: string,
+  shown: { website?: string; phone?: string; hours?: Hours } = {},
+): Record<string, unknown> {
   const jsonLd: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'LocalBusiness',
@@ -149,9 +159,13 @@ export function buildStoreJsonLd(store: Dispensary, canonicalUrl: string): Recor
   if (isFiniteNum(store.lat) && isFiniteNum(store.lng)) {
     jsonLd.geo = { '@type': 'GeoCoordinates', latitude: store.lat, longitude: store.lng }
   }
-  if (isHttpUrl(store.url)) {
-    jsonLd.sameAs = [store.url]
+  const website = shown.website ?? store.url
+  if (isHttpUrl(website)) {
+    jsonLd.sameAs = [website]
   }
+  // Google asks for the country code
+  if (shown.phone !== undefined) jsonLd.telephone = `+1-${shown.phone}`
+  if (shown.hours !== undefined) jsonLd.openingHoursSpecification = openingHoursJsonLd(shown.hours)
   return jsonLd
 }
 
@@ -166,7 +180,14 @@ const PAGE_STYLE = `body {
       h1 { font-size: 1.6rem; line-height: 1.3; }
       h2 { font-size: 1.2rem; margin-top: 2.25rem; }
       a { color: #35c2a0; }
-      .addr { color: #b6c2c6; }
+      .open { font-size: 1.15rem; font-weight: 600; margin: 0; }
+      .addr { color: #b6c2c6; margin: 0.15rem 0 0; }
+      .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.75rem 0; }
+      .actions a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.9rem; border: 1px solid #2b6f60; border-radius: 13px; text-decoration: none; }
+      .facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.15rem 1rem; margin: 0; }
+      .facts dt { color: #8a9aa0; }
+      .facts dd { margin: 0; }
+      .checked { margin: 0.35rem 0 0; font-size: 0.85rem; color: #8a9aa0; }
       .lede { border-left: 3px solid #35c2a0; padding-left: 1rem; color: #d7e0e3; }
       .notice { margin-top: 2.5rem; font-size: 0.85rem; color: #8a9aa0; }`
 
@@ -250,15 +271,72 @@ ${items}
       </ul>`
 }
 
-// The way from one store to all the others near it (ADR-142). '' without a county or a store list.
-function countyLinkHtml(county: string | undefined): string {
-  if (county === undefined) return ''
-  try {
-    const count = storesIn(loadStoreDirectory(), county).length
-    return `<p><a href="${countyPath(county)}">See all ${count} legal weed stores in ${escapeHtml(county)} County</a>, with address and hours.</p>`
-  } catch {
-    return ''
+// The checked list's website, where data.json only has the address of the store's menu on dutchie.com:
+// the button says "Store's website", so it has to lead to one.
+function storeWebsite(store: Dispensary, listed: DirectoryStore | undefined): string | undefined {
+  const isMenuHost = isHttpUrl(store.url) && /^(www\.)?dutchie\.com$/.test(new URL(store.url).hostname)
+  if ((isMenuHost || !isHttpUrl(store.url)) && isHttpUrl(listed?.website)) return listed.website
+  return isHttpUrl(store.url) ? store.url : undefined
+}
+
+const upperFirst = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
+
+// What someone needs before driving off, first on the page (ADR-143): open or not, where, how to get
+// there or call, then the usual hours and what the store says about paying, parking and access.
+function visitHtml(
+  store: Dispensary,
+  listed: DirectoryStore | undefined,
+  hours: Hours | undefined,
+  website: string | undefined,
+  checkedOn: string | undefined,
+): string {
+  const hasAddress = typeof store.address === 'string' && store.address.length > 0
+  const mayBeClosed = listed?.status === 'unclear'
+  const links = [
+    hasAddress
+      ? `<a href="https://www.google.com/maps/dir/?api=1&amp;destination=${encodeURIComponent(store.address as string)}" target="_blank" rel="noopener">Directions</a>`
+      : '',
+    listed?.phone !== undefined
+      ? `<a href="tel:+1-${escapeAttr(listed.phone)}">Call ${escapeHtml(listed.phone)}</a>`
+      : '',
+    website !== undefined
+      ? `<a id="store-site" data-id="${escapeAttr(store.id)}" data-name="${escapeAttr(store.name)}" href="${escapeAttr(website)}" rel="nofollow noopener" target="_blank">Store's website</a>`
+      : '',
+  ].filter((link) => link !== '')
+  const facts: [label: string, html: string][] = []
+  if (hours !== undefined) {
+    facts.push(['Usual hours', hoursLines(hours).map((line) => escapeHtml(upperFirst(line))).join('<br>')])
   }
+  if (listed?.payment !== undefined) facts.push(['Payment', escapeHtml(listed.payment)])
+  if (listed?.parking !== undefined) facts.push(['Parking', escapeHtml(listed.parking)])
+  if (listed?.wheelchairAccess === true) facts.push(['Access', 'Wheelchair accessible'])
+  if (listed?.entrance !== undefined) facts.push(['Entrance', escapeHtml(listed.entrance)])
+  const checked = checkedOn !== undefined ? asOfDate(`${checkedOn}T12:00:00Z`) : ''
+  const openLine = mayBeClosed
+    ? '<p class="open">May have closed: check first</p>'
+    : hours !== undefined
+      ? '<p class="open" id="open-now" hidden></p>'
+      : '<p class="open">Hours not checked</p>'
+  return [
+    openLine,
+    hasAddress ? `<p class="addr">${escapeHtml(store.address as string)}</p>` : '',
+    links.length > 0 ? `<p class="actions">${links.join('')}</p>` : '',
+    facts.length > 0
+      ? `<dl class="facts">${facts.map(([label, html]) => `<dt>${label}</dt><dd>${html}</dd>`).join('')}</dl>`
+      : '',
+    listed !== undefined && checked !== ''
+      ? `<p class="checked">Checked on ${checked}${hours !== undefined ? ", the hours on the store's own page" : ''}.</p>`
+      : '',
+  ]
+    .filter((part) => part !== '')
+    .join('\n      ')
+}
+
+// The way from one store to all the others near it (ADR-142). '' without a county or a store list.
+function countyLinkHtml(directory: StoreDirectory | undefined, county: string | undefined): string {
+  if (directory === undefined || county === undefined) return ''
+  const count = storesIn(directory, county).length
+  return `<p><a href="${countyPath(county)}">See all ${count} legal weed stores in ${escapeHtml(county)} County</a>, with address and hours.</p>`
 }
 
 export function renderStoreHtml(
@@ -266,36 +344,30 @@ export function renderStoreHtml(
   drops: PriceVsOwnMedianRow[] = [],
   region?: Region,
   now: Date = new Date(),
-  county?: string,
+  directory?: StoreDirectory,
 ): string {
+  const listed = directory?.stores.find((s) => s.id === store.id)
+  const mayShowHours = directory !== undefined && areHoursCurrent(directory, now) && listed?.status === 'listed'
+  const hours = mayShowHours ? (listed?.hours ?? undefined) : undefined
+  const website = storeWebsite(store, listed)
   // Same display expiry as the home feed: cached deals this old are never shown as active.
   const expired = areDealsExpired(store.lastFetchedAt, now)
   const activeDeals = expired ? [] : store.deals
   const canonicalUrl = `${BASE_URL}/store/${store.id}`
-  const title = `${store.name} — Cannabis Deals & Location | Gmas List`
+  const title = `${store.name} — Cannabis Deals${hours !== undefined ? ', Hours' : ''} & Location | Gmas List`
   const description =
-    `Current publicly available cannabis deals and the location of ${store.name}, a licensed ` +
-    `Washington retailer. See what is on special today and decide whether it is worth the drive. ` +
+    `Current publicly available cannabis deals and the ${hours !== undefined ? 'opening hours and location' : 'location'} ` +
+    `of ${store.name}, a licensed Washington retailer. See what is on special today and decide whether it is worth the drive. ` +
     `Gmas List is an independent information service, not a cannabis seller.`
 
-  const addressHtml =
-    typeof store.address === 'string' && store.address.length > 0
-      ? `<p class="addr">${escapeHtml(store.address)}</p>`
-      : ''
-
-  const siteLinkHtml = isHttpUrl(store.url)
-    ? `<p><a href="${escapeAttr(store.url)}" rel="nofollow noopener" target="_blank">Visit the store's website</a></p>`
-    : ''
-
-  // buildApiData already filtered deals to the active set; render them plainly.
+  // buildApiData already filtered deals to the active set; render them plainly. Without one, the
+  // sentence above the list says so (buildDirectAnswer).
   const dealsHtml =
     activeDeals.length > 0
       ? `<ul>${activeDeals
           .map((deal) => `<li>${escapeHtml(String(deal.description ?? ''))}</li>`)
           .join('')}</ul>`
-      : expired
-      ? `<p>Gmas List has not been able to check this store's deals recently, so none are listed. View the store's website for what is on today.</p>`
-      : `<p>No active deals right now. Deals are set by each retailer and change throughout the day — check back later or view the store's website.</p>`
+      : ''
 
   // "Real price drops" — the one honest, per-item discount (below this SKU's own rolling median).
   // Plain prose only; NEVER Offer/Product schema. Rendered only when this store has renderable drops.
@@ -324,28 +396,28 @@ export function renderStoreHtml(
     <link rel="canonical" href="${escapeAttr(canonicalUrl)}" />
     ${socialMetaTags({ title, description, url: canonicalUrl })}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <script type="application/ld+json">${jsonLdScript(buildStoreJsonLd(store, canonicalUrl))}</script>
+    <script type="application/ld+json">${jsonLdScript(buildStoreJsonLd(store, canonicalUrl, { website, phone: listed?.phone, hours }))}</script>
     <style>
       ${PAGE_STYLE}
     </style>
   </head>
   <body>
     <main>
-      <p><a href="/">&larr; Back to the deals</a></p>
+      <p><a id="back" href="/">&larr; Back to the deals</a></p>
 
       <h1>${escapeHtml(store.name)}</h1>
-      <p class="lede">${escapeHtml(buildDirectAnswer(store, activeDeals.length, renderableDrops.length, now))}</p>
-      ${addressHtml}
-      ${siteLinkHtml}
+      ${visitHtml(store, listed, hours, website, directory?.checkedOn)}
+      <script>${storePageScript(hours !== undefined ? openStatusChanges(hours, now) : [])}</script>
 
       <h2>Deals active today</h2>
+      <p class="lede">${escapeHtml(buildDirectAnswer(store, activeDeals.length, renderableDrops.length, now))}</p>
       ${dealsHtml}
 
       ${dropsHtml}
 
       ${renderAreaLinksHtml(region)}
 
-      ${countyLinkHtml(county)}
+      ${countyLinkHtml(directory, listed?.county)}
 
       <p class="notice">${escapeHtml(AGE_NOTICE)}</p>
       ${positioningDisclaimerHtml('notice')}
@@ -373,11 +445,11 @@ function notFoundHtml(): string {
 `
 }
 
-function countyOf(storeId: string): string | undefined {
+function readDirectory(): StoreDirectory | undefined {
   try {
-    return loadStoreDirectory().stores.find((s) => s.id === storeId)?.county
+    return loadStoreDirectory()
   } catch {
-    return undefined // no list → the plain 404, or a store page without the county link
+    return undefined // no list → the plain 404, or a store page without hours, phone and county link
   }
 }
 
@@ -403,7 +475,9 @@ export function storeRoute(req: Request, res: Response) {
   if (!store) {
     // A page taken down (ADR-124) leads to its county's list, where the store still stands (ADR-139).
     // The hour's cache lets the page come back under its own address when the store does.
-    const county = isTakenDown(slug) ? countyOf(slug) : undefined
+    const county = isTakenDown(slug)
+      ? readDirectory()?.stores.find((s) => s.id === slug)?.county
+      : undefined
     if (county !== undefined) {
       res.set('Cache-Control', 'public, max-age=3600').redirect(301, countyPath(county))
       return
@@ -426,5 +500,5 @@ export function storeRoute(req: Request, res: Response) {
   // Deals churn hourly, so keep this short-lived — long enough to absorb crawl
   // bursts, short enough that the "active today" list never goes badly stale.
   res.set('Cache-Control', 'public, max-age=300')
-  res.type('html').send(renderStoreHtml(store, storeDrops(store), region, new Date(), countyOf(store.id)))
+  res.type('html').send(renderStoreHtml(store, storeDrops(store), region, new Date(), readDirectory()))
 }

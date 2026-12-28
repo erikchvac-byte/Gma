@@ -330,6 +330,16 @@ article.gma-card::before {
   color: var(--text-muted);
   line-height: 1.3;
 }
+/* link to the store's page on the site (ADR-143). 44px high for a thumb; the negative margins give the
+   extra height back, so it takes the room of one text line beside "Open until" */
+.gma-dealcard__page {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-block: -11px;
+  font-size: var(--text-sm);
+  color: var(--accent);
+}
 /* store name — the card's identity line (spec: 26px) */
 .gma-dealcard__name {
   font-family: var(--font-head);

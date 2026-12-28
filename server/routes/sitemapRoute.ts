@@ -230,7 +230,7 @@ export function buildLlmsTxt(
     .sort((a, b) => a.id.localeCompare(b.id))
     .map(
       ({ id, name }) =>
-        `- [${name.replace(/[[\]]/g, '')}](${BASE_URL}/store/${id}): Current publicly available deals and location for ${name.replace(/[[\]]/g, '')}, a licensed Washington retailer`,
+        `- [${name.replace(/[[\]]/g, '')}](${BASE_URL}/store/${id}): Current publicly available deals, location and, where checked, opening hours for ${name.replace(/[[\]]/g, '')}, a licensed Washington retailer`,
     )
 
   const storesSection = storeLines.length > 0 ? `\n## Stores\n\n${storeLines.join('\n')}\n` : ''

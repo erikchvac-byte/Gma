@@ -31,6 +31,7 @@ import { picksForCard } from '../utils/pickTypes'
 import { applyUserDistance } from '../utils/withUserDistance'
 import { roadDistanceMiles } from '../utils/distance'
 import { openText, storeClock } from '../utils/openHours'
+import { storePageLinkText } from '../utils/storePage'
 import StaleIndicator from './StaleIndicator'
 import { Notice, SkeletonFeed } from './ui'
 import type { Deal, Dispensary, PriceDropPick, UserLocation } from '../types'
@@ -231,6 +232,10 @@ export default function DealFeed({ mpg = null, location = null }: DealFeedProps)
   // buttons narrow the list to deals, and a short card has none, so they hide with any button pressed.
   const listed = data.storeList?.stores ?? []
   const clock = storeClock(now)
+  const listedById = new Map(listed.map((store) => [store.id, store]))
+  // the stores with a page of their own (ADR-143): `dispensaries` is the list /store/<id> serves, so a
+  // store taken down (ADR-124) gets no link
+  const pageIds = new Set(data.dispensaries.map((dispensary) => dispensary.id))
   const openById = new Map(listed.map((store) => [store.id, openText(store.hours, clock)]))
   const cardIds = new Set(storeGroups.map((group) => group.dispensary.id))
   const shortCards =
@@ -320,6 +325,7 @@ export default function DealFeed({ mpg = null, location = null }: DealFeedProps)
           picks={picks}
           pricesAsOf={pricesAsOf}
           openText={openById.get(dispensary.id) ?? null}
+          pageLinkText={storePageLinkText(listedById.get(dispensary.id))}
         />
       ),
     })),
@@ -334,6 +340,7 @@ export default function DealFeed({ mpg = null, location = null }: DealFeedProps)
           }
           openText={openById.get(store.id) ?? null}
           checkedText={checkedDate(data.storeList?.checkedOn ?? '')}
+          hasPage={pageIds.has(store.id)}
         />
       ),
     })),

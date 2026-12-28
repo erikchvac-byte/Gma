@@ -71,6 +71,8 @@ describe('storeDirectory.json', () => {
       expect(Object.keys(s.hours), s.id).toEqual([...WEEKDAYS])
       for (const day of WEEKDAYS) {
         const [open, close] = s.hours[day]
+        // openStatusChanges() looks for changes on these marks only (ADR-143)
+        expect(Number(open.slice(3)) % 5 + Number(close.slice(3)) % 5, s.id).toBe(0)
         expect(open, `${s.id} ${day}`).toMatch(TIME)
         expect(close, `${s.id} ${day}`).toMatch(TIME)
         expect(open < close, `${s.id} ${day}`).toBe(true)

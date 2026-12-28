@@ -52,7 +52,7 @@ driveCost = distanceMiles * 2 * (gasPrice / mpg)   // null unless all inputs fin
 
 - `components/` — feature components; `components/ui/` — reusable primitives (see [Component Inventory](./component-inventory.md)).
 - `hooks/` — `useDeals`, `useVehicleMpg`, `useFuelEconomy`, `useLocalStorage`, `useNow`, `useLocation` (GPS / WA-ZIP → user coords, ADR-057), `usePriceDropPicks` (the picks for the product boxes, ADR-131).
-- `utils/` — `distance`, `waterCrossings`, `gasCost`, `sortDeals`, `dealView`, `dealTime`, `formatTime`, `openHours`, `normalizeDispensaries`, `normalizeStoreList`.
+- `utils/` — `distance`, `waterCrossings`, `gasCost`, `sortDeals`, `dealView`, `dealTime`, `formatTime`, `openHours`, `storePage`, `normalizeDispensaries`, `normalizeStoreList`.
 - `constants/legal.ts` — single home for verbatim regulated-content warnings.
 - `types/index.ts` — `Deal`/`Dispensary`/`Meta`/`ApiDataResponse`, the contract shared with the server (see [Data Models](./data-models.md)).
 - `styles/` — `tokens.css` (CSS custom properties) + `components.css`.

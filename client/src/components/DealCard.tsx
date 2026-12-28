@@ -7,6 +7,7 @@ import { DEAL_ICON_SRC, BOGO_BADGE_SRC } from '../utils/dealIconAssets'
 import { ROTATING_ICON_POOLS, type RotatingIconName, type RotatingIconSrcs } from '../utils/dealIconPools'
 import DropBoxes from './DropBoxes'
 import { trackStoreClick } from '../utils/analytics'
+import { storePagePath } from '../utils/storePage'
 
 // a family rotates iff it has a pool; non-pool names keep their single art
 const isRotating = (name: DealIconName): name is RotatingIconName => name in ROTATING_ICON_POOLS
@@ -32,6 +33,8 @@ export interface DealCardProps {
   pricesAsOf?: string | null
   // ADR-137: "Open until 10 PM" from the checked store list. null → no line, never a guess
   openText?: string | null
+  // ADR-143: the words of the link to this store's page on the site. null → no link
+  pageLinkText?: string | null
 }
 
 // url is a required field but not validated upstream (scraped/ingested data) —
@@ -47,7 +50,7 @@ function isLinkableUrl(url: string): boolean {
 
 // Purely presentational: receives data and computed values as props.
 // No fetching, no intervals, no hooks.
-export default function DealCard({ dispensary, deals, gasCostText, rotatingIconSrcs = {}, picks = [], pricesAsOf = null, openText = null }: DealCardProps) {
+export default function DealCard({ dispensary, deals, gasCostText, rotatingIconSrcs = {}, picks = [], pricesAsOf = null, openText = null, pageLinkText = null }: DealCardProps) {
   // next unconsumed pool src per family; render-scoped so every render replays
   // the same assignment (the srcs themselves are stable — DealFeed derives them
   // from a per-mount seed)
@@ -110,12 +113,26 @@ export default function DealCard({ dispensary, deals, gasCostText, rotatingIconS
               dispensary.name
             )}
           </h2>
-          {(addressText !== null || openText !== null || distanceText !== null) && (
+          {(addressText !== null || openText !== null || pageLinkText !== null || distanceText !== null) && (
             <div className="gma-dealcard__head-right">
               {addressText !== null && (
                 <address className="gma-dealcard__address">{addressText}</address>
               )}
               {openText !== null && <span className="gma-dealcard__open">{openText}</span>}
+              {/* a new tab, like every link on the cards: the list keeps its place, and someone who
+                  didn't tick "Remember me" isn't asked their age again (ADR-143). rel="opener" lets
+                  the page's "Back to the deals" close that tab */}
+              {pageLinkText !== null && (
+                <a
+                  href={storePagePath(dispensary.id)}
+                  target="_blank"
+                  rel="opener"
+                  className="gma-dealcard__page"
+                >
+                  {pageLinkText}
+                  <span className="gma-sr-only"> for {dispensary.name} (opens in new tab)</span>
+                </a>
+              )}
               {distanceText !== null && <span className="gma-distance-pill">{distanceText}</span>}
             </div>
           )}

@@ -32,6 +32,7 @@ import { storeRoute, renderStoreHtml, buildStoreJsonLd, storeDrops, buildDirectA
 import type { Dispensary } from '../../client/src/types/index.js'
 import type { PriceVsOwnMedianRow } from '../utils/priceVsOwnMedian.js'
 import type { Region } from '../utils/regionModel.js'
+import type { DirectoryStore, StoreDirectory } from '../utils/storeDirectory.js'
 
 const mockedReadFileSync = vi.mocked(readFileSync)
 
@@ -160,7 +161,7 @@ describe('GET /store/:slug', () => {
     const res = await request(app).get('/store/dealless-store')
 
     expect(res.status).toBe(200)
-    expect(res.text).toContain('No active deals right now')
+    expect(res.text).toContain('has no active deals right now')
     expect(res.text).toContain('"@type":"LocalBusiness"')
   })
 
@@ -412,6 +413,97 @@ describe('GET /store/:slug — geo deepening (ADR-107)', () => {
   })
 })
 
+describe('what a visitor needs before driving (ADR-143)', () => {
+  const now = new Date('2027-01-06T12:00:00-08:00')
+  const day: [string, string] = ['08:00', '22:00']
+  const listed: DirectoryStore = {
+    id: 'a', name: 'Store A', address: '1 Main St', city: 'Everett', zip: '98201', county: 'Snohomish', licence: '1',
+    status: 'listed', position: { lat: 48, lng: -122, precision: 'address', source: 'test' },
+    phone: '360-555-0100', website: 'https://store-a.test/',
+    hours: { mon: day, tue: day, wed: day, thu: day, fri: day, sat: day, sun: ['09:00', '21:00'] },
+    hoursSource: 'https://store-a.test/', payment: 'Cash only, ATM', parking: 'Parking lot', wheelchairAccess: true,
+    note: 'a working note', hoursElsewhere: 'Mon-Sun 1 AM to 2 AM',
+  }
+  const store = {
+    id: 'a', name: 'Store A', url: 'https://dutchie.com/dispensary/store-a', address: '1 Main St, Everett, WA 98201',
+    lastFetchedAt: '2027-01-06T19:00:00Z', deals: [],
+  } as unknown as Dispensary
+  const directory = (over: Partial<DirectoryStore> = {}, checkedOn = '2026-12-28'): StoreDirectory => ({
+    checkedOn, counties: ['Snohomish'], stores: [{ ...listed, ...over }],
+  })
+  const html = (over: Partial<DirectoryStore> = {}, checkedOn?: string, s = store) =>
+    renderStoreHtml(s, [], undefined, now, directory(over, checkedOn))
+  const ld = (page: string) => JSON.parse(page.match(/<script type="application\/ld\+json">(.+?)<\/script>/s)![1])
+
+  it('puts open or not, address, directions, phone and hours before the deals', () => {
+    const page = html()
+    const order = [
+      '<h1>Store A</h1>', 'id="open-now"', '1 Main St, Everett, WA 98201</p>', '>Directions</a>', 'href="tel:+1-360-555-0100"',
+      "Store's website", 'Mon to Sat 8 AM to 10 PM<br>Sun 9 AM to 9 PM', 'Cash only, ATM', 'Parking lot', 'Wheelchair accessible',
+      "Checked on December 28, 2026, the hours on the store's own page.", '<h2>Deals active today</h2>', 'class="lede"', 'See all 1 legal weed stores',
+    ]
+    const at = order.map((text) => page.indexOf(text))
+    expect(at).not.toContain(-1)
+    expect(at).toEqual([...at].sort((a, b) => a - b))
+    expect(page).toContain('destination=1%20Main%20St%2C%20Everett%2C%20WA%2098201')
+    expect(page).not.toMatch(/working note|1 AM to 2 AM/)
+  })
+
+  it('never writes "open" or "closed" into the page itself, because the page can be cached', () => {
+    const visible = html().replace(/<script[\s\S]*?<\/script>/g, '')
+    expect(visible).not.toMatch(/Open until|Closed, opens/)
+    expect(html()).toContain('Open until 10 PM') // in the script
+  })
+
+  it('shows and publishes only what is known', () => {
+    const bare = html({ hours: null, phone: undefined, payment: undefined, parking: undefined, wheelchairAccess: undefined })
+    expect(bare).toContain('<p class="open">Hours not checked</p>')
+    expect(bare).not.toMatch(/tel:|Usual hours|Payment|own page/)
+    expect(ld(bare)).not.toHaveProperty('telephone')
+    expect(ld(bare)).not.toHaveProperty('openingHoursSpecification')
+    expect(bare).toContain('<title>Store A — Cannabis Deals &amp; Location | Gmas List</title>')
+    expect(html()).toContain('<title>Store A — Cannabis Deals, Hours &amp; Location | Gmas List</title>')
+  })
+
+  it('drops hours nobody checked for 90 days, and the hours of a store that may have closed', () => {
+    const old = html({}, '2026-10-01')
+    expect(old).toContain('Hours not checked')
+    expect(old).not.toMatch(/Usual hours|Open until/)
+    expect(old).toContain('tel:+1-360-555-0100')
+    const closed = html({ status: 'unclear' })
+    expect(closed).toContain('May have closed: check first')
+    expect(ld(closed)).not.toHaveProperty('openingHoursSpecification')
+  })
+
+  it('gives machines the same phone and hours as LocalBusiness data, never an offer', () => {
+    const data = ld(html())
+    expect(data['@type']).toBe('LocalBusiness')
+    expect(data.telephone).toBe('+1-360-555-0100')
+    expect(data.openingHoursSpecification).toHaveLength(7)
+    expect(data.sameAs).toEqual(['https://store-a.test/'])
+    expect(JSON.stringify(data)).not.toMatch(/Offer|Product/)
+  })
+
+  it("leads to the store's own website, not to its menu on another site", () => {
+    expect(html()).toContain('data-id="a" data-name="Store A" href="https://store-a.test/"')
+    const own = { ...store, url: 'https://own.test/everett' } as Dispensary
+    expect(html({}, undefined, own)).toContain('href="https://own.test/everett"')
+    expect(html({ website: undefined })).toContain('href="https://dutchie.com/dispensary/store-a"')
+  })
+
+  it('works without the store list', () => {
+    const page = renderStoreHtml(store, [], undefined, now)
+    expect(page).toContain('>Directions</a>')
+    expect(page).toContain('Hours not checked')
+    expect(page).not.toMatch(/Checked on|tel:|legal weed stores/)
+  })
+
+  it('keeps hostile list text inside the page', () => {
+    const page = html({ phone: '1"><script>x()</script>', payment: '<img src=x>', website: 'javascript:x()' })
+    expect(page).not.toMatch(/<script>x\(\)|<img src=x>|"javascript:/)
+  })
+})
+
 describe('old deals (ADR-119)', () => {
   const old = {
     id: 'kushmart-north',
@@ -429,7 +521,7 @@ describe('old deals (ADR-119)', () => {
     expect(html).not.toContain('OCTOBER SALE')
     expect(html).not.toContain('active deal')
     expect(html).toContain('last checked on October 28, 2026')
-    expect(html).toContain('has not been able to check')
+    expect(html).toContain('current deals are not known. Check with the store before you drive.')
   })
 
   it('lists the same deals while they are inside the expiry', () => {

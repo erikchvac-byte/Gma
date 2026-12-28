@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-// The one runtime import from the client: the county pages must count miles exactly as the cards do,
-// bridges included (ADR-138, ADR-139). Everything else the server takes from there is types.
+// A runtime import from the client: the county pages must count miles exactly as the cards do, bridges
+// included (ADR-138, ADR-139). The other one is openHours.ts, for the hours (storeHours.ts, ADR-143).
+// Everything else the server takes from there is types.
 import { roadDistanceMiles } from '../../client/src/utils/distance.js'
 import { loadStoreDirectory, type DirectoryStore, type StoreDirectory } from './storeDirectory.js'
 

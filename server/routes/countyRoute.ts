@@ -1,13 +1,9 @@
 import type { Request, Response } from 'express'
 import { buildApiData } from '../utils/buildApiData.js'
 import { areHoursCurrent } from '../utils/shortCards.js'
-import {
-  loadStoreDirectory,
-  WEEKDAYS,
-  type DirectoryStore,
-  type StoreDirectory,
-  type Weekday,
-} from '../utils/storeDirectory.js'
+import { clockText } from '../../client/src/utils/openHours.js'
+import { hoursText, openingHoursJsonLd } from '../utils/storeHours.js'
+import { loadStoreDirectory, type DirectoryStore, type StoreDirectory } from '../utils/storeDirectory.js'
 import {
   closestStores,
   countyPath,
@@ -27,37 +23,6 @@ import { readRegions } from './compareRoute.js'
 //
 // HONESTY: only facts from storeDirectory.json. Hours come from the store's own page and disappear 90
 // days after they were checked; the rest says "hours not checked". Miles are estimates and say so.
-
-const DAY_NAMES: Record<Weekday, string> = {
-  mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun',
-}
-const SCHEMA_DAYS: Record<Weekday, string> = {
-  mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday',
-}
-
-function clock(time: string): string {
-  const [hour, minute] = time.split(':').map(Number)
-  if (hour === 24) return 'midnight'
-  const minutes = minute === 0 ? '' : `:${String(minute).padStart(2, '0')}`
-  return `${hour % 12 === 0 ? 12 : hour % 12}${minutes} ${hour < 12 ? 'AM' : 'PM'}`
-}
-
-// "every day 8 AM to 10 PM", "Mon to Thu 8 AM to 10 PM, Fri to Sat 8 AM to midnight, Sun 9 AM to 9 PM"
-export function hoursText(hours: NonNullable<DirectoryStore['hours']>): string {
-  const runs: { from: Weekday; to: Weekday; span: string }[] = []
-  for (const day of WEEKDAYS) {
-    const [open, close] = hours[day]
-    const span = `${clock(open)} to ${clock(close)}`
-    const last = runs.at(-1)
-    if (last?.span === span) last.to = day
-    else runs.push({ from: day, to: day, span })
-  }
-  if (runs.length === 1) return `every day ${runs[0].span}`
-  return runs
-    .map(({ from, to, span }) =>
-      `${from === to ? DAY_NAMES[from] : `${DAY_NAMES[from]} to ${DAY_NAMES[to]}`} ${span}`)
-    .join(', ')
-}
 
 function joinNames(names: string[]): string {
   if (names.length < 2) return names[0] ?? ''
@@ -142,7 +107,7 @@ function questions(county: string, stores: DirectoryStore[], showHours: boolean)
     out.push({
       q: `Which dispensary in ${county} County is open the latest?`,
       a:
-        `On a Friday, ${joinNames(names)} ${names.length === 1 ? 'closes' : 'close'} at ${clock(latest)}, ` +
+        `On a Friday, ${joinNames(names)} ${names.length === 1 ? 'closes' : 'close'} at ${clockText(latest)}, ` +
         `the latest on this list.${unknown > 0 ? ` The hours of ${plural(unknown, 'other store')} are not known.` : ''}`,
     })
   }
@@ -255,12 +220,7 @@ ${faq.map(({ q, a }) => `      <h3>${escapeHtml(q)}</h3>\n      <p>${escapeHtml(
           ...(s.phone !== undefined && { telephone: s.phone }),
           ...(isWebAddress(s.website) && { sameAs: [s.website] }),
           ...(showHours && s.hours !== null && s.status === 'listed' && {
-            openingHoursSpecification: WEEKDAYS.map((day) => ({
-              '@type': 'OpeningHoursSpecification',
-              dayOfWeek: SCHEMA_DAYS[day],
-              opens: s.hours![day][0],
-              closes: s.hours![day][1] === '24:00' ? '23:59' : s.hours![day][1],
-            })),
+            openingHoursSpecification: openingHoursJsonLd(s.hours),
           }),
         },
       })),

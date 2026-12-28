@@ -1,6 +1,7 @@
 import { memo } from 'react'
 import type { ListedStore } from '../types'
 import { trackStoreClick } from '../utils/analytics'
+import { storePagePath } from '../utils/storePage'
 import { Icon } from './ui'
 
 export interface StoreCardProps {
@@ -11,12 +12,14 @@ export interface StoreCardProps {
   openText: string | null
   // "Dec 28, 2026"; '' when the date can't be read
   checkedText: string
+  // ADR-143: the store has a page of its own on the site
+  hasPage?: boolean
 }
 
 // ADR-137: the short card of a store that has no deal card right now. Two lines while closed: the name
 // and the miles, then whether it is open and where it is. A tap opens the rest in place. It shows no
 // deals and no prices. memo: the feed renders every second and there can be a hundred of these.
-function StoreCard({ store, milesText, openText, checkedText }: StoreCardProps) {
+function StoreCard({ store, milesText, openText, checkedText, hasPage = false }: StoreCardProps) {
   const place = `${store.address}, ${store.city}, WA ${store.zip}`
   const facts: [label: string, value: string][] = []
   if (store.payment !== undefined) facts.push(['Payment', store.payment])
@@ -71,6 +74,12 @@ function StoreCard({ store, milesText, openText, checkedText }: StoreCardProps) 
               }
             >
               Store&apos;s website<span className="gma-sr-only"> (opens in new tab)</span>
+            </a>
+          )}
+          {hasPage && (
+            <a href={storePagePath(store.id)} target="_blank" rel="opener">
+              {store.hours !== null ? 'All hours and deals' : 'Deals page'}
+              <span className="gma-sr-only"> of {store.name} (opens in new tab)</span>
             </a>
           )}
         </div>

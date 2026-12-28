@@ -11,6 +11,7 @@ import { buildApiData } from '../utils/buildApiData.js'
 import { countyPath } from '../utils/countyStores.js'
 import { renderShellBody } from '../utils/renderShellBody.js'
 import { loadStoreDirectory } from '../utils/storeDirectory.js'
+import { areHoursCurrent } from '../utils/shortCards.js'
 import { storeLink } from '../utils/ssrPage.js'
 import { isTakenDown } from '../utils/takenDownStores.js'
 
@@ -75,6 +76,21 @@ describe('links between the pages', () => {
     const paths = [...pages.keys()].filter((p) => /^\/compare\/[^/]+\/[^/]+$/.test(p))
     expect(paths.length).toBeGreaterThan(0)
     for (const path of paths) expect(pages.get(path)!.links, path).toContain(`/compare/${path.split('/')[3]}`)
+  })
+
+  it('every store page shows the phone and hours of the checked list, and only those (ADR-143)', () => {
+    const directory = loadStoreDirectory()
+    for (const { id } of buildApiData().dispensaries) {
+      const { html } = pages.get(`/store/${id}`)!
+      const listed = directory.stores.find((s) => s.id === id)!
+      expect(html, id).toContain('>Directions</a>')
+      expect(html.includes('href="tel:'), id).toBe(listed.phone !== undefined)
+      if (listed.phone !== undefined) expect(html, id).toContain(`Call ${listed.phone}</a>`)
+      const hours = listed.hours !== null && areHoursCurrent(directory, new Date())
+      expect(html.includes('<dt>Usual hours</dt>'), id).toBe(hours)
+      expect(html.includes('Hours not checked'), id).toBe(!hours)
+      expect(html, id).not.toMatch(/id="store-site"[^>]*href="https:\/\/(www\.)?dutchie\.com/)
+    }
   })
 
   it('a store page leads to its county', () => {

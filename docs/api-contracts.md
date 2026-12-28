@@ -119,7 +119,7 @@ Beyond the two endpoints above, the server serves the SEO / AI-crawler surfaces 
 - `GET /compare`, `GET /compare/:category`, `GET /compare/:region` and `GET /compare/:category/:region` — cross-store price-comparison pages with `Dataset` JSON-LD, rendered from the derived facts (ADR-079/107). Store names link to `/store/:slug` (ADR-141).
 - `GET /price-index` — WA Cannabis Price Index (ADR-117), gaps between different companies first (ADR-140).
 - `GET /stores/:county` — every legal store in one county and the closest one to each town: `island-county`, `skagit-county`, `snohomish-county`, `whatcom-county` (ADR-139).
-- `GET /store/:slug` — one page per store with `LocalBusiness` JSON-LD (ADR-099/100).
+- `GET /store/:slug` — one page per store: open or not, address, directions, phone and hours from the checked store list, then its deals, with `LocalBusiness` JSON-LD (ADR-099/100/143).
 - `GET /robots.txt`, `GET /sitemap.xml`, `GET /llms.txt` — crawler policy + sitemap + llms manifest (ADR-080/081).
 - The SPA shell route injects `window.__GMA_DATA__` (deal feed) and `window.__GMA_DROPS__` (the picks for the product boxes, ADR-131) so the client hydrates without a boot fetch (ADR-082/092).
 

@@ -55,6 +55,17 @@ describe('DealFeed: short store cards (ADR-137)', () => {
     expect(cards()).toEqual(['*a', 'b', '*c', 'd', '*e'])
   })
 
+  it('links both kinds of card to the store page, but no store without one (ADR-143)', () => {
+    // b has a page but no deal now, so it stands here as a short card; c is only on the list
+    show([withDeals('a', 1), withDeals('b', 2, { deals: [] })], [listed('a', 1, { phone: '360-555-0100' }), listed('b', 2), listed('c', 3)])
+    expect(cards()).toEqual(['a', '*b', '*c'])
+    const links = [...document.querySelectorAll('a[href^="/store/"]')].map((a) => [a.getAttribute('href'), a.textContent])
+    expect(links).toEqual([
+      ['/store/a', 'Hours, phone and directions for Store a (opens in new tab)'],
+      ['/store/b', 'All hours and deals of Store b (opens in new tab)'],
+    ])
+  })
+
   it('never shows a store twice, and shows its hours on the deal card', () => {
     show([withDeals('a', 1)], [listed('a', 1)])
     expect(cards()).toEqual(['a'])

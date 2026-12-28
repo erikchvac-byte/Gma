@@ -30,7 +30,7 @@ All pages come from one web server on Render (`server/index.ts`). The code for e
 | Page | What a visitor sees | Code | Data |
 |---|---|---|---|
 | `/` | Stores with today's deals, nearest first once a location is set. Each card can hold up to five product boxes, one per type, for products at least 30% below their usual price there (ADR-131). Gas cost shows only with a location and a vehicle. | `client/`, `shellRoute.ts` | Deals, `price-drop-picks.json` |
-| `/store/<name>` (14) | One store: address, deals, real price drops, links to its area and its county (ADR-142) | `storeRoute.ts` | Deals, `price-vs-own-median.json`, `regional-price-floor.json` |
+| `/store/<name>` (14) | One store: open or not, address, directions, phone, hours (ADR-143), deals, real price drops, links to its area and its county (ADR-142) | `storeRoute.ts` | Deals, `storeDirectory.json`, `price-vs-own-median.json`, `regional-price-floor.json` |
 | `/stores/<county>` (4) | Every legal store in one county and the closest one to each town (ADR-139) | `countyRoute.ts` | `storeDirectory.json`, `towns.json` |
 | `/price-index` | Widest price gaps between different companies, then inside one company; what is known about tax; gaps by product type, cheapest stores, areas (ADR-140) | `priceIndexRoute.ts` | `disparities.json`, `storeDirectory.json`, `regional-price-floor.json` |
 | `/compare` | Summary of price gaps, links to the types, the areas and `/price-index`. On all price pages a store name leads to its page (ADR-141) | `compareRoute.ts` | `disparity-rollups.json`, `disparities.json` |

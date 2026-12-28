@@ -835,8 +835,8 @@ describe('DealFeed — stale deal expiry (CAP-1/CAP-2)', () => {
     // fresh store unaffected
     expect(screen.getByText('Fresh Daily Deal')).toBeInTheDocument()
     // neither store dropped: both cards render
-    expect(screen.getByRole('link', { name: /Stale Cannabis/ })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Fresh Cannabis/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /^Stale Cannabis/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /^Fresh Cannabis/ })).toBeInTheDocument()
   })
 
   it('keeps an expired store in its nearest-first distance position (not sorted lower)', () => {
@@ -880,7 +880,7 @@ describe('DealFeed — stale deal expiry (CAP-1/CAP-2)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Vapes' }))
     expect(screen.queryByText('No current deals')).not.toBeInTheDocument()
     expect(screen.queryByText(/Stale Cannabis/)).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Fresh Cannabis/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /^Fresh Cannabis/ })).toBeInTheDocument()
   })
 
   it('does not surface a store with NO cached deals as an empty "No current deals" card', () => {

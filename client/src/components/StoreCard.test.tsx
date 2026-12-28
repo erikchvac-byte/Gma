@@ -62,6 +62,19 @@ describe('StoreCard (ADR-137)', () => {
     expect(screen.queryByText(/Checked/)).toBeNull()
   })
 
+  it('leads to the page of a store that has one, in a new tab, and to no other (ADR-143)', () => {
+    show()
+    expect(document.querySelector('a[href^="/store/"]')).toBeNull()
+    show({ id: 'kush21-everett-evergreen', name: 'Kush21 Everett' }, { hasPage: true })
+    const link = document.querySelector('a[href^="/store/"]')
+    expect(link).toHaveTextContent('Deals page of Kush21 Everett (opens in new tab)')
+    expect(link).toHaveAttribute('href', '/store/kush21-everett-evergreen')
+    expect(link).toHaveAttribute('target', '_blank')
+    const day: [string, string] = ['08:00', '22:00']
+    show({ hours: { mon: day, tue: day, wed: day, thu: day, fri: day, sat: day, sun: day } }, { hasPage: true })
+    expect(screen.getByText('All hours and deals', { exact: false })).toBeInTheDocument()
+  })
+
   it('says it when a store may have closed, and never links to anything but a web address', () => {
     show({ mayBeClosed: true, website: 'javascript:alert(1)' })
     expect(summary()).toHaveTextContent('May have closed: check first')

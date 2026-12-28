@@ -1,6 +1,7 @@
-import type { WeekHours, Weekday } from '../types'
+import type { WeekHours, Weekday } from '../types/index.js'
 
-// The "Open until 10 PM" line on the store cards (ADR-137). Always in the stores' own time zone, so a
+// The "Open until 10 PM" line on the store cards (ADR-137) and on the store pages (ADR-143, which the
+// server builds with this same file). Always in the stores' own time zone, so a
 // phone set to another one doesn't shift it.
 const PACIFIC = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/Los_Angeles',
@@ -36,7 +37,7 @@ export function storeClock(now: Date): StoreClock {
 }
 
 // "22:00" → "10 PM", "23:45" → "11:45 PM", "24:00" → "midnight"
-function clockText(time: string): string {
+export function clockText(time: string): string {
   const [hour, minute] = time.split(':').map(Number)
   if (hour === 24) return 'midnight'
   const minutes = minute === 0 ? '' : `:${String(minute).padStart(2, '0')}`

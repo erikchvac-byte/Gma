@@ -125,7 +125,7 @@ scraper-svc/
 | `server/scrapers` | Per-store scrapers; `index.ts` is the single source of truth for the CI matrix |
 | `server/scripts/ingestRun.ts` | The CI scrape-and-push entry the cron invokes |
 | `server/data/data.json` | Deals |
-| `server/data/storeDirectory.json` | Every store in four counties: address, position, hours; changed by hand, shown on the short cards (ADR-136, ADR-137) |
+| `server/data/storeDirectory.json` | Every store in four counties: address, position, hours; changed by hand, shown on the cards, the county pages and the store pages (ADR-136, ADR-137, ADR-139, ADR-143) |
 | `server/data/towns.json` | The towns on the county pages; changed by hand (ADR-139) |
 | `client/src/data/zipCentroids.wa.json` | Where the miles start for each ZIP code ([zip-starting-points.md](./zip-starting-points.md)) |
 | `server/data/derived/` | Prices, calculated nightly on Erik's PC |

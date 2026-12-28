@@ -1572,9 +1572,34 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 3. `/store/<id>` links to its county page with the number of legal stores there, from the same `storesIn()` the county page counts with. Without the store list the sentence is left out.
 **Rules checked**: as in ADR-141 (ADR-066, WAC 314-55-155, RCW 69.50.369), and Google's rules on cloaking and hidden links for the home page text:
 - Everyone gets the same file, whatever asks for it, so it isn't cloaking. The app then replaces the text in the browser (ADR-097).
-- The app shows the same stores as cards, but a card doesn't link to the store's page. People reach it from the county pages, which the app links to, and from the price pages. So the link isn't there only for search engines. This is a reading of the rule; a visible link on the card would settle it, and that is Erik's choice.
+- The app shows the same stores as cards, but a card doesn't link to the store's page. People reach it from the county pages, which the app links to, and from the price pages. So the link isn't there only for search engines. This is a reading of the rule; a visible link on the card would settle it, and that is Erik's choice. (Done in ADR-143.)
 **Consequences**: Pages linking in: Skagit County 5 to 8, Snohomish 5 to 11, Whatcom 5 to 10; Bellingham 7 to 11, Everett 9 to 13, Mount Vernon 6 to 10. Island County stays at 4, because no store there has a page. `internalLinks.test.ts` checks all three, the home page text with no deals included.
 **Testing**: The new tests; all client and server tests, the full root build and a count of the links of the built server before and after.
+
+---
+
+### ADR-143: The cards lead to the store's page, and the page starts with what a visitor needs
+**Status**: Accepted (2026-12-28). Adds to ADR-099, ADR-137 and ADR-142; changes the order on the page of ADR-099/107.
+**Date**: 2026-12-28
+**Context**: A card on the home page led only to the store's own website, never to the store's page on the site (found in ADR-142). That page opened with a long sentence for answer engines, and had no opening hours, phone or directions. Erik asked for both the links and the details: "Consider information density and how this is going to be seen by the user. Let's find the best understanding of what works today."
+**What was found** (read on December 28, 2026):
+- Studies. BrightLocal, July 2026, 1,227 people in the US: "clear and complete information (hours, address, phone)" is the reason named most for contacting or visiting a local business (32%), then reviews (30%), then clear prices or a deal (29%). BrightLocal, September 2023, 1,138 people: correct opening hours matter most for shops (53%), and 62% would avoid a business after finding wrong information. Google listing figures for the US, 2025 and 2026 (Rio SEO, 239,000 locations; GMBapi): asking for directions goes up, calls and website clicks go down.
+- Practice. The store pages of REI Bellingham and of Lowe's and Walmart in Mount Vernon all start with the name, then open or closed, hours, phone, address, directions.
+- Guidance, not measured here: Nielsen Norman Group on phones (less filler, 2011), on links (say where they lead, first words first, 2014) and on keeping related things together (2023); WCAG 2.2 for touch size (24 px; this project keeps 44).
+**Decision**:
+1. Both kinds of card get a link to the store's page: the deal card under "Open until", the short card among the links it opens. Only a store in `dispensaries` gets one, the list `storeRoute.ts` serves, so the four stores of ADR-124 have no dead link. The store's name still leads to its own website.
+2. The words say what the page holds and only what is known: "Hours, phone and directions", or "Address and directions" for a store without checked hours and phone (`storePage.ts`).
+3. The link opens in a new tab, as every link on the cards does. General advice is the same tab, above all on phones. Here someone who didn't tick "Remember me" would get the 21+ question again on the way back, and the list would lose its place. "Back to the deals" on such a page closes the tab where the browser allows it, and otherwise works as before.
+4. The page starts with the practical facts: name, open or not, address, then Directions, Call and Store's website as buttons, then the usual hours, and payment, parking and access where the store publishes them (one short line each). The deals follow. The sentence for answer engines stands at the head of the deals, and the two texts for "no deals" that repeated it are gone.
+5. "Open until 10 PM" is never in the HTML, because the page can stand in a cache for 5 minutes and in a tab for hours. The page carries the changes of the next two days (`storeHours.ts`, with the cards' own `openHours.ts`), and a few lines of script show the one for the reader's moment. Without script the usual hours are there.
+6. Rules of ADR-136/137 hold: hours only from the store's own page, gone after 90 days, "Hours not checked" otherwise. The date of the check is on the page. No miles, because they depend on the visitor (ADR-099).
+7. "Store's website" leads to one: six stores have their menu's address on dutchie.com in `data.json`, and for those the page uses the website of the checked list.
+8. A click on it counts as `store_click`, with the values of the cards. Clicks on Directions and Call are not counted.
+9. The `LocalBusiness` data gains `telephone` and `openingHoursSpecification`, exactly what the page shows. Still no `Offer` or `Product`.
+**Rules checked**: as in ADR-141. Address, phone and hours are facts about a place and no offer; the 21+ words stay on the page. The visible link on the card settles the open point on hidden links in ADR-142.
+**Judgment, not measured**: the place of the link on the card, leaving the name's link as it is, and one line each for payment, parking and access. The site has too few visitors for a test of its own.
+**Seen and left as it is**: the text pages (`/store`, `/stores`, `/compare`, `/price-index`, `/about`) are dark, the home page is light (ADR-042), so the step from a card to the page changes the look. That is a change of its own and Erik's choice.
+**Testing**: Tests for the link on both cards and for no link without a page, for the open line around opening, closing, midnight, holidays and an old tab, for the script as the browser runs it, for the order on the page, for unknown and old hours and for the 14 real pages against the list; all client and server tests, the full root build and the built server.
 
 ---
 
@@ -1652,6 +1677,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 
 ## Change Log
 
+| 2026-12-28 | **ADR-143 — cards lead to the store's page; the page starts with open or not, address, directions, phone and hours.** "Open until" is worked out in the browser, website clicks on the page count as `store_click`. |
 | 2026-12-28 | **ADR-142 — steady links to store, area and county pages.** The home page text links every store that has a page, deal or not; a page for a type in an area links to its area; a store page links to its county. |
 | 2026-12-28 | **ADR-141 — the price pages link to the areas, the price index and the stores.** `/compare` leads to every area and to `/price-index`; store names in price rows lead to their page; the 21+ words are on every price page. |
 | 2026-12-28 | **ADR-140 — price pages compare different companies first.** Gaps inside one company get their own section; the pages say what is known about tax; a gap reads "2.3 times the price". |
