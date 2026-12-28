@@ -6,7 +6,7 @@
 
 Gma's Helper (working title; BMad project name: "Happy") is a single-page web app that shows active cannabis happy-hour deals within a user-set road-distance radius from the user's location. Each listing shows miles to the shop and a gas-cost-vs-savings calculation. No browsing, no discovery — just "is this deal worth the drive, right now?"
 
-**Status:** LIVE in production at gmaslist.com (Render). All numeric epics (1–4, 6) shipped and deployed, and the Tier-1 derivation engine shipped through Epics 1–3 (honest cross-store relational facts). 14 WA stores on the site, all with deals and prices (2026-12-26; four more taken off, ADR-124), all geocoded; deals arrive via ADR-034 push-ingest (GitHub Actions hourly cron → `/api/ingest`), prices via the daily tasks on Q (ADR-077, 10 AM since ADR-128), server read-only. Full picture: [docs/baseline.md](./docs/baseline.md). The original scrape-at-request and national-MPG-default paths were superseded (ADR-034, ADR-055). Current frontier per STRATEGY.md: AI-search / crawler visibility to earn reach, while the engine's price-history facts accrue on their own. *(The prior status through 2026-06-13 — "code-complete, data-complete for only 1 of 4 sources" — is obsolete; its detail is preserved in the change log.)*
+**Status:** LIVE in production at gmaslist.com (Render). All numeric epics (1–4, 6) shipped and deployed, and the Tier-1 derivation engine shipped through Epics 1–3 (honest cross-store relational facts). 14 WA stores on the site, all with deals, 13 with prices (2026-12-27; four more taken off, ADR-124; Starbuds without prices, ADR-129), all geocoded; deals arrive via ADR-034 push-ingest (GitHub Actions hourly cron → `/api/ingest`), prices via the daily tasks on Q (ADR-077, 10 AM since ADR-128), server read-only. Full picture: [docs/baseline.md](./docs/baseline.md). The original scrape-at-request and national-MPG-default paths were superseded (ADR-034, ADR-055). Current frontier per STRATEGY.md: AI-search / crawler visibility to earn reach, while the engine's price-history facts accrue on their own. *(The prior status through 2026-06-13 — "code-complete, data-complete for only 1 of 4 sources" — is obsolete; its detail is preserved in the change log.)*
 **Owner:** Erik (solo founder), Marysville WA area.
 
 ---
@@ -1307,6 +1307,15 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 3. The Weedmaps task and the other tasks keep their times. The calculation does not need Weedmaps to run just before it.
 **Consequences**: Q must be on, with Erik signed in, at 10 AM; otherwise the run follows when it is. On the day of the change the prices get up to about 32 hours old, within the limits of the warnings (50 and 72 hours). Prices from before and after the move differ at the four stores because of the sale, not because the stores changed them; price drops need seven days of prices, so the few days since December 26 weigh little. Dutchie's terms forbid automated collecting at any hour; the time does not change that risk.
 **Testing**: Server tests, including one that on Windows runs the trigger lines of both setup scripts without registering anything.
+
+### ADR-129: Starbuds' prices are left out, because its Dutchie menu is no longer updated
+**Status**: Accepted (2026-12-27)
+**Date**: 2026-12-27
+**Context**: Every collection since October 1 found exactly 1,016 products at Starbuds Bellingham. Until September 30 the number changed every day. The store's own site now embeds a Jane menu. So the Dutchie menu we read is an old copy that still answers, and the site showed its prices with today's date: in 18 comparisons, in 6 of them as the cheapest store. That the store left Dutchie on October 1 is worked out from these facts and not confirmed with the store.
+**Decision**: `server/utils/outdatedMenus.ts` lists such stores. The price calculation leaves them out of every price file. The store's page and its deal, which comes from its own site, stay. The collection still reads the menu, so a change would show in the counts. The same filter now also covers the price drops, which stores taken off the site (ADR-124) could still have entered.
+**Not changed**: Prices are not collected from Jane. That needs permission first and is Erik's decision.
+**Consequences**: 13 stores have prices. The note about a missing store-wide sale no longer names Starbuds, because the site quotes none of its prices. The change shows after publishing and the next price calculation.
+**Testing**: Server tests, including one that checks every price file for both kinds of left-out store.
 
 ---
 

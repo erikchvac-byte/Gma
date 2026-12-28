@@ -86,6 +86,8 @@ npm run lint --prefix client      # ESLint flat config
 
 **Take a store off the site, or bring it back:** add or delete its line in `server/utils/takenDownStores.ts` (ADR-124).
 
+**Leave only a store's prices out, because its Dutchie menu is no longer updated:** add its line in `server/utils/outdatedMenus.ts` (ADR-129).
+
 **Run the scrape+ingest pipeline manually (CI-equivalent):**
 ```bash
 cd server

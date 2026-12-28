@@ -18,7 +18,7 @@ The site has two separate sets of data.
 | Pages that use it | Home, store pages | Price index, all compare pages, price drops on home and store pages |
 | Works when Q is off | Yes | The pages stay up with the last prices |
 
-14 stores are on the site, all with both deals and prices. Four more were taken off because their menus can't be read (section 3).
+14 stores are on the site, all with deals and 13 with prices (Starbuds without, section 3). Four more were taken off because their menus can't be read (section 3).
 
 Weedmaps has refused our requests since about August 1. No Weedmaps price is on any page today.
 
@@ -67,7 +67,7 @@ Deals as shown on the live site at 8:03 PM on December 26. Products from the 2:0
 | CannaZone, Bellingham | 2 | 2,290 | Its 30% sale is not in our prices, see section 4 |
 | 2020 Solutions, North Bellingham | 6 | 2,248 | |
 | 2020 Solutions, Pacific Highway | 3 | 2,487 | 20% below its North store, see section 4 |
-| Starbuds, Bellingham | 1 | 1,016 | Deals come from its own site |
+| Starbuds, Bellingham | 1 | 1,016 | Deals come from its own site. Its Dutchie menu has not changed since October 1, so its prices are left out (ADR-129) |
 
 **Taken off the site (4).** Erik decided this on December 26. Their pages answer "not found", and no page, sitemap or store count includes them. Since the calculation on December 27, no price page names them either.
 
@@ -125,10 +125,10 @@ The store counts fell because the old ones included stores that no longer give p
 
    Example: Phat Panda OG Chem, 28 g, at CannaZone Old Hwy 99 was $100 in the evening. The site shows $200, and it is the widest gap on the price index. The four stores are in 540 of the 1,362 comparisons. In 163 of them another store is named cheapest than with the evening prices.
 
-   ADR-126: the price pages now name the stores whose posted store-wide sale is not in the prices, and say when the prices were checked. ADR-128 moves the collection to 10:00 AM, in opening hours, so the sales come into the prices with the first run after the move.
+   ADR-126: the price pages now name the stores whose posted store-wide sale is not in the prices, and say when the prices were checked. ADR-128 moves the collection to 10:00 AM, in opening hours, so the sales come into the prices. In the run of December 27, 4:34 PM they were in: half price on 149 of 152 compared products at CannaZone Old Hwy 99, 30% less on 146 of 147 at CannaZone Bellingham, 45% less on 330 of 355 at Hangar 420 Machias and on 329 of 369 at Hangar 420 West.
 2. **2020 Solutions, Pacific Highway, is still 20% cheaper than its North Bellingham store,** on 576 of 603 shared products, evening and night alike. This looks real and not like a mistake in the calculation. On products compared in October too, North went up by 25% (155 of 175) and Pacific Highway stayed the same (146 of 171). So both had 20% off in October, and only Pacific Highway still has it. This is worked out from the prices and not confirmed with the store.
 3. **The Mount Vernon pages promise more than they show.** They say each product is sold at two or more Mount Vernon stores. That is true for 1 of the 162 products listed. The others are at one Mount Vernon store and at stores elsewhere. The same happens less often elsewhere: 182 of 792 products on the Bellingham pages and 80 of 638 on the Everett pages are at only one store in that area. ADR-126: each area page now says how many of its products two or more of its stores sell.
-4. **The Joint (9 products) and Evolve (43)** are still low. Days when only the first screen of a menu was read go back to July (105 to 122 products instead of about 2,000 and 1,171), so this is most likely on our side: the walk through the numbered menu pages added nothing. ADR-126 changes how the walk starts and logs whether it worked. Check both counts after the first run with that version.
+4. **The Joint (9 products) and Evolve (43)** are still low. Days when only the first screen of a menu was read go back to July (105 to 122 products instead of about 2,000 and 1,171), so this is most likely on our side: the walk through the numbered menu pages added nothing. ADR-126 changes how the walk starts and logs whether it worked. The first run with that version, on December 27 at 4:34 PM, read 1,943 and 1,385 products.
 5. **"Drawn from 53,660 product listings"** on `/compare` and `/price-index` counts every product ever seen, not today's 18,783. ADR-126: only current listings are counted, from the first calculation with that version.
 6. **Price drops stay empty for about a week.** A drop needs 7 days of prices within 30 days, and the gap from October 13 to December 26 broke that.
 

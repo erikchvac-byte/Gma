@@ -30,6 +30,7 @@ import type { StoreHealthStatus } from '../utils/extractionHealth.js'
 import { canonicalWeightGrams, deriveMatchKey } from '../utils/productMatchKey.js'
 import { wrapEnvelope } from '../utils/derivedEnvelope.js'
 import { isTakenDown } from '../utils/takenDownStores.js'
+import { hasOutdatedMenu } from '../utils/outdatedMenus.js'
 import { dutchieProductScrapers } from '../scrapers/dutchie-stores.js'
 import { weedmapsProductScrapers, WEEDMAPS_STORES } from '../scrapers/weedmaps-stores.js'
 import type { Dispensary } from '../../client/src/types/index.js'
@@ -62,6 +63,9 @@ function readDispensaries(dataPath: string): Dispensary[] {
     return []
   }
 }
+
+// Stores whose prices no page may quote: taken off the site (ADR-124), or an outdated menu (ADR-129).
+const isLeftOut = (storeId: string) => isTakenDown(storeId) || hasOutdatedMenu(storeId)
 
 export interface DeriveOptions {
   dbPath?: string
@@ -164,12 +168,12 @@ export function deriveFacts(opts: DeriveOptions = {}): DeriveOutcome {
   const regionalPriceFloorPath = path.join(derivedDir, 'regional-price-floor.json')
 
   const collected = readProductsFromDbPath(dbPath)
-  // Stores taken off the site stay out of every price file too (ADR-124). They are still
+  // These stores stay out of every price file (ADR-124, ADR-129). They are still
   // collected, so the health report below looks at everything that was.
   const productsFile: typeof collected = {
     ...collected,
     products: Object.fromEntries(
-      Object.entries(collected.products).filter(([, r]) => !isTakenDown(r.dispensaryId)),
+      Object.entries(collected.products).filter(([, r]) => !isLeftOut(r.dispensaryId)),
     ),
   }
   // Gate 6 (oracle-freshness-gate): pass the data-derived global max observed day explicitly so
@@ -411,6 +415,7 @@ export function deriveFacts(opts: DeriveOptions = {}): DeriveOutcome {
   const windowedRows = readWindowedObservationsFromDbPath(sinceIso, dbPath)
   const priceSeriesByKey = new Map<string, PriceProductSeries>()
   for (const row of windowedRows) {
+    if (isLeftOut(row.dispensaryId)) continue
     const key = `${row.dispensaryId}::${row.productId}`
     let s = priceSeriesByKey.get(key)
     if (!s) {

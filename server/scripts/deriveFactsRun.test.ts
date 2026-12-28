@@ -570,9 +570,19 @@ describe('deriveFacts (ADR-077 Phase 1 regression guard)', () => {
     expect(typeof written.generatedAt).toBe('string')
   })
 
-  it('leaves a store that was taken off the site out of every price file (ADR-124)', () => {
+  it.each([
+    ['was taken off the site (ADR-124)', 'jet-cannabis-everett'],
+    ['has an outdated menu (ADR-129)', 'starbuds-bellingham'],
+  ])('leaves a store that %s out of every price file', (_, id) => {
     const file = populatedFile()
-    file.products['jet-cannabis-everett::bd'] = rec({ productId: 'bd', dispensaryId: 'jet-cannabis-everett' })
+    file.products[`${id}::bd`] = rec({ productId: 'bd', dispensaryId: id })
+    // Eight days at $40, then $30 today: a price drop, if the store counted.
+    const history = Array.from({ length: 9 }, (_, i) => {
+      const day = new Date(Date.now() - (8 - i) * 86_400_000).toISOString()
+      const [obs] = rec({ productId: 'x', dispensaryId: id }).history
+      return { ...obs, observedAt: day, options: [{ ...obs.options[0], basePrice: i === 8 ? 30 : 40 }] }
+    })
+    file.products[`${id}::drop`] = rec({ productId: 'drop', dispensaryId: id, history })
     const db = openProductsDb(dbPath)
     importProductsFile(db, file)
     db.close()
@@ -581,10 +591,10 @@ describe('deriveFacts (ADR-077 Phase 1 regression guard)', () => {
     for (const [name, file] of Object.entries(outcome)) {
       // The health report is about the collection, which goes on, and no page shows it.
       if (!name.endsWith('Path') || name === 'extractionHealthPath') continue
-      expect(readFileSync(String(file), 'utf-8')).not.toContain('jet-cannabis-everett')
+      expect(readFileSync(String(file), 'utf-8')).not.toContain(id)
     }
     expect(outcome.totalRecords).toBe(2)
-    expect(readFileSync(outcome.extractionHealthPath, 'utf-8')).toContain('jet-cannabis-everett')
+    expect(readFileSync(outcome.extractionHealthPath, 'utf-8')).toContain(id)
   })
 
   it('disparity-rollups geo merge reaches both the private WEEDMAPS_STORES registry and data.json through the real wiring (derivation-1.4)', () => {
