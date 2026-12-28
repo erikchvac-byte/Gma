@@ -152,7 +152,7 @@ Times are Pacific, as they run in winter.
 | GmaS Derive Facts | 11:00 AM (3:00 AM until December 27) | Calculates the price files and publishes them |
 | GmaS Store Link Check | 3:30 AM | Checks the links of the stores on the site. December 26, still with 18: none broken. |
 | Reddit monitor | 5:00 AM | Lists posts that mention the topic; changes nothing on the site |
-| GmaS AI Citation Monitor | Mondays | Asks AI services whether they name the site. No real result now: the Perplexity quota is used up and the Anthropic key is refused. |
+| GmaS AI Citation Monitor | Never: switched off December 28 (ADR-132) | Asked AI services whether they name the site. The citation-share report and the search for mentions without a link ran in the same task, so their weekly runs stopped too. |
 
 The two price tasks keep their time all year. For the other tasks the setup scripts name times one hour later: they keep summer time, so they run an hour earlier in winter.
 
@@ -184,6 +184,7 @@ Each task opens a warning window on Q when one failed (ADR-122).
 - `importProductsToSqlite.ts`, `geocodeStores.ts`, `factPackagerRun.ts`, `opportunityFinderRun.ts`, `_template.ts`: run or copied by hand.
 - The older `products.json` storage in `productsStore.ts`: used only when no database path is set.
 - `render.yaml`: the live service ignores it.
+- `aiCitationRun.ts`, `citationShareRun.ts`, `unlinkedMentionFinderRun.ts` and `ai-citation-local.ps1`: the citation monitor's task. It is switched off since December 28 (ADR-132), so they run only by hand.
 - `design-system/`: reference only, not part of the build.
 
 **The Weedmaps code stays.** That covers the nightly task, `_weedmaps.ts`, `weedmaps-stores.ts` and `scrapeWeedmapsRun.ts`. The calculation still reads its store list.

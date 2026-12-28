@@ -78,7 +78,7 @@ Adds the "keeps score over time" credibility + a "this week vs last week" press 
 ## Phase 2 — Findability + email press (OPS/light — after 1a is live)
 
 - Confirm `/price-index` indexed in Google Search Console + Bing Webmaster Tools; confirm it appears in `/sitemap.xml` and `/llms.txt` live.
-- Watch the existing weekly citation monitor (baseline 0/8). **Success metric: ≥2/8 monitored queries cite gmaslist.com within 12 weeks.**
+- (The monitor is switched off since Dec 28, 2026, ADR-132, so this is not measured now.) Watch the existing weekly citation monitor (baseline 0/8). **Success metric: ≥2/8 monitored queries cite gmaslist.com within 12 weeks.**
 - Email press via the free HARO stack (familiar, not Reddit): Source of Sources, Qwoted/Featured free tiers, #journorequest on X/Bluesky for WA / cannabis / cost-of-living. Pitch as "one-person WA site tracking real dispensary price gaps." (Optional cheap attorney read of RCW 69.50 scope before a BIG press push — not a blocker; WAC 314-55-155 confirmed licensee-scoped, does not bind Gmaslist.)
 
 ## Phase 3 — Reddit (OPTIONAL, deferred, hand-held — only after 1a/2)

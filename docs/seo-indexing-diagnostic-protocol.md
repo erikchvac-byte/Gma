@@ -10,7 +10,7 @@
 
 > **A third-party audit metric (Semrush, Lighthouse, PageSpeed, an SEO blog checklist) is a *hypothesis*, not a verdict. Confirm it against the authoritative source (Google Search Console / live data) before acting.**
 
-Third-party tools crawl our site with their own bot, their own thresholds, and no knowledge of what Google/AI engines actually did. They are useful for *generating* hypotheses and for catching hard errors (broken links, blocked crawlers). They are **not** evidence that a given page is being penalized, deranked, or ignored. Only GSC (for Google) and the citation monitor (for AI engines) show what the real consumers did.
+Third-party tools crawl our site with their own bot, their own thresholds, and no knowledge of what Google/AI engines actually did. They are useful for *generating* hypotheses and for catching hard errors (broken links, blocked crawlers). They are **not** evidence that a given page is being penalized, deranked, or ignored. Only GSC (for Google) and the citation monitor (for AI engines) show what the real consumers did. The citation monitor is switched off since 2026-12-28 (ADR-132): until it runs again, nothing measures AI engines.
 
 **Grade every finding.** Label it `Confirmed` (from the authoritative source), `Deduced` (inferred from code/structure), or `Hypothesized` (a proxy metric or a guess). Never act on a `Hypothesized` finding as if it were `Confirmed`. The thin-content flag was `Hypothesized`; treating it as `Confirmed` was the error.
 
@@ -23,7 +23,7 @@ Third-party tools crawl our site with their own bot, their own thresholds, and n
 | Is Google indexing / crawling a page, and why not? | GSC → URL Inspection + Pages report | Semrush "indexability", a rank tracker |
 | Does the page surface in Google at all? | GSC → Performance (impressions/clicks) | Estimated-traffic tools |
 | Does the site have crawl authority? | GSC → Links (external backlinks) | Domain-authority scores |
-| Is an AI engine citing us? | The Phase-0 citation monitor (`citationMonitor.ts`, `~/GmaS-data/citation-log.jsonl`) | GSC (Google-only), Semrush |
+| Is an AI engine citing us? | The Phase-0 citation monitor (`citationMonitor.ts`, `~/GmaS-data/citation-log.jsonl`). Off since 2026-12-28 (ADR-132): the log gets no new results | GSC (Google-only), Semrush |
 | Is the crawler being blocked? | Live `curl -A <bot>` + GSC crawl status | A checklist assertion |
 
 ---
@@ -72,7 +72,7 @@ Property: **`sc-domain:gmaslist.com`** in Google Search Console.
 
 ### 8. Separate Google from AI reach
 - Everything above is **Google-only**. AI answer engines (Perplexity/ChatGPT/Claude) crawl on their own schedule and may fetch what Google hasn't.
-- For the AI-citation question, read the **Phase-0 citation monitor** log — never infer AI reach from GSC state.
+- For the AI-citation question, read the **Phase-0 citation monitor** log — never infer AI reach from GSC state. The log ends in December 2026, because the monitor is switched off (ADR-132).
 
 ---
 
@@ -105,5 +105,5 @@ Property: **`sc-domain:gmaslist.com`** in Google Search Console.
 5. Internal link exists in raw HTML *and* the referrer was crawled after it shipped?
 6. Backlinks?
 7. Impressions on indexed pages?
-8. AI reach = citation monitor, not GSC.
+8. AI reach = citation monitor, not GSC. (Monitor off since 2026-12-28, ADR-132: AI reach is not measured now.)
 9. Grade every finding; act only on `Confirmed`; a proxy metric is a hypothesis.

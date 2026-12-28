@@ -1,3 +1,5 @@
+> **Note, Dec 28, 2026:** the weekly AI citation monitor is switched off (ADR-132). The citation-share tracker and the unlinked-mention finder ran in the same weekly task, so they run only by hand now.
+
 # Addendum — Backlink Measure-and-Surface Tooling
 
 Downstream (architecture / solution-design / dev) depth that does not belong in the capability-level PRD. Not authoritative for scope; the PRD is.

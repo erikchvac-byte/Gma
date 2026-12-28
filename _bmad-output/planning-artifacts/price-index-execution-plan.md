@@ -1,5 +1,7 @@
 # WA Cannabis Price Index — Execution Plan
 
+> **Note, Dec 28, 2026:** the weekly AI citation monitor is switched off (ADR-132). Nothing measures the 0/8 baseline, the target of 2 of 8 or the 8 to 12 week stop rule now.
+
 **Source:** `prfaq-Happy.md` + `prfaq-Happy-distillate.md` (PRFAQ completed 2026-08-08)
 **Created:** 2026-08-08
 **Principle:** Reddit is deferred and optional. The code foundation (Phases 1–2) carries the thesis on its own. Nothing here is gated on Reddit.

@@ -5,6 +5,8 @@ inputDocuments:
   - _bmad-output/planning-artifacts/prds/prd-Happy-2026-08-06/addendum.md
 ---
 
+> **Note, Dec 28, 2026:** the weekly AI citation monitor is switched off (ADR-132). The citation-share tracker and the unlinked-mention finder ran in the same weekly task, so they run only by hand now.
+
 # Happy — Backlink Measure-and-Surface Tooling — Epic Breakdown
 
 ## Overview

@@ -6,6 +6,8 @@ created: "2026-08-08"
 purpose: "Token-efficient context for downstream PRD creation"
 ---
 
+> **Note, Dec 28, 2026:** the weekly AI citation monitor is switched off (ADR-132). Nothing measures the 0/8 baseline, the target of 2 of 8 or the 8 to 12 week stop rule now.
+
 ## Concept
 - Growth/reach initiative (NOT a new product): a weekly, public, dated, AI-citable "WA Cannabis Price Index" built on Gmaslist's existing derivation engine + gmaslist.com.
 - Thesis: original proprietary data is the #1 AI-cited content format in 2026; the engine already emits it; publish it + actively distribute (Reddit, press) to earn AI citations, since passive SEO publishing already reads 0/8 on the citation monitor.

@@ -1052,6 +1052,8 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 ---
 
 ### ADR-106: AI-citation monitor — Phase-0 reach instrumentation
+**Amended by ADR-132 (2026-12-28)**: the weekly task is switched off. The code stays and can be run by hand.
+
 **Status**: Accepted
 **Date**: 2026-07-27
 **Context**: Reach is the binding constraint (STRATEGY.md). A 2026-07-27 brainstorm produced a phased reach plan (`_bmad-output/brainstorming/brainstorming-session-2026-07-26-launch-reach.md`) whose Phase-0 first move Erik named to build: a **citation monitor** — a scheduled job that asks AI answer engines the natural-language questions real WA shoppers ask ("cheapest weed near Marysville") and records whether gmaslist.com is *cited* in the grounded answer. Stand it up FIRST to capture a baseline before the page-machine work, so every later gain is measurable; it doubles as a dead-man's-switch that catches when a page stops being cited.
@@ -1111,6 +1113,8 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 ---
 
 ### ADR-112: Perplexity Sonar as a second AI-citation monitor engine
+**Amended by ADR-132 (2026-12-28)**: the monitor is switched off. The Perplexity credit was used up as well.
+
 **Status**: Accepted
 **Date**: 2026-08-06
 **Context**: The Phase-0 AI-citation monitor (ADR-106) ran a single engine (Claude + server-side `web_search`), so "0/8 cited" reflected one engine's view, not AI search broadly. Perplexity is a real consumer answer-engine that grounds and cites, and is the highest-signal cheap add. The monitor was already built engine-pluggable (`CitationEngine` interface + pure downstream: `checkCitation` / rival ranking / `summarize` / JSONL).
@@ -1121,6 +1125,8 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 ---
 
 ### ADR-113: Citation-share tracker — dated time series over the monitor log (Backlink tooling Story 1.1)
+**Amended by ADR-132 (2026-12-28)**: the tracker ran in the monitor's weekly task, so its weekly run stopped too.
+
 **Status**: Accepted
 **Date**: 2026-08-06
 **Context**: The AI-citation monitor (ADR-106/112) appends one `CitationCheck` JSONL line per (engine × question) to a private home-machine log (`~/GmaS-data/citation-log.jsonl`), and `summarize()` prints a one-off per-run roll-up — but nothing recorded citation share *over time*, so "is reach work moving the needle vs rivals?" couldn't be answered without re-reading raw logs. This is Story 1.1 of the Backlink Measure-and-Surface Tooling (PRD `prd-Happy-2026-08-06`, FR-1/2/3), the first of four local-only measure-and-surface tools.
@@ -1158,6 +1164,8 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 ---
 
 ### ADR-116: Unlinked-mention finder — dedup'd chase list of brand mentions that don't link (Backlink tooling Story 1.4)
+**Amended by ADR-132 (2026-12-28)**: the finder ran in the monitor's weekly task, so its weekly run stopped too.
+
 **Status**: Accepted
 **Date**: 2026-08-07
 **Context**: Story 1.4, the fourth and LAST of the Backlink Measure-and-Surface Tooling (PRD `prd-Happy-2026-08-06`, FR-10/11/12). gmaslist has ~0 backlinks; the cheapest real links to earn are pages that already mention the brand in text but don't hyperlink gmaslist.com — you just ask. The tool finds those, dedupes them against everything it has already surfaced, and hands Erik a weekly chase list of only what's NEW. MEASURE-AND-SURFACE only — a human does every act of outreach.
@@ -1391,6 +1399,18 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 **Replaces**: the strip of ADR-087/088 on the store card, in this log and in the change log rows of July 13 (3-2, 3-3), July 19 (ADR-092, ADR-094) and later. `real-price-drops-surface.md` and `real-price-drops-in-card.md` are replaced for the card by `product-boxes-in-card.md`.
 **Testing**: Server: the rules one by one, sizes in doubt, a full run of the calculation, and a check that every file it writes is on the publish list. Client: the box, its spoken text, its place on the card with and without a location, the type buttons, stores without a deal, failed and stale stores, and the page load. On the old results of July to October the step gave a median of 4 boxes a day (without the weight flags and THC figures, which those files don't hold). Not tested: how the boxes look on a real screen, because there was no browser in the test environment and no price qualifies yet.
 
+### ADR-132: The AI citation monitor is switched off
+**Status**: Accepted (2026-12-28)
+**Date**: 2026-12-28
+**Context**: The warning window on Q (ADR-122) reported that the weekly run had failed: Anthropic refused the key and the Perplexity credit was used up. The monitor's log shows that both services failed in every run from November 2 to December 28. The last real answer was Anthropic's on October 26: the site named in 0 of 8 questions.
+**Decision**: Erik switched it off. The Windows task "GmaS AI Citation Monitor" is disabled, not deleted.
+**Consequences**:
+- Nothing measures whether AI services name the site. The goal of the price index (2 of 8 questions within 12 weeks) and its stop rule after 8 to 12 weeks have no measurement.
+- The citation-share report (ADR-113) and the search for mentions without a link (ADR-116) ran in the same task (`scripts/ai-citation-local.ps1`), so their weekly runs stopped too.
+- The warning window skips disabled tasks, so it no longer reports this one.
+- The code and the old log stay. To start again: a working Anthropic key or Perplexity credit, then enable the task.
+**Testing**: The task's state was read back on Q: disabled. The other five GmaS tasks are unchanged. Only documents changed in the project.
+
 ---
 
 ## Technical Constraints
@@ -1467,6 +1487,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 
 ## Change Log
 
+| 2026-12-28 | **ADR-132 — the AI citation monitor is switched off.** Its weekly runs had failed since November 2. The citation-share report and the search for mentions without a link stop with it. The code stays. |
 | 2026-12-28 | **ADR-131 — product boxes on the store card.** At most one per product type: at least 30% below its own usual price there, top half by usual price, highest usual price for the smallest amount. They replace the "Real price drops" strip on the card. New: `server/utils/priceDropPicks.ts`, `price-drop-picks.json`, `/api/value/price-drop-picks`, `usePriceDropPicks`, `pickTypes.ts`, `DropBoxes`. Removed: `ValueDropStrip`, `useValueDrops`. Rows below that describe the strip describe the card before this change. |
 | 2026-12-26 | **ADR-124 — four stores off the site.** Jet Cannabis, Salish Coast, The Vault and Remedy Tulalip: pages answer 404, and nothing else on the site lists them. One list: `server/utils/takenDownStores.ts`. `unreadableMenus.ts` removed. |
 | 2026-12-26 | **ADR-123 — new baseline, unused code removed.** `docs/baseline.md` replaces `docs/project-overview.md`; the other docs corrected. Removed: `runScrapers` and its log, `scrape-weedmaps.yml`, `Badge`, starter leftovers, three unread fixtures, ten re-exports. The page tests in `version-check.yml` run on Node 26. |

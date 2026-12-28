@@ -10,6 +10,8 @@ inputs:
   - "web research 2026-08-08: GEO/AI-citation landscape, Reddit citation multiplier, HARO alternatives, original-data PR"
 ---
 
+> **Note, Dec 28, 2026:** the weekly AI citation monitor is switched off (ADR-132). Nothing measures the 0/8 baseline, the target of 2 of 8 or the 8 to 12 week stop rule now.
+
 # The same cannabis product can cost 5× more at one Washington store than another. Now there's a public record of it.
 
 ## Gmaslist publishes the WA Cannabis Price Index — a weekly, public accounting of what cannabis actually costs across the Washington dispensaries it tracks, ranked purely by price with no store paying for placement — so shoppers stop overpaying, and the AI assistants they ask finally have a source to cite.

@@ -15,7 +15,7 @@ The global rules in `~/CLAUDE.md` (ADR upkeep, safety, environment checks, ask/a
 **Before concluding anything about — or taking any action on — a crawl/index/ranking/AI-citation issue, OR acting on a third-party SEO audit (Semrush, Lighthouse, PageSpeed, an SEO checklist), you MUST follow [docs/seo-indexing-diagnostic-protocol.md](./docs/seo-indexing-diagnostic-protocol.md).**
 
 Non-negotiable rules from that protocol:
-- A third-party audit metric is a **hypothesis, not a verdict.** Confirm against the authoritative source (Google Search Console for Google; the Phase-0 citation monitor for AI engines) before acting. Grade every finding `Confirmed` / `Deduced` / `Hypothesized`; act only on `Confirmed`.
+- A third-party audit metric is a **hypothesis, not a verdict.** Confirm against the authoritative source (Google Search Console for Google; the Phase-0 citation monitor for AI engines, switched off since 2026-12-28 (ADR-132), so an AI finding cannot be `Confirmed` until it runs again) before acting. Grade every finding `Confirmed` / `Deduced` / `Hypothesized`; act only on `Confirmed`.
 - Resolve the fork **`Discovered – not crawled` (crawl problem — page content is irrelevant, Google never fetched it) vs `Crawled – not indexed` (fetched and rejected — only here is thin/duplicate content actionable)** before choosing any remedy. Conflating these produced a real false flag (2026-07-29 "thin content" mis-read; see `investigations/semrush-site-audit-investigation.md`).
 - GSC is Google-only — never infer AI-engine reach from it.
 
