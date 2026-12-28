@@ -1,5 +1,7 @@
 # gmas list — Strategy Thesis
 
+> **Rule from Erik, Dec 28, 2026, in his words:** Make sure you have not stopped before the entire task is complete. Use the permissions already granted before asking me for additional permissions. Only ask for new permissions when they are genuinely required to proceed.
+
 > Top of the stack. This doc names WHY the product exists and WHAT wins.
 > `GMAS_LIST_BRIEF.md` sits underneath as the brand / UX / legal design contract; `ADR.md` sits under that as engineering reasoning.
 > Where a lower doc is silent on priority, this doc rules. Where this doc touches brand, UX, or legal, the brief still wins on those.

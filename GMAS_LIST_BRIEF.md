@@ -1,5 +1,7 @@
 # Gmas List — Design & Build Brief
 
+> **Rule from Erik, Dec 28, 2026, in his words:** Make sure you have not stopped before the entire task is complete. Use the permissions already granted before asking me for additional permissions. Only ask for new permissions when they are genuinely required to proceed.
+
 > ⬆ Strategy sits above this doc in [STRATEGY.md](./STRATEGY.md) (why the product wins + the priority between the engine and reach). This brief remains the binding brand / UX / legal design contract.
 
 > Single source of truth for implementation. Where this doc and older notes conflict, **this doc wins**.
