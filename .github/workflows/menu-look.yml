@@ -1,7 +1,10 @@
 name: menu-look
 
 # ADR-150, one-off: why did the deals job read no Dutchie menu on Playwright 1.66.1 and Ubuntu 26.04?
-# Opens ONE store's menu ONCE per setup, the way scraper-svc does, and writes down what came back.
+# First look (run 52580291774): Dutchie answered normally, but Chrome 161 itself refused to load every
+# other file of the page (ERR_INVALID_ARGUMENT). This second look tries the headers that
+# scraper-svc/scraper/browser.py forces onto every request, one at a time, on a test page on GitHub's own
+# machine, and then opens ONE store's menu ONCE without the ones the browser rejects.
 # It uses no secret, sends nothing to the site and changes no file. To be removed after use.
 
 on:
@@ -20,11 +23,9 @@ jobs:
   look:
     strategy:
       fail-fast: false
-      max-parallel: 1
       matrix:
         include:
           - { id: old, os: ubuntu-24.04, playwright: 1.60.0 }
-          - { id: new-browser, os: ubuntu-24.04, playwright: 1.66.1 }
           - { id: new-both, os: ubuntu-26.04, playwright: 1.66.1 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
@@ -41,11 +42,8 @@ jobs:
           sed -i 's/^playwright==.*/playwright==${{ matrix.playwright }}/' requirements.txt
           python -m pip install --quiet -r requirements.txt
           python -m playwright install --with-deps chromium
-      - name: Open one menu once
-        run: python scripts/menu-look.py https://dutchie.com/embedded-menu/local-roots-everett-128th look
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: menu-look-${{ matrix.id }}
-          path: look
-          retention-days: 7
+      - name: Try each header on a test page (no store is contacted)
+        run: python scripts/menu-look.py headers rejected.json
+      - name: Open one menu once without the rejected headers
+        if: matrix.id == 'new-both'
+        run: python scripts/menu-look.py menu rejected.json https://dutchie.com/embedded-menu/local-roots-everett-128th

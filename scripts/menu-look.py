@@ -1,14 +1,18 @@
-"""ADR-150, one-off: open one page once with the deal scraper's own browser settings and write down
-what the browser saw. No retry, no secret, nothing sent anywhere. Used by menu-look.yml only."""
+"""ADR-150, one-off, used by menu-look.yml only. No secret, nothing sent anywhere.
+  menu-look.py headers OUT       which of the scraper's forced headers does this browser reject? Own test page.
+  menu-look.py menu REJECTED URL open URL once without the headers listed in REJECTED and write down what came."""
 import asyncio
 import json
 import re
 import sys
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.metadata import version
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scraper-svc"))
+from scraper import browser as scraper_browser  # noqa: E402
 from scraper.browser import BrowserManager  # noqa: E402
 
 WAIT_S = 45  # the same as the live job
@@ -23,8 +27,7 @@ def short(url: str) -> str:
     return f"{p.scheme}://{p.netloc}{p.path}"[:200] + (f" [{op}]" if op else "")
 
 
-async def main(url: str, out: Path) -> None:
-    out.mkdir(parents=True, exist_ok=True)
+async def menu(url: str) -> None:
     log: list[dict] = []
     clock = asyncio.get_running_loop().time
     start = clock()
@@ -70,12 +73,71 @@ async def main(url: str, out: Path) -> None:
                     note("page", what=name, value=await asyncio.wait_for(page.evaluate(js), 10))
                 except Exception as exc:
                     note("page", what=name, error=f"{type(exc).__name__}: {exc}"[:600])
+
+
+FILES = {
+    "/": ("text/html", '<link rel="stylesheet" href="/a.css"><script src="/a.js"></script>'
+                       '<script src="http://localhost:8099/other-site.js"></script>'),
+    "/a.css": ("text/css", "body{color:red}"),
+    "/a.js": ("text/javascript", "window.own=1;fetch('/data.json').then(r=>r.json()).then(()=>window.asked=1)"),
+    "/other-site.js": ("text/javascript", "window.other=1"),
+    "/data.json": ("application/json", "{}"),
+}
+got: dict[str, dict] = {}
+
+
+class TestPage(BaseHTTPRequestHandler):
+    def do_GET(self):
+        got[self.path] = {k.lower(): v for k, v in self.headers.items()}
+        kind, body = FILES.get(self.path, ("text/plain", ""))
+        self.send_response(200)
+        self.send_header("content-type", kind)
+        self.send_header("content-length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body.encode())
+
+    def log_message(self, *_):
+        pass
+
+
+async def one_try(name: str, headers: dict) -> bool:
+    """True when the browser loads the test page with all its files while these headers are forced."""
+    scraper_browser._STEALTH_HEADERS = headers
+    got.clear()
+    failed: list[str] = []
+    async with BrowserManager(timeout=10000) as mgr:
+        browser = mgr._browser.version
+        async with mgr.new_page() as page:
+            page.on("requestfailed", lambda r: failed.append(f"{r.resource_type}: {r.failure}"))
             try:
-                (out / "page.html").write_text(await page.content(), encoding="utf-8")
-                await page.screenshot(path=str(out / "page.png"), timeout=10000)
+                await page.goto("http://127.0.0.1:8099/", wait_until="load")
+                await asyncio.sleep(0.5)
+                ran = await page.evaluate("[window.own, window.asked, window.other].map(Boolean)")
             except Exception as exc:
-                note("no-picture", error=f"{type(exc).__name__}: {exc}"[:300])
-    (out / "log.json").write_text(json.dumps(log, indent=1), encoding="utf-8")
+                ran, failed = [False] * 3, [f"{type(exc).__name__}: {exc}"[:300]]
+    sent = {path: {k: v for k, v in h.items() if k.startswith("sec-fetch")} for path, h in got.items()}
+    print(json.dumps({"try": name, "browser": browser, "loaded": all(ran), "failed": failed, "sent": sent}), flush=True)
+    return all(ran)
 
 
-asyncio.run(main(sys.argv[1], Path(sys.argv[2])))
+async def headers(out: Path) -> None:
+    server = ThreadingHTTPServer(("0.0.0.0", 8099), TestPage)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    forced = dict(scraper_browser._STEALTH_HEADERS)
+    await one_try("all, as the live job", forced)
+    await one_try("none", {})
+    rejected = [h for h, v in forced.items() if not await one_try(f"only {h}: {v}", {h: v})]
+    if not await one_try("all but the rejected", {h: v for h, v in forced.items() if h not in rejected}):
+        rejected = []  # not explained by single headers, so no menu is opened
+    print(json.dumps({"rejected": rejected}), flush=True)
+    out.write_text(json.dumps(rejected), encoding="utf-8")
+
+
+if sys.argv[1] == "headers":
+    asyncio.run(headers(Path(sys.argv[2])))
+else:
+    leave_out = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
+    if not leave_out:
+        sys.exit("The test page did not single out a header, so no menu is opened.")
+    scraper_browser._STEALTH_HEADERS = {h: v for h, v in scraper_browser._STEALTH_HEADERS.items() if h not in leave_out}
+    asyncio.run(menu(sys.argv[3]))
