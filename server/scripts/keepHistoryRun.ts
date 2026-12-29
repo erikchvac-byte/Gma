@@ -108,7 +108,7 @@ const COUNTIES = new Set(
     'Whatcom Whitman Yakima').split(' ').map((c) => c.replace('_', ' ')),
 )
 
-export interface CountyFigure { fiscalYear: number; county: string; figure: string; amount: number }
+export interface CountyFigure { fiscalYear: number; county: string; licence: string; figure: string; amount: number }
 
 const yearIn = (text: string): number | null => {
   const m = /(?:FY|fiscal year)\s*'?(\d{4}|\d{2})\b/i.exec(text)
@@ -117,12 +117,16 @@ const yearIn = (text: string): number | null => {
 
 export function parseCountySales(sheets: Sheet[], linkText: string): CountyFigure[] {
   const out: CountyFigure[] = []
+  const seen = new Set<string>()
   for (const sheet of sheets) {
     const top = sheet.rows.findIndex((r) => r.some((c) => /^county/i.test(c)))
     if (top < 0) continue
     const head = sheet.rows[top]
     const countyAt = head.findIndex((c) => /^county/i.test(c))
     const yearAt = head.findIndex((c) => /year/i.test(c))
+    // Above the table: "Privilege: | Retailer". Up to 2017 one file has a sheet for each kind of licence.
+    const licence = sheet.rows.slice(0, top).flat().filter(Boolean).join(' ').replace(/^priv\w*:?\s*/i, '') || 'not said'
+    const sums = new Map<number, number>()
     for (const row of sheet.rows.slice(top + 1)) {
       const county = (row[countyAt] ?? '').replace(/ county$/i, '').toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase())
       if (!COUNTIES.has(county)) continue
@@ -130,14 +134,27 @@ export function parseCountySales(sheets: Sheet[], linkText: string): CountyFigur
         const amount = Number((row[i] ?? '').replace(/[$,]/g, ''))
         if (i === countyAt || i === yearAt || !figure || !row[i] || !Number.isFinite(amount)) return
         const fiscalYear = (yearAt >= 0 ? yearIn(`FY ${(row[yearAt] ?? '').replace(/\D/g, '')}`) : null) ?? yearIn(figure) ?? yearIn(sheet.name) ?? yearIn(linkText)
-        if (fiscalYear) out.push({ fiscalYear, county, figure, amount })
+        if (!fiscalYear) return
+        const key = [fiscalYear, county, licence, figure].join('|')
+        if (seen.has(key)) throw new Error(`the state sales file has two figures for ${key}`)
+        seen.add(key)
+        sums.set(i, (sums.get(i) ?? 0) + amount)
+        out.push({ fiscalYear, county, licence, figure, amount })
       })
+    }
+    // The state's own total has to be the sum of what was read
+    const total = sheet.rows.slice(top + 1).find((r) => r.some((c) => /^(grand )?total$/i.test(c)))
+    for (const [i, sum] of sums) {
+      const stated = Number((total?.[i] || 'none').replace(/[$,]/g, ''))
+      if (Number.isFinite(stated) && Math.abs(stated - sum) > 1) {
+        throw new Error(`the state sales file [${sheet.name}] gives ${stated} as total for ${head[i]}, but its counties add up to ${sum}`)
+      }
     }
   }
   // Most of the 39 counties have stores. Fewer means the file is laid out in a way this doesn't know.
   if (new Set(out.map((f) => f.county)).size < 30) {
-    const seen = sheets.map((s) => `[${s.name}] ${s.rows.slice(0, 8).map((r) => r.join(' | ')).join(' // ')}`).join(' ')
-    throw new Error(`a new state sales file is laid out differently: ${seen.slice(0, 1500)}`)
+    const layout = sheets.map((s) => `[${s.name}] ${s.rows.slice(0, 8).map((r) => r.join(' | ')).join(' // ')}`).join(' ')
+    throw new Error(`a new state sales file is laid out differently: ${layout.slice(0, 1500)}`)
   }
   return out
 }
@@ -162,8 +179,8 @@ export async function keepStateSales(db: DatabaseSync, now: Date, fetch: Get = g
     try {
       const rows = parseCountySales(readXlsx(Buffer.from(bytes)), link.text)
       inTransaction(db, () => {
-        const add = db.prepare('INSERT OR REPLACE INTO county_sales VALUES(?, ?, ?, ?, ?)')
-        for (const r of rows) add.run(r.fiscalYear, r.county, r.figure, r.amount, link.url)
+        const add = db.prepare('INSERT OR REPLACE INTO county_sales VALUES(?, ?, ?, ?, ?, ?)')
+        for (const r of rows) add.run(r.fiscalYear, r.county, r.licence, r.figure, r.amount, link.url)
       })
       figures += rows.length
     } catch (err) {

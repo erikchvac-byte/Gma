@@ -97,7 +97,7 @@ For looking back later. All of it stands in `products.db`, no page reads it, and
 | `observation.potency_json` | THC, CBD and terpenes of a product at one price reading | The first price run with ADR-148 | Figures are as the store types them. Some stores give THC without THCA, so stores can't be compared with each other |
 | `store_reading` | How a store's menu was read in one price run | The same run | Pages missed when the menu doesn't say how many it has; anything before (counting `observation` rows per day gives the products, not the reason) |
 | `gas_price_week` | EIA's price of regular in Washington for one week | May 26, 2003 | The price at one pump or in one county |
-| `county_sales` | One figure for one county and fiscal year (July to June) | Fiscal 2015 | Single stores, towns, months or products. The state warns of possible errors |
+| `county_sales` | One figure for one county, fiscal year (July to June) and kind of licence. For what stores sold, use `licence = 'Retailer'` | Fiscal 2015 | Single stores, towns, months or products. The state warns of possible errors |
 
 `scripts/keepHistoryRun.ts` adds deals, gas and state sales after each price run, just before the copy. The
 price run itself writes the other two. `state_file` holds the state's files as they were downloaded.

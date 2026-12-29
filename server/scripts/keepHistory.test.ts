@@ -111,6 +111,34 @@ describe('state sales', () => {
     expect(() => parseCountySales([{ name: 'Sheet1', rows: [['Total', 'x']] }], 'FY2025')).toThrow('laid out differently: [Sheet1] Total | x')
   })
 
+  // The layout of the state's files up to 2017: a sheet for each kind of licence, and each county's name in capitals
+  const counties = ('ADAMS ASOTIN BENTON CHELAN CLALLAM CLARK COLUMBIA COWLITZ DOUGLAS FERRY FRANKLIN GRANT ISLAND JEFFERSON KING KITSAP KITTITAS KLICKITAT ' +
+    'LEWIS LINCOLN MASON OKANOGAN PACIFIC PIERCE SKAGIT SKAMANIA SNOHOMISH SPOKANE STEVENS THURSTON').split(' ').concat('SAN JUAN')
+  const sheet = (name: string, each: number, total = each * counties.length) => ({
+    name,
+    rows: [
+      ['Privilege:', name, '', ''],
+      ['County', 'Reporting Period', 'Total Sales', 'Excise Tax'],
+      ...counties.map((c) => [c, '07/01/2015 - 06/30/2016', String(each), '0']),
+      ['', 'Total', String(total), '0'],
+    ],
+  })
+
+  it('keeps apart what growers, makers and stores sold', () => {
+    const rows = parseCountySales([sheet('All', 30), sheet('Producer', 10), sheet('Retailer', 20)], 'Fiscal Year 2016 Sales and Excise Tax by County')
+    expect(rows).toHaveLength(31 * 3 * 2)
+    expect(rows.filter((r) => r.county === 'San Juan' && r.figure === 'Total Sales')).toEqual([
+      { fiscalYear: 2016, county: 'San Juan', licence: 'All', figure: 'Total Sales', amount: 30 },
+      { fiscalYear: 2016, county: 'San Juan', licence: 'Producer', figure: 'Total Sales', amount: 10 },
+      { fiscalYear: 2016, county: 'San Juan', licence: 'Retailer', figure: 'Total Sales', amount: 20 },
+    ])
+  })
+
+  it("stops when the counties don't add up to the state's own total, or a figure is there twice", () => {
+    expect(() => parseCountySales([sheet('Retailer', 20, 700)], 'Fiscal Year 2016')).toThrow('[Retailer] gives 700 as total for Total Sales, but its counties add up to 620')
+    expect(() => parseCountySales([sheet('Retailer', 20), sheet('Retailer', 20)], 'Fiscal Year 2016')).toThrow('two figures for 2016|Adams|Retailer|Total Sales')
+  })
+
   it('stops when the page no longer lists the files, and looks once a month', async () => {
     await expect(keepStateSales(db, new Date('2027-01-01'), async (url) => { expect(url).toBe(STATE_PAGE); return Buffer.from('<a href="/x.pdf">Sales</a>') })).rejects.toThrow('lists no sales by county')
   })

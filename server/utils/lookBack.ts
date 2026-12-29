@@ -31,15 +31,19 @@ CREATE TABLE IF NOT EXISTS state_file (      -- the state's own files, unchanged
 CREATE TABLE IF NOT EXISTS county_sales (    -- one figure from one of those files
   fiscalYear   INTEGER NOT NULL,             -- July 1 of the year before to June 30
   county       TEXT NOT NULL,
+  licence      TEXT NOT NULL,                -- All, Producer, Processor or Retailer: whose sales
   figure       TEXT NOT NULL,                -- the name of the column in the file
   amount       REAL NOT NULL,                -- dollars
   url          TEXT NOT NULL REFERENCES state_file(url),
-  PRIMARY KEY (fiscalYear, county, figure)
+  PRIMARY KEY (fiscalYear, county, licence, figure)
 );
 CREATE TABLE IF NOT EXISTS look_back_note (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `
 
 export function ensureLookBack(db: DatabaseSync): void {
+  // For one evening (Dec 28, 2026) this table did not say whose sales a figure was. It is read from state_file again.
+  if (db.prepare("SELECT 1 FROM pragma_table_info('county_sales') WHERE name = 'fiscalYear'").get() &&
+    !db.prepare("SELECT 1 FROM pragma_table_info('county_sales') WHERE name = 'licence'").get()) db.exec('DROP TABLE county_sales')
   db.exec(SCHEMA)
 }
 

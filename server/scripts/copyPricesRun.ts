@@ -235,7 +235,7 @@ function lookAtStateSales(db: DatabaseSync): void {
       console.log(`  [${s.name}] ${rows.length} rows: ${[...rows.slice(0, 5), '...', ...rows.slice(-2)].join(' // ').slice(0, 900)}`)
     }
   }
-  const totals = db.prepare('SELECT fiscalYear AS y, figure AS f, COUNT(*) AS n, SUM(amount) AS sum FROM county_sales GROUP BY y, f ORDER BY y, f')
+  const totals = db.prepare("SELECT fiscalYear AS y, licence || ' ' || figure AS f, COUNT(*) AS n, SUM(amount) AS sum FROM county_sales GROUP BY y, f ORDER BY y, f")
   for (const t of totals.all() as { y: number; f: string; n: number; sum: number }[]) console.log(`  ${t.y} ${t.f}: ${t.n} counties, ${Math.round(t.sum)}`)
 }
 
