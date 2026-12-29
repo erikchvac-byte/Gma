@@ -1765,7 +1765,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 **Testing**: `taskAlert.test.ts`; on Q it also closes the (transparent) window both ways.
 
 ### ADR-150: The deals job moves to Ubuntu 26.04 and Playwright 1.66.1, together
-**Status**: Taken back the same morning (2026-12-29). ADR-119, decision 1, holds again: `ubuntu-24.04` with Playwright 1.60.0. The first live run on the new setup read 1 of 17 Dutchie stores, although the version test, which opens only a test page, had passed. Do not switch again on that test alone.
+**Status**: Taken back the same morning (2026-12-29). ADR-119, decision 1, holds again: `ubuntu-24.04` with Playwright 1.60.0. The first live run on the new setup read none of the 16 stores with Dutchie menus, although the version test, which opens only a test page, had passed. Do not switch again on that test alone.
 **Date**: 2026-12-29
 **Context**: Since ADR-119 the deals job was held on `ubuntu-24.04`, because Playwright 1.60.0 cannot install its browser on Ubuntu 26.04. GitHub supports at most two finished Ubuntu releases at a time, so the older one goes away some day and the job would stop. The version test of 2026-12-26 passed with Playwright 1.66.1 on Ubuntu 26.04 and failed with 1.60.0 there. Asked whether to switch both, Erik said: "Do # 4 now".
 **Decision**:
@@ -1792,7 +1792,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 
 ## Change Log
 
-| 2026-12-29 | **ADR-150 — Ubuntu 26.04 with Playwright 1.66.1 tried for the deals job and taken back.** The version test passed, but the first live run read 1 of 17 Dutchie stores. |
+| 2026-12-29 | **ADR-150 — Ubuntu 26.04 with Playwright 1.66.1 tried for the deals job and taken back.** The version test passed, but the first live run read none of the 16 stores with Dutchie menus. |
 | 2026-12-28 | **ADR-149 — the warning window shows only real problems.** The monthly version test is silent unless something the site uses today fails, and the X counts as seen like OK. |
 | 2026-12-28 | **ADR-148 — five things are kept beside the prices.** Deals, strength, how each store was read, the gas price and the state's sales by county, all in `products.db` and its daily copy. Nothing on the site changes. |
 | 2026-12-28 | **ADR-147 — the price history is copied to Google Drive after every price run.** Checked before it counts; an empty or shrunken file never replaces a good copy. |

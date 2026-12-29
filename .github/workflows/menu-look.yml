@@ -1,0 +1,51 @@
+name: menu-look
+
+# ADR-150, one-off: why did the deals job read no Dutchie menu on Playwright 1.66.1 and Ubuntu 26.04?
+# Opens ONE store's menu ONCE per setup, the way scraper-svc does, and writes down what came back.
+# It uses no secret, sends nothing to the site and changes no file. To be removed after use.
+
+on:
+  push:
+    branches: [master]
+    paths: ['.github/workflows/menu-look.yml'] # runs when this file itself changes, and only then
+
+permissions:
+  contents: read
+
+concurrency:
+  group: menu-look
+  cancel-in-progress: false
+
+jobs:
+  look:
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - { id: old, os: ubuntu-24.04, playwright: 1.60.0 }
+          - { id: new-browser, os: ubuntu-24.04, playwright: 1.66.1 }
+          - { id: new-both, os: ubuntu-26.04, playwright: 1.66.1 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install the scraper with this Playwright
+        working-directory: scraper-svc
+        run: |
+          sed -i 's/^playwright==.*/playwright==${{ matrix.playwright }}/' requirements.txt
+          python -m pip install --quiet -r requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Open one menu once
+        run: python scripts/menu-look.py https://dutchie.com/embedded-menu/local-roots-everett-128th look
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: menu-look-${{ matrix.id }}
+          path: look
+          retention-days: 7
