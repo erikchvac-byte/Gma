@@ -61,7 +61,7 @@ describe('DealCard', () => {
     expect(screen.getByText('Alpha Greens')).toBeInTheDocument()
     // Arcade (ADR-041): distance and gas are two separate pink figures
     expect(byFullText('12.4 mi', '.gma-distance-pill')).toBeInTheDocument()
-    expect(byFullText('$3.63', '.gma-gas-line')).toBeInTheDocument()
+    expect(byFullText('Gas there and back: about $3.63', '.gma-gas-line')).toBeInTheDocument()
     // gas still renders exactly once (not duplicated onto a deal)
     expect(screen.getAllByText(/\$3\.63/)).toHaveLength(1)
   })
@@ -194,27 +194,29 @@ describe('DealCard', () => {
     expect(screen.queryByText(/left/)).not.toBeInTheDocument()
   })
 
-  it('reserves the gas-line slot (icon only, no cost) when gasCostText is null but a distance exists', () => {
+  it('shows no gas line without a gas cost: a pump alone says nothing (ADR-145)', () => {
     const { container } = render(
       <DealCard
         dispensary={makeDispensary({})}
         deals={[view({ type: 'daily', discountPct: 35, startTime: null, endTime: null }, 'Active today', null)]}
         gasCostText={null}
+        closestStoreText="10 miles farther than your closest store."
       />,
     )
 
-    expect(screen.getByText('35%')).toBeInTheDocument()
-    // distance pill still renders
     expect(byFullText('12.4 mi', '.gma-distance-pill')).toBeInTheDocument()
-    // ADR-090: the slot is reserved (icon present) so a cost resolving after first
-    // paint can't shift the deal grid — but it shows NO $ figure yet (Honest Math)
-    const gasLine = container.querySelector('.gma-gas-line')
-    expect(gasLine).not.toBeNull()
-    expect(gasLine?.querySelector('img')).not.toBeNull()
-    expect(gasLine?.textContent).not.toContain('$')
-    expect(container.textContent).not.toContain('to get there')
-    // guard against re-introducing the old "discount — gas" joined line
-    expect(container.textContent).not.toContain('—')
+    expect(container.querySelector('.gma-gas-line')).toBeNull()
+    // the comparison in miles needs no car
+    expect(screen.getByText('10 miles farther than your closest store.')).toBeInTheDocument()
+    expect(container.textContent).not.toContain('$')
+  })
+
+  it('puts the comparison with the closest store right under the gas line (ADR-145)', () => {
+    const text = '10 miles farther than your closest store, about $3.28 more in gas.'
+    const { container } = render(
+      <DealCard dispensary={makeDispensary({})} deals={[]} gasCostText="$4.92" closestStoreText={text} />,
+    )
+    expect(container.querySelector('.gma-gas-line')?.nextElementSibling).toHaveTextContent(text)
   })
 
   it('renders gas in the header (no "null% off") when a deal has no discount', () => {
@@ -228,7 +230,7 @@ describe('DealCard', () => {
 
     expect(screen.getByText('Mystery deal')).toBeInTheDocument()
     expect(byFullText('12.4 mi', '.gma-distance-pill')).toBeInTheDocument()
-    expect(byFullText('$1.80', '.gma-gas-line')).toBeInTheDocument()
+    expect(byFullText('Gas there and back: about $1.80', '.gma-gas-line')).toBeInTheDocument()
     expect(container.textContent).not.toContain('null')
     // no discount → no figure, no "% off"
     expect(container.textContent).not.toContain('%')
@@ -245,7 +247,7 @@ describe('DealCard', () => {
     )
 
     expect(byFullText('12.0 mi', '.gma-distance-pill')).toBeInTheDocument()
-    expect(byFullText('$1.80', '.gma-gas-line')).toBeInTheDocument()
+    expect(byFullText('Gas there and back: about $1.80', '.gma-gas-line')).toBeInTheDocument()
   })
 
   it('renders no description paragraph when a deal description was suppressed ("")', () => {
@@ -377,7 +379,7 @@ describe('DealCard', () => {
     expect(screen.getByText('Alpha Greens')).toBeInTheDocument()
     expect(screen.getByText('25%')).toBeInTheDocument()
     expect(byFullText('12.4 mi', '.gma-distance-pill')).toBeInTheDocument()
-    expect(byFullText('$3.63', '.gma-gas-line')).toBeInTheDocument()
+    expect(byFullText('Gas there and back: about $3.63', '.gma-gas-line')).toBeInTheDocument()
     expect(screen.queryByText(/left/)).not.toBeInTheDocument()
     expect(screen.queryByText(/AM|PM|close|Active today/)).not.toBeInTheDocument()
     expect(container.textContent).not.toContain('NaN')

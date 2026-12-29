@@ -25,7 +25,7 @@ describe('server/index.ts', () => {
 
     expect(content).toContain('void refreshGasPrice().catch(console.error)')
     expect(content).toMatch(/setInterval\([\s\S]*?refreshGasPrice\(\)[\s\S]*?REFRESH_INTERVAL_MS\)/)
-    expect(content).toContain('const REFRESH_INTERVAL_MS = 24 * 60 * 60 * 1000')
+    expect(content).toContain('const REFRESH_INTERVAL_MS = 6 * 60 * 60 * 1000')
   })
 
   // ADR-034 Goal C: the in-process setInterval scrape (ADR-010) was retired —

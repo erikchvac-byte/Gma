@@ -1,7 +1,7 @@
 // The light "Daylight" look of the app (ADR-042) for the server-rendered text pages (ADR-144): /store,
 // /stores, /compare, /price-index and /about. These pages don't load the app's stylesheet, so the values
 // they use stand here, under the names of client/src/styles/tokens.css. pageStyle.test.ts fails when one
-// of them, or the font link, no longer matches the app.
+// of them no longer matches the app.
 export const LIGHT_TOKENS = {
   '--bg': '#f7f6f3',
   '--surface': '#ffffff',
@@ -15,10 +15,11 @@ export const LIGHT_TOKENS = {
   '--font-head': "'Space Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif",
 } as const
 
-// Same address as in client/index.html, so a visitor who comes from a card already has the letters.
-// Loaded without holding up the page, as there (ADR-081).
+// The app's letters, loaded without holding up the page (ADR-081). `swap`, not the app's `optional`: with
+// `optional` a page whose letters came a moment late kept the plain ones until the next page, so some
+// pages looked different from others.
 export const FONT_CSS_URL =
-  'https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=optional'
+  'https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;700&display=swap'
 
 const tokenLines = Object.entries(LIGHT_TOKENS)
   .map(([name, value]) => `        ${name}: ${value};`)
@@ -53,6 +54,7 @@ export function pageStyleTags(extraCss = ''): string {
   return `<meta name="theme-color" content="${LIGHT_TOKENS['--bg']}" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preload" as="style" href="${FONT_CSS_URL}" />
     <link rel="stylesheet" href="${FONT_CSS_URL}" media="print" onload="this.media='all'" />
     <style>
       ${BASE_CSS}${extraCss === '' ? '' : `\n      ${extraCss}`}

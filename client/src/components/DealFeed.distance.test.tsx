@@ -81,7 +81,7 @@ describe('DealFeed — user-relative distance (CAP-2/CAP-3)', () => {
     const expected = formatGasCost(roundTripGasCost(miles, meta.gasPrice, mpg) as number)
     // figure renders across styled spans — normalize whitespace (as App.test does)
     const rendered = document.querySelector('.gma-gas-line')?.textContent?.replace(/\s+/g, ' ').trim()
-    expect(rendered).toBe(expected)
+    expect(rendered).toBe(`Gas there and back: about ${expected}`)
   })
 
   it('with a location but a store missing coords, shows no pill or gas for that store', () => {

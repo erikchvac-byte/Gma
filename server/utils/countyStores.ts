@@ -2,9 +2,11 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 // A runtime import from the client: the county pages must count miles exactly as the cards do, bridges
-// included (ADR-138, ADR-139). The other one is openHours.ts, for the hours (storeHours.ts, ADR-143).
-// Everything else the server takes from there is types.
+// included (ADR-138, ADR-139). The others are openHours.ts, for the hours (storeHours.ts, ADR-143), and
+// extraTrip.ts and gasCost.ts, for the extra miles and gas (countyRoute.ts, ADR-145). Everything else the
+// server takes from there is types.
 import { roadDistanceMiles } from '../../client/src/utils/distance.js'
+import { kingCountyMayBeCloser } from '../../client/src/utils/listArea.js'
 import { loadStoreDirectory, type DirectoryStore, type StoreDirectory } from './storeDirectory.js'
 
 // Which legal store is closest to each town (ADR-139). Towns are in server/data/towns.json: the point
@@ -64,13 +66,7 @@ export function closestStores(town: Town, stores: DirectoryStore[], count: numbe
     .slice(0, count)
 }
 
-// The list stops at the King County line. Where that line is closer than the store, a store on the
-// other side can be closer still. East of Monroe only US 2 crosses it, far from every town here.
-const KING_COUNTY_LINE_LAT = 47.777
-const KING_COUNTY_ROADS_LNG = -121.95
-
+// The list stops at the King County line, so for towns near it a store on the other side can be closer.
 export function mayBeCloserInKingCounty(town: Town, closestMiles: number): boolean {
-  if (town.county !== 'Snohomish' || town.lng > KING_COUNTY_ROADS_LNG) return false
-  if (town.lat <= KING_COUNTY_LINE_LAT) return true
-  return roadDistanceMiles(town.lat, town.lng, KING_COUNTY_LINE_LAT, town.lng) < closestMiles
+  return town.county === 'Snohomish' && kingCountyMayBeCloser(town.lat, town.lng, closestMiles)
 }

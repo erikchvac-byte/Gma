@@ -15,7 +15,7 @@ function App() {
   // Vehicle state and the settings-sheet toggle live here so the persistent
   // Header gear (above DealFeed's loading/error early-returns) and the bottom
   // sheet can share them; DealFeed consumes the resolved MPG as a prop.
-  const { mpg, label, setVehicle } = useVehicleMpg()
+  const { setVehicle, setCarType, ...vehicle } = useVehicleMpg()
   const [settingsOpen, setSettingsOpen] = useState(false)
   // One useLocation instance owns the location state; the first-run onboarding
   // step and the persistent top-of-feed bar both drive it (CAP-3).
@@ -51,9 +51,9 @@ function App() {
           onZipSubmit={setFromZip}
           onClear={clear}
         />
-        <VehicleBar mpg={mpg} label={label} onOpen={() => setSettingsOpen(true)} />
+        <VehicleBar vehicle={vehicle} onPickType={setCarType} onOpen={() => setSettingsOpen(true)} />
         <main>
-          <DealFeed mpg={mpg} location={location} />
+          <DealFeed mpg={vehicle.mpg} location={location} />
         </main>
         <DisclaimerFooter />
       </div>
@@ -68,8 +68,8 @@ function App() {
       <VehicleSelector
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
-        mpg={mpg}
-        label={label}
+        vehicle={vehicle}
+        onPickType={setCarType}
         onMpgChange={setVehicle}
       />
     </AgeGate>

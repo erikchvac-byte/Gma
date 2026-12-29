@@ -52,6 +52,7 @@ Feed-level metadata used for the gas cost and freshness.
 | `lastScraperRun` | `string` | ISO; advances only when a real deal push is accepted |
 | `gasPrice` | `number` | $/gal — EIA WA weekly regular (`refreshGasPrice`) |
 | `gasPriceUpdatedAt` | `string` | ISO of last gas refresh |
+| `gasPriceWeekOf` | `string` (optional) | Monday the price is for, as EIA states it (ADR-145). Older than 30 days → no gas anywhere (`currentGasPrice`) |
 
 ### `ApiDataResponse`
 `{ meta: Meta, dispensaries: Dispensary[], storeList?: StoreList }` — the `GET /api/data` payload. `StoreList` is `{ checkedOn, counties, stores: ListedStore[] }`, added at read time from the store list below (`server/utils/shortCards.ts`, ADR-137); `data.json` doesn't hold it.
@@ -72,7 +73,9 @@ The gas cost of the drive is computed client-side, never persisted. It is shown 
 driveCost = distanceMiles * 2 * (gasPrice / mpg)   // client/src/utils/gasCost.ts
 ```
 
-`gasPrice` comes from `Meta`; `mpg` comes ONLY from the user's vehicle, picked from fueleconomy.gov's list or typed while that list doesn't answer (`useVehicleMpg`, persisted in `localStorage`). The hardcoded national-average fallback was removed (ADR-003/013 retired) — with no vehicle selected there is no `mpg`, so no gas figure is shown (distance still shows). Gas needs BOTH a distance and a vehicle.
+`gasPrice` comes from `Meta`; `mpg` comes ONLY from the user: a kind of car with its typical MPG (`utils/carTypes.ts`, ADR-145; electric has none), or their vehicle, picked from fueleconomy.gov's list or typed while that list doesn't answer (`useVehicleMpg`, persisted in `localStorage`). The hardcoded national-average fallback was removed (ADR-003/013 retired) — with no vehicle selected there is no `mpg`, so no gas figure is shown (distance still shows). Gas needs BOTH a distance and a vehicle.
+
+Against the closest store (`client/src/utils/extraTrip.ts`, ADR-145): `miles - closestMiles` in whole miles, and the difference of the two gas costs. The county pages use the same functions with 25 MPG.
 
 ## Store list (`server/data/storeDirectory.json`, ADR-136)
 

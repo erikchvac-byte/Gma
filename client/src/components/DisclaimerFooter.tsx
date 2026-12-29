@@ -39,7 +39,8 @@ export default function DisclaimerFooter({ showWaWarning = WA_WARNING_ENABLED }:
         is not affiliated with any dispensary and sells nothing.
       </Notice>
       <Notice>
-        Gas costs are estimates based on average fuel prices and rated MPG.
+        Gas costs are estimates: average fuel prices, and the typical MPG of the kind of car you picked or the
+        MPG of your own car.
       </Notice>
       {/* Site-wide entity identity (spec-ai-search-about-faq): one quiet line,
           every page view, linking to the server-rendered /about entity page. */}

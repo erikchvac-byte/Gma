@@ -19,7 +19,8 @@ Returns the current deal feed. Reads `data/data.json` and strips expired/out-of-
   "meta": {
     "lastScraperRun": "2026-06-18T19:14:00.000Z",
     "gasPrice": 5.343,
-    "gasPriceUpdatedAt": "2026-06-17T12:00:00.000Z"
+    "gasPriceUpdatedAt": "2026-06-17T12:00:00.000Z",
+    "gasPriceWeekOf": "2026-06-15"
   },
   "dispensaries": [
     {

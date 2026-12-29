@@ -37,7 +37,7 @@ GET  /stores/:county                           -> countyRoute
 GET  /compare, /compare/:category[/:region]    -> compareRoute (also /compare/<region>)
 GET  /robots.txt, /sitemap.xml, /llms.txt      -> sitemapRoute
 prod: express.static(client/dist) + shellRoute for / and RegExp /^(?!\/api).*/
-boot: refreshGasPrice() now, then every 24h
+boot: refreshGasPrice() now, then every 6h
 ```
 
 The text pages (`/about`, `/price-index`, `/store`, `/stores`, `/compare`) share one light look, `utils/pageStyle.ts`, with the values of the app's `tokens.css` (ADR-144).

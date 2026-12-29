@@ -43,6 +43,27 @@ describe('GET /stores/<county> (ADR-139)', () => {
     expect(res.text).toContain('href="/stores/skagit-county"')
   })
 
+  it('says how much farther the next closest store is, in miles and gas (ADR-145)', () => {
+    const gas = { lastScraperRun: '', gasPrice: 4.06, gasPriceUpdatedAt: soon.toISOString(), gasPriceWeekOf: '2026-12-21' }
+    const text = plain(renderCountyHtml('Island', directory, loadTowns(), { now: soon, gas }))
+    // 8.2 and 11.3 miles: 3 more, so 6 there and back at 25 MPG and $4.06
+    expect(text).toContain(
+      'The next closest is The Kushery - Stanwood, Stanwood: 3 miles farther, about $1.00 more in gas at 25 MPG.',
+    )
+    expect(text).toContain('Kaleafa - Oak Harbor, Oak Harbor: about as far.')
+    expect(text).toContain("at $4.06 a gallon: Washington's average price of regular gas in the week of December 21, 2026")
+    expect(text).not.toMatch(/worth it/i)
+  })
+
+  it('has miles and no gas without a current gas price', () => {
+    const old = { lastScraperRun: '', gasPrice: 4.25, gasPriceUpdatedAt: '2026-06-09T00:00:00.000Z' }
+    for (const options of [{ now: soon }, { now: soon, gas: old }]) {
+      const text = plain(renderCountyHtml('Island', directory, loadTowns(), options))
+      expect(text).toContain('Stanwood: 3 miles farther.')
+      expect(text).not.toMatch(/\$|MPG|gallon/)
+    }
+  })
+
   it('links to the deals page only where there is one', async () => {
     const res = await request(app).get('/stores/skagit-county')
     expect(res.text).toContain('href="/store/happy-time-mt-vernon"')

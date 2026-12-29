@@ -51,6 +51,21 @@ describe('useVehicleMpg', () => {
     expect(result.current.label).toBeNull()
   })
 
+  it('keeps a picked kind of car, and an exact car replaces it (ADR-145)', () => {
+    const { result } = renderHook(() => useVehicleMpg())
+    act(() => result.current.setCarType('suv'))
+    expect(result.current).toMatchObject({ mpg: 22, label: 'SUV', carType: 'suv' })
+
+    const again = renderHook(() => useVehicleMpg()).result
+    expect(again.current).toMatchObject({ mpg: 22, label: 'SUV', carType: 'suv' })
+
+    act(() => again.current.setCarType('electric'))
+    expect(again.current).toMatchObject({ mpg: null, label: 'Electric', carType: 'electric' })
+
+    act(() => again.current.setVehicle(15, 'type:suv'))
+    expect(again.current).toMatchObject({ mpg: 15, label: 'type:suv', carType: null })
+  })
+
   describe('atomic pair validation', () => {
     it('returns null for both when mpg is valid but the label is corrupt', () => {
       localStorage.setItem(VEHICLE_MPG_KEY, '32')

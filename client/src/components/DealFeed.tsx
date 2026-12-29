@@ -26,7 +26,9 @@ import {
   type RotatingIconSrcs,
 } from '../utils/dealIconPools'
 import { formatCountdown, formatLastUpdated, formatTimeOfDay } from '../utils/formatTime'
-import { formatGasCost, isPositiveFinite, roundTripGasCost } from '../utils/gasCost'
+import { closestStoreLine, type ClosestStore } from '../utils/extraTrip'
+import { currentGasPrice, formatGasCost, isPositiveFinite, roundTripGasCost } from '../utils/gasCost'
+import { mayMissCloserStore } from '../utils/listArea'
 import { picksForCard } from '../utils/pickTypes'
 import { applyUserDistance } from '../utils/withUserDistance'
 import { roadDistanceMiles } from '../utils/distance'
@@ -34,7 +36,7 @@ import { openText, storeClock } from '../utils/openHours'
 import { storePageLinkText } from '../utils/storePage'
 import StaleIndicator from './StaleIndicator'
 import { Notice, SkeletonFeed } from './ui'
-import type { Deal, Dispensary, PriceDropPick, UserLocation } from '../types'
+import type { Deal, Dispensary, ListedStore, PriceDropPick, UserLocation } from '../types'
 
 interface DealFeedProps {
   // resolved vehicle MPG from App (already validated); null → no gas line
@@ -304,11 +306,35 @@ export default function DealFeed({ mpg = null, location = null }: DealFeedProps)
   const effectiveMpg = typeof mpg === 'number' && isPositiveFinite(mpg) ? mpg : null
   // Gas needs BOTH a distance (ADR-043: optional) AND a vehicle MPG; either
   // missing → null → no gas line. Distance still shows from distanceMiles alone.
+  const gasPrice = currentGasPrice(data.meta, now)
   const gasCostText = (distanceMiles: number | undefined): string | null => {
-    if (distanceMiles === undefined || effectiveMpg === null) return null
-    const cost = roundTripGasCost(distanceMiles, data.meta.gasPrice, effectiveMpg)
+    if (distanceMiles === undefined || effectiveMpg === null || gasPrice === null) return null
+    const cost = roundTripGasCost(distanceMiles, gasPrice, effectiveMpg)
     return cost === null ? null : formatGasCost(cost)
   }
+
+  // ADR-145: the closest store of the whole checked list, whatever the slider or the type buttons hide,
+  // and open or not. One that may have closed doesn't count. The miles are those its own card shows.
+  const milesById = new Map(located.map((d) => [d.id, d.distanceMiles]))
+  const milesTo = (store: ListedStore, from: UserLocation): number =>
+    milesById.get(store.id) ?? roadDistanceMiles(from.lat, from.lng, store.lat, store.lng)
+  const closest: ClosestStore | null =
+    location === null
+      ? null
+      : listed
+          .filter((store) => store.mayBeClosed !== true)
+          .map((store) => ({ id: store.id, miles: milesTo(store, location) }))
+          .reduce<ClosestStore | null>(
+            (best, { id, miles }) =>
+              best !== null && best.miles <= miles
+                ? best
+                : { id, miles, mayMissCloser: mayMissCloserStore(location.lat, location.lng, miles) },
+            null,
+          )
+  const closestStoreText = (id: string, miles: number | undefined): string | null =>
+    closest === null || miles === undefined
+      ? null
+      : closestStoreLine({ id, miles }, closest, gasPrice, effectiveMpg)
 
   // One list, nearest first, deal cards and short cards mixed (Erik, 2026-12-28). The sort is stable:
   // without a location the deal cards stay first, and at equal miles the deal card comes first.
@@ -321,6 +347,7 @@ export default function DealFeed({ mpg = null, location = null }: DealFeedProps)
           dispensary={dispensary}
           deals={views}
           gasCostText={gasCostText(dispensary.distanceMiles)}
+          closestStoreText={closestStoreText(dispensary.id, dispensary.distanceMiles)}
           rotatingIconSrcs={rotatingByStore[storeIndex]}
           picks={picks}
           pricesAsOf={pricesAsOf}
@@ -338,6 +365,8 @@ export default function DealFeed({ mpg = null, location = null }: DealFeedProps)
           milesText={
             miles === undefined ? null : `${store.approximate === true ? 'about ' : ''}${miles.toFixed(1)} mi`
           }
+          gasCostText={gasCostText(miles)}
+          closestStoreText={closestStoreText(store.id, miles)}
           openText={openById.get(store.id) ?? null}
           checkedText={checkedDate(data.storeList?.checkedOn ?? '')}
           hasPage={pageIds.has(store.id)}
@@ -392,6 +421,17 @@ export default function DealFeed({ mpg = null, location = null }: DealFeedProps)
           ))}{' '}
           counties. Miles are estimates. To Whidbey and Camano Island they go over the bridges, not by
           ferry.
+        </Notice>
+      )}
+      {location !== null && effectiveMpg !== null && (
+        <Notice variant="muted">
+          {gasPrice === null
+            ? 'There is no current gas price right now, so gas costs are left out.'
+            : `Gas is counted at ${formatGasCost(gasPrice)} a gallon, Washington's average for regular${
+                checkedDate(data.meta.gasPriceWeekOf ?? '') === ''
+                  ? ''
+                  : ` in the week of ${checkedDate(data.meta.gasPriceWeekOf ?? '')}`
+              } (U.S. Energy Information Administration).`}
         </Notice>
       )}
       {lastUpdated !== '' && (

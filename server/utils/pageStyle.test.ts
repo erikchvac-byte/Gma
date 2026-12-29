@@ -31,7 +31,14 @@ describe('pageStyle', () => {
       const inApp = new RegExp(`^\\s*${name}:\\s*([^;]+);`, 'm').exec(tokensCss)?.[1]
       expect(inApp, name).toBe(value)
     }
-    expect(indexHtml).toContain(`href="${FONT_CSS_URL}"`)
+    for (const family of ['Space+Grotesk', 'Plus+Jakarta+Sans']) {
+      expect(indexHtml).toContain(`family=${family}`)
+      expect(FONT_CSS_URL).toContain(`family=${family}`)
+    }
+  })
+
+  it('always ends up with the letters of the app, also when they come late', () => {
+    expect(FONT_CSS_URL).toMatch(/&display=swap$/)
   })
 
   it('is easy to read: at least 4.5 to 1 for every text color on both backgrounds (WCAG AA)', () => {

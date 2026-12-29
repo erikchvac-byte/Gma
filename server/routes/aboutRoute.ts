@@ -67,9 +67,10 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: 'What does "worth the drive" mean?',
     answer:
-      'A deal is worth the drive when the savings outweigh the cost of getting there. Gmas List ' +
-      'compares the discount against your travel distance, estimated fuel cost, and convenience ' +
-      'so you can judge whether the trip makes sense for you.',
+      'A deal is worth the drive when the savings outweigh the cost of getting there. Next to the ' +
+      'deals, Gmas List shows how far each store is, about what the gas costs there and back, and how ' +
+      'many more miles and dollars that is than going to your closest store. It gives no verdict: ' +
+      'you judge whether the trip makes sense for you.',
   },
   {
     question: 'Where does Gmas List get its information?',

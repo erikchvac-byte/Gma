@@ -57,6 +57,16 @@ describe('refreshGasPrice', () => {
     expect(file.meta.gasPriceUpdatedAt).toBe(new Date(updatedAt).toISOString())
   })
 
+  it('keeps the week the price is for, and drops an old one when none comes (ADR-145)', async () => {
+    mockedGet.mockResolvedValue({ data: { response: { data: [{ value: '4.060', period: '2026-12-21' }] } } })
+    await refreshGasPrice(dataPath)
+    expect(fileNow().meta).toMatchObject({ gasPrice: 4.06, gasPriceWeekOf: '2026-12-21' })
+
+    mockedGet.mockResolvedValue({ data: { response: { data: [{ value: 4.1, period: 'last week' }] } } })
+    await refreshGasPrice(dataPath)
+    expect(fileNow().meta).not.toHaveProperty('gasPriceWeekOf')
+  })
+
   it('passes the rest of the file through untouched and leaves no tmp file', async () => {
     mockedGet.mockResolvedValue(eiaBody(4.439))
 

@@ -156,7 +156,7 @@ describe('DealFeed', () => {
     // Bravo card header: cyan distance pill + cyan gas line (5 mi × 2 ×
     // 4.1/28 = $1.46); all three of its deals are grouped inside, in sort order
     expect(within(items[0]).getByText(hasText('5.0 mi'), { selector: '.gma-distance-pill' })).toBeInTheDocument()
-    expect(within(items[0]).getByText(hasText('$1.46'), { selector: '.gma-gas-line' })).toBeInTheDocument()
+    expect(within(items[0]).getByText(hasText('Gas there and back: about $1.46'), { selector: '.gma-gas-line' })).toBeInTheDocument()
     expect(within(items[0]).getAllByText(/\$1\.46/)).toHaveLength(1)
     expect(within(items[0]).getByText('30%')).toBeInTheDocument()
     expect(within(items[0]).getByText('8:00 PM – 11:30 PM')).toBeInTheDocument()
@@ -208,9 +208,9 @@ describe('DealFeed', () => {
 
     // each store's header carries its own distance pill + gas line
     expect(screen.getByText(hasText('12.4 mi'), { selector: '.gma-distance-pill' })).toBeInTheDocument()
-    expect(screen.getByText(hasText('$3.63'), { selector: '.gma-gas-line' })).toBeInTheDocument()
+    expect(screen.getByText(hasText('Gas there and back: about $3.63'), { selector: '.gma-gas-line' })).toBeInTheDocument()
     expect(screen.getByText(hasText('5.0 mi'), { selector: '.gma-distance-pill' })).toBeInTheDocument()
-    expect(screen.getByText(hasText('$1.46'), { selector: '.gma-gas-line' })).toBeInTheDocument()
+    expect(screen.getByText(hasText('Gas there and back: about $1.46'), { selector: '.gma-gas-line' })).toBeInTheDocument()
   })
 
   it('shows no gas line when no vehicle mpg is provided, but keeps the distance pill', () => {
@@ -223,13 +223,9 @@ describe('DealFeed', () => {
     })
     render(<DealFeed />)
 
-    // CAP-4: the hardcoded national-average MPG was removed — no vehicle → no gas
-    // FIGURE (Honest Math). But the slot is reserved with its icon (ADR-090) so a
-    // cost resolving later can't shift the deal grid; distance still shows too.
+    // no vehicle → no gas line (Honest Math, ADR-055; no pump alone, ADR-145); distance still shows
     const item = screen.getByRole('listitem')
-    const gasLine = item.querySelector('.gma-gas-line')
-    expect(gasLine).not.toBeNull()
-    expect(gasLine?.textContent).not.toContain('$')
+    expect(item.querySelector('.gma-gas-line')).toBeNull()
     expect(within(item).getByText(hasText('5.0 mi'), { selector: '.gma-distance-pill' })).toBeInTheDocument()
   })
 
@@ -244,7 +240,7 @@ describe('DealFeed', () => {
     render(<DealFeed mpg={20} />)
 
     // 5 mi × 2 × 4.1/20 = $2.05
-    expect(screen.getByText(hasText('$2.05'), { selector: '.gma-gas-line' })).toBeInTheDocument()
+    expect(screen.getByText(hasText('Gas there and back: about $2.05'), { selector: '.gma-gas-line' })).toBeInTheDocument()
   })
 
   it('drops deals that ended earlier today (startTime-aware expiry)', () => {
@@ -345,7 +341,7 @@ describe('DealFeed', () => {
     expect(within(item).getByText('malformed HH')).toBeInTheDocument()
     expect(within(item).getByText('10%')).toBeInTheDocument()
     expect(within(item).getByText(hasText('5.0 mi'), { selector: '.gma-distance-pill' })).toBeInTheDocument()
-    expect(within(item).getByText(hasText('$1.46'), { selector: '.gma-gas-line' })).toBeInTheDocument()
+    expect(within(item).getByText(hasText('Gas there and back: about $1.46'), { selector: '.gma-gas-line' })).toBeInTheDocument()
     expect(within(item).queryByText(/left/)).not.toBeInTheDocument()
     expect(within(item).queryByText(/AM|PM|close|Active today/)).not.toBeInTheDocument()
     expect(item.textContent).not.toContain('NaN')

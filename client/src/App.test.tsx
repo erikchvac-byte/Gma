@@ -6,7 +6,7 @@ import type { ApiDataResponse } from './types'
 const meta = {
   lastScraperRun: '2026-06-10T07:45:00',
   gasPrice: 4.1,
-  gasPriceUpdatedAt: '2026-06-10T07:00:00',
+  gasPriceUpdatedAt: new Date().toISOString(),
 }
 
 const emptyPayload: ApiDataResponse = { meta, dispensaries: [] }
@@ -112,8 +112,8 @@ describe('App', () => {
     vi.stubGlobal('fetch', routeFetch(emptyPayload))
     render(<App />)
 
-    // no vehicle set → the bar shows the labeled "Set" control (CAP-5)
-    const setBtn = screen.getByRole('button', { name: 'Set' })
+    // no vehicle set → the bar offers the four kinds, and the sheet for an exact car (ADR-145)
+    const setBtn = screen.getByRole('button', { name: 'Exact car' })
     setBtn.focus() // browsers focus a button on click; jsdom does not, so do it explicitly
     fireEvent.click(setBtn)
 
@@ -130,17 +130,12 @@ describe('App', () => {
     vi.stubGlobal('fetch', routeFetch(oneDispensary, 20))
     render(<App />)
 
-    // location set → distance pill shows; no vehicle yet → the gas-line SLOT is
-    // reserved (icon) but carries NO cost figure. ADR-090 reserves it so a cost
-    // resolving after first paint can't shift the deal grid; Honest Math keeps the
-    // $ out until it's real (the 28-MPG national default was removed, CAP-4).
+    // location set → distance pill shows; no vehicle yet → no gas line (Honest Math)
     expect(await screen.findByText('30%')).toBeInTheDocument()
     expect(document.querySelector('.gma-distance-pill')).not.toBeNull()
-    const gasLine = document.querySelector('.gma-gas-line')
-    expect(gasLine).not.toBeNull()
-    expect(gasLine?.textContent).not.toContain('$')
+    expect(document.querySelector('.gma-gas-line')).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Set' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Exact car' }))
     await screen.findByRole('option', { name: '2019' })
     fireEvent.change(screen.getByLabelText('Year'), { target: { value: '2019' } })
     await screen.findByRole('option', { name: 'Toyota' })
@@ -151,10 +146,40 @@ describe('App', () => {
     // a gas line now appears (exact value depends on the user-relative distance,
     // covered in distance/gasCost unit tests); selection persists, sheet closes
     expect(
-      await screen.findByText(matchesText(/^\$\d+\.\d{2}$/), { selector: '.gma-gas-line' }),
+      await screen.findByText(matchesText(/^Gas there and back: about \$\d+\.\d{2}$/), { selector: '.gma-gas-line' }),
     ).toBeInTheDocument()
     expect(localStorage.getItem('gma_vehicle_mpg')).toBe('20')
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('shows gas after one tap on a kind of car, with the car list down (ADR-145)', async () => {
+    seedConfirmedWithLocation()
+    const working = routeFetch(oneDispensary)
+    const fetchMock = vi.fn((input: RequestInfo | URL) =>
+      String(input).includes('fueleconomy') ? Promise.reject(new TypeError('Failed to fetch')) : working(input),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    render(<App />)
+    await screen.findByText('Alpha Greens')
+    const gas = () => Number(document.querySelector('.gma-gas-line')?.textContent?.match(/\$(\d+\.\d\d)/)?.[1])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Truck' }))
+    expect(screen.getByText('Truck · about 18 MPG')).toBeInTheDocument()
+    const truck = gas()
+    expect(truck).toBeGreaterThan(0)
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('fueleconomy'))).toBe(false)
+
+    // Change → another kind, from the sheet
+    fireEvent.click(within(screen.getByRole('region', { name: 'Your vehicle' })).getByRole('button', { name: 'Change' }))
+    expect(screen.getByRole('button', { name: 'Truck' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Car' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(gas()).toBeCloseTo((truck * 18) / 28, 1)
+
+    fireEvent.click(within(screen.getByRole('region', { name: 'Your vehicle' })).getByRole('button', { name: 'Change' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Electric' }))
+    expect(screen.getByText('Electric · no gas')).toBeInTheDocument()
+    expect(document.querySelector('.gma-gas-line')).toBeNull()
   })
 
   it('changes a saved car and every gas cost while the car list is down (ADR-130)', async () => {
@@ -192,7 +217,7 @@ describe('App', () => {
     vi.stubGlobal('fetch', routeFetch(oneDispensary))
     render(<App />)
 
-    const gas = await screen.findByText(matchesText(/^\$\d+\.\d{2}$/), { selector: '.gma-gas-line' })
+    const gas = await screen.findByText(matchesText(/^Gas there and back: about \$\d+\.\d{2}$/), { selector: '.gma-gas-line' })
     expect(gas).toBeInTheDocument()
   })
 })

@@ -73,8 +73,8 @@ export default function LocationOnboarding({
           Where are you?
         </h1>
         <p style={contextStyle}>
-          Set your location and every deal shows how far the store is — and what the round trip
-          costs in gas. Skip it and you&apos;ll still see all the deals, just no distances.
+          Set your location and every store shows how far it is. Pick your car too, and you see what the
+          round trip costs in gas. Skip it and you&apos;ll still see all the deals, just no distances.
         </p>
         <LocationInput status={status} onUseGps={onUseGps} onZipSubmit={onZipSubmit} />
         <Button variant="ghost" block onClick={onSkip}>

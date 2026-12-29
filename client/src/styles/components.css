@@ -395,14 +395,17 @@ article.gma-card::before {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-body);
+}
+.gma-gas-line__cost {
   font-family: var(--font-mono);
   font-size: 15px;
   color: var(--accent);
   font-variant-numeric: tabular-nums slashed-zero;
-  /* hold the icon's height even before the icon paints, so the slot is reserved
-     whether the cost has resolved yet or not — no deal-grid reflow (ADR-090). */
-  min-height: 40px;
 }
+/* this trip against the closest store (ADR-145) */
+.gma-dealcard__closest { margin: 0; font-size: var(--text-sm); color: var(--text-body); }
 
 /* status row — urgency lives here (ADR-009: reports time, never a verdict) */
 .gma-dealcard__status {
@@ -752,6 +755,15 @@ article.gma-card::before {
   justify-content: space-between;
   gap: var(--space-3);
 }
+/* four kinds of car side by side, 44px high (ADR-145) */
+.gma-car-types {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  gap: var(--space-2);
+}
+.gma-car-types .gma-btn { padding-inline: var(--space-1); font-size: var(--text-sm); }
+.gma-car-types .gma-btn[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); }
+.gma-vehicle-bar .gma-car-types { margin-top: var(--space-2); }
 .gma-vehicle-bar__label {
   display: inline-flex;
   align-items: center;
@@ -818,6 +830,7 @@ article.gma-card::before {
   color: var(--text-body);
 }
 .gma-storecard__address { font-style: normal; overflow-wrap: anywhere; }
+.gma-storecard__trip { margin: 0; }
 .gma-storecard__facts { margin: 0; display: grid; gap: var(--space-1); }
 .gma-storecard__facts > div { display: flex; gap: var(--space-2); }
 .gma-storecard__facts dt { color: var(--text-muted); }

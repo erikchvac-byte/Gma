@@ -19,8 +19,10 @@ export interface DealCardProps {
   // all of this store's active deals, already sorted; rendered in one card
   deals: DealView[]
   // pre-formatted '$X.XX' from gasCost.ts; per-store (the trip), shown once.
-  // null → distance-only trip chip
+  // null → no gas line
   gasCostText: string | null
+  // ADR-145: this trip against the closest store, a whole sentence. null → no line
+  closestStoreText?: string | null
   // rotation-pool srcs for this card's rotating glyphs (edible, bud), one per
   // occurrence in block reading order (assigned feed-wide by DealFeed so the
   // no-repeat cycle spans cards). Consumed in order; underflow falls back to
@@ -50,7 +52,7 @@ function isLinkableUrl(url: string): boolean {
 
 // Purely presentational: receives data and computed values as props.
 // No fetching, no intervals, no hooks.
-export default function DealCard({ dispensary, deals, gasCostText, rotatingIconSrcs = {}, picks = [], pricesAsOf = null, openText = null, pageLinkText = null }: DealCardProps) {
+export default function DealCard({ dispensary, deals, gasCostText, closestStoreText = null, rotatingIconSrcs = {}, picks = [], pricesAsOf = null, openText = null, pageLinkText = null }: DealCardProps) {
   // next unconsumed pool src per family; render-scoped so every render replays
   // the same assignment (the srcs themselves are stable — DealFeed derives them
   // from a per-mount seed)
@@ -137,20 +139,17 @@ export default function DealCard({ dispensary, deals, gasCostText, rotatingIconS
             </div>
           )}
         </div>
-        {/* gas line — the icon slot renders whenever the store has a distance, so a
-            round-trip cost that resolves a beat AFTER first paint (vehicle/fuel-price
-            async) fills in the text without shifting the deal grid below it. That
-            deal-grid reflow was 100% of past-gate mobile CLS once the font FOUT was
-            fixed (ADR-090). Suppressed only when there's no distance at all — no trip
-            to price, so no gas line ever appears and there's nothing to reserve. When
-            present-but-unresolved the icon shows alone; it asserts no cost (Honest
-            Math), and its fixed 40px box holds the height whether or not $-text is in. */}
-        {distanceText !== null && (
+        {/* the trip: its gas, then how it compares with the closest store (ADR-145). Both come with the
+            first render of the card, so no room is kept for them */}
+        {gasCostText !== null && (
           <span className="gma-gas-line">
             <img src={gasPumpArt} alt="" width={40} height={40} className="gma-gas-line__icon" />
-            {gasCostText}
+            <span>
+              Gas there and back: about <span className="gma-gas-line__cost">{gasCostText}</span>
+            </span>
           </span>
         )}
+        {closestStoreText !== null && <p className="gma-dealcard__closest">{closestStoreText}</p>}
         {/* product boxes (ADR-131) — below the gas line, and right under the header when no location is
             set and there is no gas line */}
         <DropBoxes storeName={dispensary.name} picks={picks} pricesAsOf={pricesAsOf} />

@@ -14,7 +14,7 @@ describe('DisclaimerFooter', () => {
   it('always renders the gas-estimate qualifier', () => {
     render(<DisclaimerFooter />)
     expect(
-      screen.getByText(/Gas costs are estimates based on average fuel prices and rated MPG/i),
+      screen.getByText(/Gas costs are estimates: average fuel prices, and the typical MPG/i),
     ).toBeInTheDocument()
   })
 

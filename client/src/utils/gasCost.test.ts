@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { roundTripGasCost, formatGasCost } from './gasCost'
+import { currentGasPrice, formatGasCost, roundTripGasCost } from './gasCost'
 
 describe('roundTripGasCost', () => {
   it('computes the default-MPG matrix case: distance 5, gasPrice 4.1, mpg 28 → $1.46', () => {
@@ -54,5 +54,24 @@ describe('formatGasCost', () => {
     expect(formatGasCost(2.05)).toBe('$2.05')
     expect(formatGasCost(3.6315)).toBe('$3.63')
     expect(formatGasCost(0)).toBe('$0.00')
+  })
+})
+
+describe('currentGasPrice (ADR-145)', () => {
+  const now = new Date('2026-12-28T12:00:00Z')
+  const meta = { lastScraperRun: '', gasPrice: 4.06, gasPriceUpdatedAt: '2026-12-28T06:00:00.000Z' }
+
+  it('gives the price while it is current', () => {
+    expect(currentGasPrice({ ...meta, gasPriceWeekOf: '2026-12-21' }, now)).toBe(4.06)
+    expect(currentGasPrice(meta, now)).toBe(4.06)
+  })
+
+  it.each([
+    ['too old', { ...meta, gasPriceUpdatedAt: '2026-06-09T00:00:00.000Z' }],
+    ['fetched today, but for an old week', { ...meta, gasPriceWeekOf: '2026-10-05' }],
+    ['a date that can not be read', { ...meta, gasPriceUpdatedAt: 'soon' }],
+    ['no price', { ...meta, gasPrice: 0 }],
+  ])('gives none when it is %s', (_why, bad) => {
+    expect(currentGasPrice(bad, now)).toBeNull()
   })
 })

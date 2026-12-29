@@ -1,41 +1,49 @@
 import { render, screen, fireEvent } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
 import VehicleBar from './VehicleBar'
+import type { Vehicle } from '../utils/carTypes'
+
+const none: Vehicle = { mpg: null, label: null, carType: null }
+const camry: Vehicle = { mpg: 32, label: '2019 Toyota Camry', carType: null }
+
+function renderBar(vehicle: Vehicle) {
+  const onOpen = vi.fn()
+  const onPickType = vi.fn()
+  render(<VehicleBar vehicle={vehicle} onPickType={onPickType} onOpen={onOpen} />)
+  return { onOpen, onPickType }
+}
 
 describe('VehicleBar', () => {
-  it('shows a labeled CTA when no vehicle is set', () => {
-    render(<VehicleBar mpg={null} label={null} onOpen={vi.fn()} />)
+  it('offers the four kinds of car in place when none is set (ADR-145)', () => {
+    const { onPickType } = renderBar(none)
 
     expect(screen.getByRole('region', { name: 'Your vehicle' })).toBeInTheDocument()
-    expect(screen.getByText('Set your vehicle for gas costs')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Set' })).toBeInTheDocument()
+    expect(screen.getByText('Pick your car to see the gas for each trip')).toBeInTheDocument()
+    const kinds = screen.getByRole('group', { name: 'Kind of car' })
+    expect([...kinds.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Car', 'SUV', 'Truck', 'Electric'])
+
+    fireEvent.click(screen.getByRole('button', { name: 'SUV' }))
+    expect(onPickType).toHaveBeenCalledExactlyOnceWith('suv')
   })
 
-  it('shows the vehicle label and MPG summary when a vehicle is set', () => {
-    render(<VehicleBar mpg={32} label="2019 Toyota Camry" onOpen={vi.fn()} />)
+  it.each<[string, Vehicle]>([
+    ['2019 Toyota Camry · 32 MPG', camry],
+    ['SUV · about 22 MPG', { mpg: 22, label: 'SUV', carType: 'suv' }],
+    ['Electric · no gas', { mpg: null, label: 'Electric', carType: 'electric' }],
+  ])('is one line, "%s", once a car is set', (text, vehicle) => {
+    renderBar(vehicle)
 
-    expect(screen.getByText('2019 Toyota Camry · 32 MPG')).toBeInTheDocument()
+    expect(screen.getByText(text)).toBeInTheDocument()
+    expect(screen.queryByRole('group')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Change' })).toBeInTheDocument()
-    expect(screen.queryByText('Set your vehicle for gas costs')).not.toBeInTheDocument()
   })
 
-  it('falls back to the CTA when the stored pair is incomplete (no half-state)', () => {
-    // useVehicleMpg returns both-or-neither; a lone mpg without a label is null/null
-    render(<VehicleBar mpg={null} label="orphan label" onOpen={vi.fn()} />)
-    expect(screen.getByText('Set your vehicle for gas costs')).toBeInTheDocument()
-  })
-
-  it('calls onOpen when the control is activated (CTA state)', () => {
-    const onOpen = vi.fn()
-    render(<VehicleBar mpg={null} label={null} onOpen={onOpen} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Set' }))
-    expect(onOpen).toHaveBeenCalledOnce()
-  })
-
-  it('calls onOpen when the control is activated (set state)', () => {
-    const onOpen = vi.fn()
-    render(<VehicleBar mpg={32} label="2019 Toyota Camry" onOpen={onOpen} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Change' }))
+  it.each<[string, Vehicle]>([
+    ['Exact car', none],
+    ['Change', camry],
+  ])('"%s" opens the sheet', (name, vehicle) => {
+    const { onOpen } = renderBar(vehicle)
+    fireEvent.click(screen.getByRole('button', { name }))
     expect(onOpen).toHaveBeenCalledOnce()
   })
 })

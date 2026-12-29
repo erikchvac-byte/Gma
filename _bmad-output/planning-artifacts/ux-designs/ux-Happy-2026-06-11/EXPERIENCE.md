@@ -33,7 +33,7 @@ The product answers one question — "is this deal worth the drive, right now?" 
 | Age gate | First load (no `gma_age_confirmed`) | 21+ attestation with confirm + returnable decline; blocks all deal content (FR-13) |
 | Header | Persistent after the gate | `gmas list` wordmark (page `h1`) + entry to vehicle settings (gear) |
 | Deal feed | Default surface after the gate | Distance filter + sorted store cards (up to five product boxes, then the store's Active Deals) + footnote lines (FR-1…FR-6) |
-| Vehicle settings sheet | Header gear icon | Optional Year → Make → Model precision mode (FR-8) |
+| Vehicle settings sheet | "Change" or "Exact car" in the vehicle bar | Four kinds of car (ADR-145), or Year → Make → Model (FR-8) |
 
 One column, one modal layer: the sheet (or the gate) is the only thing that ever sits above the feed — modal stacks never go two deep.
 
@@ -55,13 +55,13 @@ Microcopy only — brand voice and aesthetic posture live in `DESIGN.md`. Plain,
 | Load error | "Couldn't load deals. Please try again later." | Raw error text, status codes, "Oops!" |
 | Stale sources | "2 sources unavailable" / "1 source unavailable" | Warning banners, icons, alarm color |
 | Freshness | "Last updated Jun 10, 7:45 AM" (pinned en-US format, ADR-022) | Relative spin ("Fresh as of…") |
-| Discount Display | "30% off" in the deal row; "$1.46" once in the gas line under the store name (ADR-040) | "You could save up to 30%!" / any net-savings figure |
+| Discount Display | "30% off" in the deal row; "Gas there and back: about $1.46" once under the store name (ADR-040, ADR-145) | "You could save up to 30%!" / any net-savings figure |
 | Countdown | "24 min left" / "1 hr 36 min left" | "Hurry!" / "Ending soon!" |
 | Window ladder (ADR-023) | "9:00 PM – 11:30 PM" / "9:00 PM – close" / "Until 11:30 PM" / "Active today" | Invented windows for malformed data |
 | Distance filter | Label "Within", value "25 miles" (singular "1 mile"), ticks "1 mi" / "50 mi" | "Deals near you!" |
-| Sheet explainer | "Set it once for exact gas math. Skip it and we use the national average (28 MPG)." | Pressure to configure |
-| Vehicle resolved | "Estimated 32 MPG — gas cost will use your vehicle." | Celebration copy |
-| Disclaimer footer (persistent, below the footnotes) | "Deals are set by each retailer and may change without notice — verify in store. Gma's Helper is not affiliated with any dispensary and sells nothing. Gas costs are estimates based on average fuel prices and rated MPG." A reserved slot follows for WA mandatory-warning text, pending counsel. | Legalese walls, popups, burying it off-surface |
+| Sheet explainer | "Pick the kind of car for a typical figure, or your exact car. Without one we show the miles but no gas cost." (ADR-145) | Pressure to configure |
+| Vehicle resolved | "SUV · about 22 MPG", "2019 Toyota Camry · 32 MPG", "Electric · no gas" (ADR-145) | Celebration copy |
+| Disclaimer footer (persistent, below the footnotes) | "Deals are set by each retailer and may change without notice — verify in store. Gma's Helper is not affiliated with any dispensary and sells nothing. Gas costs are estimates: average fuel prices, and the typical MPG of the kind of car you picked or the MPG of your own car." A reserved slot follows for WA mandatory-warning text, pending counsel. | Legalese walls, popups, burying it off-surface |
 
 ## Component Patterns
 
@@ -81,7 +81,7 @@ Behavioral. Visual specs live in `DESIGN.md → Components`.
 | Stale source line (Notice muted) | Below the feed | Count derives from the **full API array, radius-independent** (a stale source 40 miles out still counts at any slider setting); strict `stale === true` predicate drives both omission and count so they can't disagree; renders nothing at 0 or non-integer (ADR-026). |
 | Header | Persistent | Sticky at top. The lowercase `gmas list` wordmark (Space Grotesk + teal set-dot) is the page's only `h1` and is static (no home navigation — there is nowhere else to go). The scroll container sets `scroll-padding-top` (header height + 8px) so backward tabbing never hides a focused element under the sticky header (2.4.11). |
 | Age gate | First load | Two-option gate (ADR-036, builds on ADR-035's decline; supersedes ADR-021): confirm + **returnable** decline ("No, take me back" → "Come back at 21" out-state with a "Go back" return to ask). A "Remember me on this device" checkbox (default on) controls persistence — checked persists `gma_age_confirmed`, unchecked grants a session-only pass. Decline is session-only, never persisted. Strict `=== true` storage check; corrupted values re-show the gate. A real `Tab` focus-trap holds focus inside the gate. |
-| Settings sheet | Gear | Bottom sheet over the flat scrim. Focus moves to the sheet title (or first Select) on open and is trapped within the sheet while open; closes via close IconButton, scrim tap, or Esc; on close, focus returns to the gear. Skipping (closing without a vehicle) is always allowed — the default path needs zero setup. A "use national average" action clears the stored vehicle. Per FR-8, a completed Year→Make→Model selection applies immediately — there is no mandatory Save step (the import mock's explicit "Save vehicle" button is superseded by this spine). |
+| Settings sheet | Gear | Bottom sheet over the flat scrim. Focus moves to the sheet title (or first Select) on open and is trapped within the sheet while open; closes via close IconButton, scrim tap, or Esc; on close, focus returns to the gear. Skipping (closing without a vehicle) is always allowed — the default path needs zero setup. The four kinds of car stand on top and close the sheet with one tap (ADR-145). Per FR-8, a completed Year→Make→Model selection applies immediately — there is no mandatory Save step (the import mock's explicit "Save vehicle" button is superseded by this spine). |
 
 Deal feed assembly order (fixed): omit stale → distance filter → client expiry (only fully-valid timed windows expire client-side; every degenerate time shape mirrors the server and stays) → sort. Sort tiers (ADR-022): **timed happy hours by countdown ascending → untimed happy hours (stable input order) → daily deals by discount descending.** These tiers order the deals inside a card; the store cards stand nearest first (ADR-039). A fresh store in range with a price drop of 1% or more keeps its card without a posted deal, also with no product box (ADR-088, ADR-131). Countdown ticks on a single 60s clock; expired timed deals drop off as their window closes. If the focused element sits inside a card removed by expiry or filtering, focus moves to the next card — or to the slider when none remain — never silently to `<body>`.
 
@@ -96,8 +96,8 @@ Deal feed assembly order (fixed): omit stale → distance filter → client expi
 | Offline | Deal feed | Same as load error on cold load; a populated feed keeps working — all interaction is local (single fetch, client-side filtering). |
 | Stale sources | Deal feed footnote | Single muted line, "N source(s) unavailable", `role="status"` — informs without nagging (ADR-026). Coexists with the empty state. |
 | Gas cost incomputable | Deal card | Render the discount alone ("30% off") — never a broken fragment, never `$NaN` (ADR-024 null-propagation). |
-| No vehicle set | All gas math | Silently uses National Average MPG (28). No prompt, no nag — precision is opt-in (FR-6). |
-| Corrupt stored prefs | Gate / slider / MPG | Fallback, never clamp: gate re-shows, slider returns to 25, MPG returns to national average (ADR-021/024/025 shared philosophy). |
+| No vehicle set | All gas math | No gas anywhere; the cards still say how many miles farther a store is than the closest one. The vehicle bar offers four kinds of car, one tap (ADR-055, ADR-145). |
+| Corrupt stored prefs | Gate / slider / MPG | Fallback, never clamp: gate re-shows, slider returns to 25, the vehicle counts as not set (ADR-021/024/025 shared philosophy). |
 | fueleconomy.gov unreachable | Settings sheet | `role="alert"` error **inside the panel only**; the feed silently keeps the national average — this feature can never error the feed (ADR-028, FR-8). |
 | Vehicle restored | Settings sheet / feed | On return visit the stored vehicle label + MPG show in the sheet and drive all cards (FR-8). |
 | Age unconfirmed | Age gate | Full takeover on {colors.surface-inverse}; no deal content exists in the DOM behind it (FR-13). |
@@ -110,7 +110,8 @@ The product-specific contract — what makes the page trustworthy. (ADR-009, ADR
 1. **Never collapse discount and gas cost into a net-savings figure.** Both always stand on the same card as two separate figures: the gas cost once under the store name, the percent in the deal row, with any product boxes in between (ADR-040, ADR-131). A dollar "you save" number requires knowing basket size, which the app doesn't — inventing one would be lying (ADR-009).
 2. **One formula, one home:** round-trip gas cost = `(distanceMiles × 2) × (gasPrice ÷ mpg)`, computed in a single pure module. Any invalid input or non-finite product → null → the card shows the discount alone (ADR-024).
 3. **Formats are fixed:** distance to 1 decimal ("9.8 mi"), dollars to 2 ("$1.46"; the product boxes leave out ".00": "$14", "$12.50", ADR-131), countdowns in minutes/hours ("24 min left", "1 hr 36 min left"). All in {typography.figure} — tabular, slashed-zero — so ticking values never wiggle. The percent off and the gas cost are two separate texts (ADR-040); each product box is read as one sentence (ADR-131).
-4. **MPG precedence:** valid stored Vehicle MPG (JSON number, finite, > 0) → else National Average MPG, silently. Garbage never half-applies.
+4. **MPG precedence:** the exact car, or the typical figure of the picked kind of car, shown with "about" → else no gas (ADR-055, ADR-145). Garbage never half-applies.
+5. **Against the closest store (ADR-145):** "10 miles farther than your closest store, about $3.28 more in gas." The closest store of the whole checked list, open or not, whatever is filtered. No verdict.
 5. **Feed honesty beats feed breadth** (SM-C1): stale sources are omitted, not badged-and-kept; the unavailable count is stated plainly; "Last updated" is always visible. A smaller true feed wins over a larger doubtful one.
 6. **Deal descriptions are third-party retailer copy, displayed under constraint:** plain text only — markup and emoji stripped, length capped (160 characters); any description matching an operator-maintained blocklist of therapeutic-claim / youth-appeal terms is suppressed entirely, the card rendering badge + discount + window only. Descriptions are never rewritten or embellished client-side. [Pending counsel: whether republishing retailer promotional copy makes the aggregator an advertiser under WAC 314-55-155.] Product names in the product boxes are third-party text as well and go through the same function: plain text, length cap, and a product whose name matches the blocklist is not shown (ADR-131).
 
@@ -171,10 +172,10 @@ Failure path: the fetch fails → "Couldn't load deals. Please try again later."
 
 ### Flow 2 — Dialing in the gas math (Stacy, same evening, after the trip — realizes FR-8 / addendum precision mode)
 
-1. Back home, Stacy wonders if the $1.46 was right for her truck. She taps the gear in the header.
-2. The sheet rises over the dimmed feed: "Your vehicle" — "Set it once for exact gas math. Skip it and we use the national average (28 MPG)."
+1. Back home, Stacy wonders if the $1.46 was right for her truck. She taps "Change" beside her car.
+2. The sheet rises over the dimmed feed: "Your vehicle", with the four kinds of car on top and the exact car below (ADR-145).
 3. Year → Make → Model: each select populates the next; Model stays disabled until Make is chosen. Three taps.
-4. The resolved figure appears in the fuel Notice: "Estimated 21 MPG — gas cost will use your vehicle."
+4. The vehicle bar now says her car and its MPG.
 5. **Climax:** the sheet collapses to her vehicle + MPG, and behind it every card's gas figure recalculates in the same instant — $1.46 becomes $1.94. The math just got more honest, and she watched it happen.
 6. Next visit, her truck is already there (localStorage) — she never repeats the setup.
 
@@ -184,7 +185,7 @@ Failure path: fueleconomy.gov is unreachable → an error appears inside the pan
 
 1. Marco opens the link a coworker sent. A dark full-screen takeover with a faint pattern of Erik's product pictures (ADR-061), the `gmas list` wordmark above a card: a "21" tile, "Are you 21 or older?", and two stacked buttons — "Yes — I'm 21+" and "No, take me back" — with "Remember me on this device" checked by default. Focus is already inside the card. (Had he tapped decline, he'd hit the returnable "Come back at 21" screen with a "Go back" button — no dead-end.)
 2. He taps "Yes — I'm 21+." Because "Remember me" is checked, the pass persists and the gate never appears for him again. (Unchecked, it would re-gate next visit — the shared-device default.)
-3. The feed loads on the default 25 miles — zero setup. Five dispensaries he's never heard of, each with distance, discount, and gas cost already computed from the national average.
+3. The feed loads on the default 25 miles — zero setup. Five dispensaries he's never heard of, each with its discount; with his location also the miles and how much farther it is than the closest one, and after one tap on his kind of car the gas (ADR-145).
 4. **Climax:** without knowing a single store name, Marco compares two cards — closer-but-smaller discount vs. farther-but-bigger — purely on the numbers, and picks. The app handed a stranger a working mental map of the local market in one screen.
 
 Failure path: no store card left in his range → "No active deals right now" plus the last-updated line; he widens the slider to 50 miles and the feed repopulates instantly, no network round-trip.

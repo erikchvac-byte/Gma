@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useFuelEconomy } from '../hooks/useFuelEconomy'
+import CarTypeButtons from './CarTypeButtons'
 import { Button, Icon, IconButton, Notice, Select, TextField } from './ui'
+import { vehicleText, type CarTypeId, type Vehicle } from '../utils/carTypes'
 import carArt from '../assets/location-icons/car.webp'
 
 // Typed MPG is held to what a road vehicle can have; a slip like 2500 would show gas for cents
@@ -10,8 +12,8 @@ const MAX_TYPED_MPG = 200
 interface VehicleSelectorProps {
   open: boolean
   onClose: () => void
-  mpg: number | null
-  label: string | null
+  vehicle: Vehicle
+  onPickType: (id: CarTypeId) => void
   onMpgChange: (mpg: number, label: string) => void
 }
 
@@ -22,8 +24,9 @@ const FOCUSABLE =
 // The cascading Year → Make → Model selection and its auto-resolve-on-Model
 // behavior are unchanged from the inline panel — only the presentation and the
 // dialog/focus contract are new. The gear trigger now lives in the Header; this
-// sheet is opened/closed by App via the `open`/`onClose` props.
-export default function VehicleSelector({ open, onClose, mpg, label, onMpgChange }: VehicleSelectorProps) {
+// sheet is opened/closed by App via the `open`/`onClose` props. The four kinds of car stand on top: one
+// tap, no outside list (ADR-145).
+export default function VehicleSelector({ open, onClose, vehicle, onPickType, onMpgChange }: VehicleSelectorProps) {
   const [year, setYear] = useState('')
   const [make, setMake] = useState('')
   const [model, setModel] = useState('')
@@ -139,6 +142,7 @@ export default function VehicleSelector({ open, onClose, mpg, label, onMpgChange
   }
 
   if (!open) return null
+  const current = vehicleText(vehicle)
 
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 40 }} onKeyDown={handleKeyDown}>
@@ -183,28 +187,39 @@ export default function VehicleSelector({ open, onClose, mpg, label, onMpgChange
           </IconButton>
         </div>
         <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-muted)', margin: 0 }}>
-          Set it once for exact gas math. Skip it and we&apos;ll show the distance but no gas cost.
+          Pick the kind of car for a typical figure, or your exact car. Without one we show the miles but no
+          gas cost.
         </p>
-        {mpg !== null && label !== null && (
+        {current !== null && (
           <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-body)', margin: 0 }}>
             Currently using{' '}
             <strong style={{ fontWeight: 'var(--weight-semibold)' }}>
-              {label} · {mpg} MPG
+              {current}
             </strong>
           </p>
         )}
+        <CarTypeButtons
+          selected={vehicle.carType}
+          onPick={(id) => {
+            onPickType(id)
+            close()
+          }}
+        />
+        <h3 style={{ fontSize: 'var(--text-base)', fontWeight: 'var(--weight-semibold)', margin: 0 }}>
+          Your exact car
+        </h3>
         {error !== null && (
           <Notice variant="error" role="alert" icon={<Icon name="triangle-alert" size={16} />}>
             {error}{' '}
-            {mpg !== null
-              ? 'Gas costs will keep using your saved vehicle.'
-              : 'Gas costs stay hidden until you pick a vehicle.'}
+            {current !== null
+              ? 'Your saved car stays as it is.'
+              : 'Pick the kind of car above, or type your MPG.'}
           </Notice>
         )}
         {error !== null && (
           <form onSubmit={handleTypedCar} style={{ display: 'grid', gap: 'var(--space-4)' }}>
             <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-body)', margin: 0 }}>
-              You can type your car&apos;s MPG instead.
+              You can type your car&apos;s MPG.
             </p>
             <TextField label="Car (optional)" name="car" placeholder="e.g. 2015 Ford F-150" maxLength={60} />
             <TextField

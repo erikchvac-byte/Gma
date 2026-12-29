@@ -8,6 +8,9 @@ export interface StoreCardProps {
   store: ListedStore
   // "5.3 mi", or null without a location
   milesText: string | null
+  // "$4.92" for the round trip, and this trip against the closest store (ADR-145); null → no line
+  gasCostText?: string | null
+  closestStoreText?: string | null
   // "Open until 10 PM", or null when the hours aren't known
   openText: string | null
   // "Dec 28, 2026"; '' when the date can't be read
@@ -19,7 +22,7 @@ export interface StoreCardProps {
 // ADR-137: the short card of a store that has no deal card right now. Two lines while closed: the name
 // and the miles, then whether it is open and where it is. A tap opens the rest in place. It shows no
 // deals and no prices. memo: the feed renders every second and there can be a hundred of these.
-function StoreCard({ store, milesText, openText, checkedText, hasPage = false }: StoreCardProps) {
+function StoreCard({ store, milesText, gasCostText = null, closestStoreText = null, openText, checkedText, hasPage = false }: StoreCardProps) {
   const place = `${store.address}, ${store.city}, WA ${store.zip}`
   const facts: [label: string, value: string][] = []
   if (store.payment !== undefined) facts.push(['Payment', store.payment])
@@ -45,6 +48,13 @@ function StoreCard({ store, milesText, openText, checkedText, hasPage = false }:
       </summary>
       <div className="gma-storecard__more">
         <address className="gma-storecard__address">{place}</address>
+        {(gasCostText !== null || closestStoreText !== null) && (
+          <p className="gma-storecard__trip">
+            {[gasCostText !== null ? `Gas there and back: about ${gasCostText}.` : null, closestStoreText]
+              .filter((line) => line !== null)
+              .join(' ')}
+          </p>
+        )}
         {facts.length > 0 && (
           <dl className="gma-storecard__facts">
             {facts.map(([label, value]) => (

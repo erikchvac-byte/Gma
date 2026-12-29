@@ -23,6 +23,7 @@ const routeFuelEconomy = (mock: Mock, comb08: unknown = 20) => {
 }
 
 let fetchMock: Mock
+const NO_CAR = { mpg: null, label: null, carType: null }
 
 // stateful harness: starts open, onClose collapses the sheet (as App does)
 function Sheet({
@@ -41,8 +42,8 @@ function Sheet({
       <VehicleSelector
         open={open}
         onClose={() => setOpen(false)}
-        mpg={mpg}
-        label={label}
+        vehicle={{ mpg, label, carType: null }}
+        onPickType={vi.fn()}
         onMpgChange={onMpgChange}
       />
     </>
@@ -70,7 +71,7 @@ describe('VehicleSelector (bottom sheet)', () => {
 
   it('renders nothing and fetches nothing when closed', () => {
     const { container } = render(
-      <VehicleSelector open={false} onClose={vi.fn()} mpg={null} label={null} onMpgChange={vi.fn()} />,
+      <VehicleSelector open={false} onClose={vi.fn()} vehicle={NO_CAR} onPickType={vi.fn()} onMpgChange={vi.fn()} />,
     )
 
     expect(container).toBeEmptyDOMElement()
@@ -181,7 +182,7 @@ describe('VehicleSelector (bottom sheet)', () => {
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent(CAR_LIST_DOWN)
-    expect(alert).toHaveTextContent('Gas costs stay hidden until you pick a vehicle.')
+    expect(alert).toHaveTextContent('Pick the kind of car above, or type your MPG.')
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(onMpgChange).not.toHaveBeenCalled()
   })
@@ -280,7 +281,7 @@ describe('VehicleSelector (bottom sheet)', () => {
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('No MPG available for this vehicle')
-    expect(alert).toHaveTextContent('Gas costs will keep using your saved vehicle.')
+    expect(alert).toHaveTextContent('Your saved car stays as it is.')
     expect(alert).not.toHaveTextContent('national average')
   })
 
@@ -292,7 +293,7 @@ describe('VehicleSelector (bottom sheet)', () => {
       return Promise.reject(new Error('network down'))
     })
     const { rerender } = render(
-      <VehicleSelector open onClose={vi.fn()} mpg={null} label={null} onMpgChange={vi.fn()} />,
+      <VehicleSelector open onClose={vi.fn()} vehicle={NO_CAR} onPickType={vi.fn()} onMpgChange={vi.fn()} />,
     )
 
     await screen.findByRole('option', { name: '2019' })
@@ -300,10 +301,10 @@ describe('VehicleSelector (bottom sheet)', () => {
     expect(await screen.findByRole('alert')).toBeInTheDocument()
 
     rerender(
-      <VehicleSelector open={false} onClose={vi.fn()} mpg={null} label={null} onMpgChange={vi.fn()} />,
+      <VehicleSelector open={false} onClose={vi.fn()} vehicle={NO_CAR} onPickType={vi.fn()} onMpgChange={vi.fn()} />,
     )
     rerender(
-      <VehicleSelector open onClose={vi.fn()} mpg={null} label={null} onMpgChange={vi.fn()} />,
+      <VehicleSelector open onClose={vi.fn()} vehicle={NO_CAR} onPickType={vi.fn()} onMpgChange={vi.fn()} />,
     )
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()

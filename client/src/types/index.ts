@@ -59,7 +59,10 @@ export interface Dispensary {
 export interface Meta {
   lastScraperRun: string
   gasPrice: number
+  // when the server last got a price
   gasPriceUpdatedAt: string
+  // the Monday the price is for, YYYY-MM-DD, as EIA states it. Absent until the server got one (ADR-145)
+  gasPriceWeekOf?: string
 }
 
 // Resolved user location, persisted in localStorage (`gma_location`) and

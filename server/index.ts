@@ -27,7 +27,8 @@ import { crawlerLogger } from './middleware/crawlerLogger.js'
 
 const app = express()
 const PORT = process.env.PORT || 3001
-const REFRESH_INTERVAL_MS = 24 * 60 * 60 * 1000
+// EIA has a new price once a week; four tries a day, so one failed try doesn't cost a day (ADR-145)
+const REFRESH_INTERVAL_MS = 6 * 60 * 60 * 1000
 
 app.use(express.json())
 
@@ -169,7 +170,7 @@ if (process.env.NODE_ENV === 'production') {
   app.get(/^(?!\/api).*/, shellRoute)
 }
 
-// immediate refresh on boot, then daily — refreshGasPrice never rejects by
+// immediate refresh on boot, then every six hours — refreshGasPrice never rejects by
 // contract, the .catch is a last line of defense against crashing the server
 void refreshGasPrice().catch(console.error)
 setInterval(() => {

@@ -525,6 +525,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 
 ### ADR-055: Store Address on the Deal Card + Retire the Hardcoded National-MPG Default
 **Status**: Accepted (2026-06-26) — supersedes the *default* half of ADR-003 and all of ADR-013; fueleconomy.gov precision mode (ADR-003/028) retained
+**Amended by ADR-145 (2026-12-28)**: a visitor can also pick a kind of car with a typical MPG, shown with "about". Still no figure before a pick.
 **Amended by ADR-131 (2026-12-28)**: the product boxes do not depend on the gas cost. Without a car or a location they stand at the same place, above the status badge.
 **Context**: Chunk 1 of `SPEC-location-distance-and-card-revisions` (the consumer-facing half of ADR-044, plus two corrections Erik called out). Deal cards never showed a store's street address — the one fact identifying *which* store a shopper is looking at. Separately, gas-cost math silently fell back to a hardcoded 28-MPG national average (ADR-003/013), a fabricated number violating Honest Math (ADR-007/009): it looked exact but meant nothing for a user not driving the average car. Addresses already existed, cited, in `geocodeStores.ts` `STORE_ADDRESSES` (dev input only, no runtime field).
 **Decision**: (1) **Address** — promoted to a real optional schema field `Dispensary.address`, committed verbatim into `data.json` for every store (additive enrichment mirroring `lat`/`lng`/`status`; NOT a visibility gate per ADR-043). Rendered top-right in the card header at deal-title size (`var(--text-sm)`, matching `.gma-deal-block__title`); the distance pill tucks beneath it; the gas line is pushed below. With no location, the address is the sole top-right element. `DealCard` guards with `typeof` + `.trim()`; a bad/empty/non-string address omits the line but never hides the store (`normalizeDispensaries` does NOT gate on address — only `distanceMiles` keeps its present-but-invalid drop, since it feeds `.toFixed`/filter/sort math). (2) **MPG** — removed `meta.nationalMpg` end-to-end (type, `data.json`, the `DealFeed` fallback, `VehicleSelector` copy, all 9 test fixtures). MPG now comes only from the user's chosen vehicle; gas cost requires BOTH a finite distance AND a vehicle MPG — either missing → no gas line (distance still shows).
@@ -1610,7 +1611,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 **Decision**:
 1. One file, `server/utils/pageStyle.ts`, holds the look for all text pages: colors, letters, headings, links and the focus ring. Before, three files each had their own copy. A page adds only the rules that no other page needs.
 2. The values are those of `tokens.css`, under the same names. The pages don't load the app's stylesheet, because it would hold up a page of text for rules it doesn't use. `pageStyle.test.ts` compares the copy with `tokens.css`, so a later change of color can't leave these pages behind again.
-3. The letters are the app's (Space Grotesk for headings, Plus Jakarta Sans for text), from the same address as in `client/index.html` and loaded the same way (ADR-081): the text never waits for them, and a visitor coming from a card already has them.
+3. The letters are the app's (Space Grotesk for headings, Plus Jakarta Sans for text), loaded without holding up the text (ADR-081). First with `display=optional`, as in `client/index.html`. That setting gives up on letters that come a moment late, so after the publish some pages showed the plain letters and others didn't. Since the next publish it is `display=swap` here: the page always ends with the app's letters, and a first visit can see them change. The app keeps `optional`, chosen there after measuring (ADR-081).
 4. The three buttons on a store page are white with a gray edge and green words, like the app's fields and cards. Links in running text stay underlined, so color isn't the only sign.
 5. `/about` is changed too, though the question to Erik didn't name it: it would have been the only dark page left, and every text page links to it.
 6. "Store not found" had no look at all and now has this one.
@@ -1620,13 +1621,35 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 
 ---
 
+### ADR-145: Every store is compared with the closest one, and a car takes one tap
+**Status**: Accepted (2026-12-28). Amends ADR-055 (a typical MPG may be used once the visitor picked the kind of car), ADR-091 (no reserved gas line) and ADR-139 (the "next" store); ADR-009 stands.
+**Date**: 2026-12-28
+**Context**: Erik: "The site had a is the drive worth the price theme that ever felt right... The price for the drive and setting your car. Needs work". A card showed a pump and a bare amount, or a pump alone. A car took three menus from fueleconomy.gov, which has been down since about December 16. Of four ways he chose B, the extra miles and gas against the closest store: "Build B take it live with the county page lines", and "Label it and the car selection limit."
+**Decision**:
+1. The gas line says what it is: "Gas there and back: about $4.92". Without a car or a price there is no line, and no pump alone.
+2. Under it, on every card: "10 miles farther than your closest store, about $3.28 more in gas." The closest one says "This is your closest store.", one less than half a mile farther "About as far as your closest store." On a short card both sentences stand in the part a tap opens, so the closed card keeps its two lines; its miles stay on the right.
+3. The closest store is the closest of the whole checked list (ADR-136), open or not, whatever the slider or the type buttons hide. "Closest open one" would change through the day and disagree with the county pages. A store that may have closed doesn't count, as there. Without the list or a location there is no comparison.
+4. Near the edges of the list a store outside it can be closer (King County, Kitsap, San Juan, over the mountains, Canada). There it says "the closest store on this list" (`listArea.ts`).
+5. Four kinds of car, one tap each: Car (about 28 MPG), SUV (22), Truck (18), Electric (no gas, so only miles). They come from no outside site at run time. The exact car stays, in the sheet. Nothing is assumed before a pick, so ADR-055 stands.
+   - Source: EPA, 2025 Automotive Trends Report (EPA-420-R-26-001, February 2026), Table 3.2, estimated real-world MPG for model year 2013: sedan/wagon 28.4, car SUV 24.3, truck SUV 20.8 (together 21.8 by production), pickup 17.5. That year because the average car on the road is 12.8 years old (S&P Global Mobility, May 2025). The federal highway statistics, a cruder split, give 25.6 for cars and 18.5 for light trucks and vans (AFDC, Highway Statistics 2024).
+   - "Car" and not "small car": the figure is for sedans and wagons of all sizes.
+   - Electric shows no cost of electricity: it depends on where the visitor charges, and that isn't known.
+6. The amount is the difference of the two amounts as the cards show them, so it adds up. Miles are whole miles, one way; gas is there and back.
+7. County pages: "The next closest is Lucky Cannabis, Mount Vernon: 4 miles farther, about $1.31 more in gas at 25 MPG." They are the only place a search engine or an AI reads this, because the cards are worked out in the browser. No page per town: Google calls pages made for many near-same searches doorway pages.
+8. The price: EIA's weekly average for regular in Washington, asked for every six hours instead of once a day. The server now keeps the week it is for, and the feed and the county pages state price and week. A price older than 30 days isn't used anywhere. Before, a failed refresh silently left the $4.25 of June 9, 2026 from the project file.
+**Rules checked**: facts and no verdict (ADR-009); no net figure of discount and gas; no offer data (ADR-066).
+**Judgment, not measured**: half a mile as "about as far", 30 days, the four kinds, and the place on the short card.
+**Testing**: `extraTrip`, `listArea`, `carTypes`, `gasCost`, `useVehicleMpg`, both kinds of card in the feed, one tap in the whole app with fueleconomy.gov down, the county lines with and without a price, and the price's week; all client and server tests, the full root build and the built server.
+
+---
+
 ## Technical Constraints
 
 - US only, WA-focused; distance is now user-relative (ADR-057) — measured from the visitor's device GPS or typed WA ZIP, not a fixed origin
 - Distance = `haversine(user, store) × 1.3` road factor, over the bridges where water is in between (ADR-138), computed client-side from committed store `lat`/`lng` (ADR-044) + a committed table of WA ZIP starting points (ADR-057, ADR-136); no routing API. Retires the pre-computed fixed-origin `distanceMiles` (ADR-008/011)
 - Deal data sourced by scraping public dispensary sites (Axios + Cheerio for plain HTML; Python Scraper microservice on port 8000 for Dutchie/iFrame sites — see ADR-017)
-- Gas-cost calc: MPG comes ONLY from the user's vehicle via fueleconomy.gov (ADR-028), or typed by the user while that list doesn't answer (ADR-130); the hardcoded national-average default was removed (ADR-013 retired by ADR-055) — no vehicle → no gas figure (distance still shows)
-- Gas price: EIA public API (weekly refresh), stored in data.json meta
+- Gas-cost calc: MPG comes ONLY from the user's vehicle via fueleconomy.gov (ADR-028), or typed by the user while that list doesn't answer (ADR-130), or the typical figure of the kind of car the user picked (ADR-145); the hardcoded national-average default was removed (ADR-013 retired by ADR-055) — no vehicle → no gas figure (distance still shows)
+- Gas price: EIA public API (weekly price, asked for every six hours), stored in data.json meta; not used after 30 days (ADR-145)
 - All active-deal time logic uses America/Los_Angeles (Pacific Time), enforced server-side
 - Browser-based only; user preferences (location, vehicle MPG, age confirmation) persisted in localStorage; the distance limit is not saved (ADR-130)
 - Web app must be mobile-responsive (primary use case: checking from a phone before getting in the car)
@@ -1655,7 +1678,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 - **Dutchie price collection stopped 2026-10-13; Weedmaps collection stopped about 2026-08-01:** causes and fixes in ADR-120. Dutchie collects again since 2026-12-26. Weedmaps refuses every request (HTTP 406) and is not worked around (ADR-121).
 - **Jet Cannabis, Salish Coast and The Vault left Dutchie:** no deals or prices are collected for them. Off the site since ADR-124.
 - **Remedy Tulalip returns no deals since late October 2026:** its site shows automated visitors a verification page. Needs the store's permission. Off the site since ADR-124.
-- **`EIA_API_KEY`:** needed on Render for the daily gas price; whether it is set there was not checked on 2026-12-26. Without it the server warns and keeps the seed gas price until the key is added.
+- **`EIA_API_KEY`:** needed on Render for the gas price. Without it the server warns, and once the seed price is older than 30 days the site shows no gas (ADR-145).
 
 ---
 
@@ -1694,6 +1717,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 
 ## Change Log
 
+| 2026-12-28 | **ADR-145 — every store is compared with the closest one, in miles and gas; a car takes one tap.** Also in words on the county pages; the gas price shows its week and isn't used after 30 days. |
 | 2026-12-28 | **ADR-144 — the text pages are light, like the home page.** One shared file (`server/utils/pageStyle.ts`) with the app's colors and letters, checked against `tokens.css` by a test. |
 | 2026-12-28 | **ADR-143 — cards lead to the store's page; the page starts with open or not, address, directions, phone and hours.** "Open until" is worked out in the browser, website clicks on the page count as `store_click`. |
 | 2026-12-28 | **ADR-142 — steady links to store, area and county pages.** The home page text links every store that has a page, deal or not; a page for a type in an area links to its area; a store page links to its county. |

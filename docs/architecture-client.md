@@ -28,7 +28,7 @@ Composition root (`src/App.tsx`):
   <LocationOnboarding/>             # first-run only: set location (GPS or WA ZIP) or skip (ADR-057)
   <Header/>                          # wordmark only (settings gear retired, ADR-058)
   <LocationBar .../>                # persistent: set/change location; no location -> no distances (ADR-057)
-  <VehicleBar mpg label onOpen/>    # persistent labeled control -> opens VehicleSelector (CAP-5, ADR-058)
+  <VehicleBar vehicle onPickType onOpen/>    # persistent labeled control -> opens VehicleSelector (CAP-5, ADR-058)
   <main><DealFeed mpg location/></main>  # apply user distance -> compute gas -> sort -> group -> DealCards + StoreCards, nearest first
   <DisclaimerFooter />              # mandated WAC warnings
   <VehicleSelector .../>            # bottom-sheet: pick vehicle/MPG (opened by VehicleBar)
@@ -38,7 +38,7 @@ Composition root (`src/App.tsx`):
 ## Data flow
 
 1. `useDeals()` uses the feed the server injected into the page, or fetches `/api/data` once on mount (AbortController-cancellable), validates the response shape, and drops malformed dispensary records via `normalizeDispensaries` before they reach render (also strips non-finite `lat`/`lng` while keeping the store, ADR-057).
-2. `DealFeed` applies `applyUserDistance` (haversine × 1.3 from the user's location, over the bridges where water is in between, ADR-057, ADR-138) to set each store's `distanceMiles`, resolves the user's MPG (from `useVehicleMpg`) and the meta gas price, computes per-deal gas cost via `utils/gasCost.roundTripGasCost`, sorts/groups, and renders. No location → no distance/gas; no vehicle → no gas (distance still shows).
+2. `DealFeed` applies `applyUserDistance` (haversine × 1.3 from the user's location, over the bridges where water is in between, ADR-057, ADR-138) to set each store's `distanceMiles`, resolves the user's MPG (from `useVehicleMpg`) and the meta gas price, computes gas cost via `utils/gasCost.roundTripGasCost` and the comparison with the closest store of the list via `utils/extraTrip` (ADR-145), sorts/groups, and renders. No location → no distance/gas; no vehicle → no gas (distance still shows).
 3. `DealCard` shows one store: name, address, distance pill, gas line, up to five product boxes (`DropBoxes`, ADR-131) fed by `usePriceDropPicks` from the engine's derived facts, the status badge and the store's deals.
 4. Every other store in `storeList` gets a `StoreCard`, at its place by distance (ADR-137). Without a location these follow the deals, by town. They hide while a product-type button is pressed.
 
@@ -52,7 +52,7 @@ driveCost = distanceMiles * 2 * (gasPrice / mpg)   // null unless all inputs fin
 
 - `components/` — feature components; `components/ui/` — reusable primitives (see [Component Inventory](./component-inventory.md)).
 - `hooks/` — `useDeals`, `useVehicleMpg`, `useFuelEconomy`, `useLocalStorage`, `useNow`, `useLocation` (GPS / WA-ZIP → user coords, ADR-057), `usePriceDropPicks` (the picks for the product boxes, ADR-131).
-- `utils/` — `distance`, `waterCrossings`, `gasCost`, `sortDeals`, `dealView`, `dealTime`, `formatTime`, `openHours`, `storePage`, `normalizeDispensaries`, `normalizeStoreList`.
+- `utils/` — `distance`, `waterCrossings`, `gasCost`, `extraTrip`, `listArea`, `carTypes`, `sortDeals`, `dealView`, `dealTime`, `formatTime`, `openHours`, `storePage`, `normalizeDispensaries`, `normalizeStoreList`.
 - `constants/legal.ts` — single home for verbatim regulated-content warnings.
 - `types/index.ts` — `Deal`/`Dispensary`/`Meta`/`ApiDataResponse`, the contract shared with the server (see [Data Models](./data-models.md)).
 - `styles/` — `tokens.css` (CSS custom properties) + `components.css`.

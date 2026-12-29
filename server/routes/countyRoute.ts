@@ -13,7 +13,10 @@ import {
   storesIn,
   type Town,
 } from '../utils/countyStores.js'
-import { BASE_URL, escapeAttr, escapeHtml, page, type JsonLd } from '../utils/ssrPage.js'
+import type { Meta } from '../../client/src/types/index.js'
+import { extraGasText, extraMilesText } from '../../client/src/utils/extraTrip.js'
+import { currentGasPrice } from '../../client/src/utils/gasCost.js'
+import { BASE_URL, escapeAttr, escapeHtml, formatUsd, page, type JsonLd } from '../utils/ssrPage.js'
 import { AGE_NOTICE } from '../utils/renderShellBody.js'
 import { readRegions } from './compareRoute.js'
 
@@ -22,7 +25,8 @@ import { readRegions } from './compareRoute.js'
 // words people type (weed, dispensary) and no company's name but the stores' own.
 //
 // HONESTY: only facts from storeDirectory.json. Hours come from the store's own page and disappear 90
-// days after they were checked; the rest says "hours not checked". Miles are estimates and say so.
+// days after they were checked; the rest says "hours not checked". Miles and gas are estimates and say so;
+// without a current gas price there is no gas (ADR-145).
 
 function joinNames(names: string[]): string {
   if (names.length < 2) return names[0] ?? ''
@@ -57,16 +61,25 @@ function countLede(county: string, stores: DirectoryStore[], checked: string): s
   )
 }
 
-function townLine(town: Town, stores: DirectoryStore[]): { html: string; king: boolean } {
+// The car the county pages count with, said on the page every time (ADR-145): a page can't ask what the
+// reader drives. 25 lies between the typical car (28) and SUV (22) of carTypes.ts.
+const COUNTY_PAGE_MPG = 25
+
+function townLine(town: Town, stores: DirectoryStore[], gasPrice: number | null): { html: string; king: boolean } {
   const [closest, next] = closestStores(town, stores, 2)
   const king = mayBeCloserInKingCounty(town, closest.miles)
-  const miles = (n: number) => `about ${n.toFixed(1)} miles`
+  const farther = extraMilesText(next.miles, closest.miles)
+  const gas = gasPrice === null ? null : extraGasText(next.miles, closest.miles, gasPrice, COUNTY_PAGE_MPG)
+  const extra =
+    farther === null
+      ? 'about as far'
+      : `${farther}${gas === null ? '' : `, about ${gas} more in gas at ${COUNTY_PAGE_MPG} MPG`}`
   return {
     king,
     html:
       `        <li><strong>${escapeHtml(town.name)}${king ? '*' : ''}:</strong> ${escapeHtml(closest.store.name)}, ` +
-      `${escapeHtml(closest.store.address)}, ${escapeHtml(closest.store.city)}, ${miles(closest.miles)}. ` +
-      `Next: ${escapeHtml(next.store.name)}, ${escapeHtml(next.store.city)}, ${miles(next.miles)}.</li>`,
+      `${escapeHtml(closest.store.address)}, ${escapeHtml(closest.store.city)}, about ${closest.miles.toFixed(1)} miles. ` +
+      `The next closest is ${escapeHtml(next.store.name)}, ${escapeHtml(next.store.city)}: ${extra}.</li>`,
   }
 }
 
@@ -129,9 +142,10 @@ export function renderCountyHtml(
   county: string,
   directory: StoreDirectory,
   towns: Town[],
-  options: { now: Date; storePages?: ReadonlySet<string>; areas?: { slug: string; label: string }[] },
+  options: { now: Date; storePages?: ReadonlySet<string>; areas?: { slug: string; label: string }[]; gas?: Meta },
 ): string {
-  const { now, storePages = new Set<string>(), areas = [] } = options
+  const { now, storePages = new Set<string>(), areas = [], gas } = options
+  const gasPrice = gas === undefined ? null : currentGasPrice(gas, now)
   const stores = storesIn(directory, county)
   const showHours = areHoursCurrent(directory, now)
   const checked = longDate(directory.checkedOn)
@@ -144,7 +158,13 @@ export function renderCountyHtml(
   const lines = towns
     .filter((t) => t.county === county)
     .sort((a, b) => a.name.localeCompare(b.name))
-    .map((t) => townLine(t, directory.stores))
+    .map((t) => townLine(t, directory.stores, gasPrice))
+  const week = longDate(gas?.gasPriceWeekOf ?? '')
+  const gasNote =
+    gasPrice === null
+      ? ''
+      : `
+      <p>Gas is for the extra miles, there and back, in a car that gets ${COUNTY_PAGE_MPG} MPG, at ${formatUsd(gasPrice)} a gallon: Washington's average price of regular gas${week === '' ? '' : ` in the week of ${week}`}, from the U.S. Energy Information Administration. Your own car changes it: pick it on the <a href="/">deal and store list</a>.</p>`
   const kingNote = lines.some((l) => l.king)
     ? `
       <p>* This list has no stores in King County. For the towns with a star, one there can be closer.</p>`
@@ -181,7 +201,7 @@ ${items.map((s) => storeLine(s, showHours, storePages.has(s.id))).join('\n')}
       <ul>
 ${lines.map((l) => l.html).join('\n')}
       </ul>${kingNote}${borderNote}
-      <p>Miles are estimates from the middle of the town: the straight line times 1.3, over the bridges and not by ferry. For the miles from your own ZIP code, and today's deals, use the <a href="/">deal and store list</a>.</p>
+      <p>Miles are estimates from the middle of the town: the straight line times 1.3, over the bridges and not by ferry. For the miles from your own ZIP code, and today's deals, use the <a href="/">deal and store list</a>.</p>${gasNote}
 
       <h2>Every legal store in ${escapeHtml(county)} County</h2>
 ${lists}
@@ -282,13 +302,16 @@ export function countyRoute(req: Request, res: Response) {
   // links to pages that exist; without them the page still answers its question
   let storePages: ReadonlySet<string> = new Set()
   let areas: { slug: string; label: string }[] = []
+  let gas: Meta | undefined
   try {
-    storePages = new Set(buildApiData().dispensaries.map((d) => d.id))
+    const data = buildApiData()
+    gas = data.meta
+    storePages = new Set(data.dispensaries.map((d) => d.id))
     const countyOf = new Map(directory.stores.map((s) => [s.id, s.county]))
     areas = readRegions().regions.filter((r) => r.memberDispensaryIds.some((id) => countyOf.get(id) === county))
   } catch (err) {
     console.error('[countyRoute] links left out:', err)
   }
   res.set('Cache-Control', 'public, max-age=3600')
-  res.type('html').send(renderCountyHtml(county, directory, towns, { now: new Date(), storePages, areas }))
+  res.type('html').send(renderCountyHtml(county, directory, towns, { now: new Date(), storePages, areas, gas }))
 }

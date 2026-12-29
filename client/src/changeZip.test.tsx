@@ -22,7 +22,7 @@ const store = (id: string, name: string, lat: number, lng: number): Dispensary =
 })
 
 const payload: ApiDataResponse = {
-  meta: { lastScraperRun: '2026-06-10T07:45:00', gasPrice: 4.1, gasPriceUpdatedAt: '2026-06-10T07:00:00' },
+  meta: { lastScraperRun: '2026-06-10T07:45:00', gasPrice: 4.1, gasPriceUpdatedAt: new Date().toISOString() },
   dispensaries: [
     store('remedy-tulalip', 'Remedy Tulalip', 48.0803125, -122.1861767), // ~29mi from 98274
     store('hangar-420-everett', 'Hangar 420 Everett', 47.8890687, -122.2153644), // ~46mi from 98274

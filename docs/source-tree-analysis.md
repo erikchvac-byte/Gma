@@ -67,7 +67,7 @@ server/
 ├── utils/
 │   ├── applyIngest.ts      # apply pushed deals to data.json (last-known-good semantics)
 │   ├── scraperClient.ts    # ★ HTTP client to Python scraper (POST {SCRAPER_URL}/scrape)
-│   ├── refreshGasPrice.ts  # EIA API — WA weekly regular gas price (daily refresh)
+│   ├── refreshGasPrice.ts  # EIA API — WA weekly regular gas price and its week (every 6 hours, ADR-145)
 │   ├── companyGaps.ts      # price gaps between companies and inside one, tax note (ADR-140)
 │   ├── normalizeDeals.ts   # validation chokepoint for incoming deals
 │   ├── filterActiveDeals.ts# strips expired/out-of-window deals on read
@@ -120,7 +120,7 @@ scraper-svc/
 | Folder | Purpose |
 |---|---|
 | `client/src/components` | User-facing UI; `ui/` holds reusable design-system primitives |
-| `client/src/utils/gasCost.ts` | Gas cost of the round trip |
+| `client/src/utils/gasCost.ts` | Gas cost of the round trip; `extraTrip.ts` the comparison with the closest store (ADR-145) |
 | `server/routes` | HTTP endpoints: `/api/data` + `/api/ingest`, the SSR SEO surfaces (`/about`, `/compare`, `/price-index`, `/store/<id>`, `/stores/<county>`), the status pages, `robots.txt`/`sitemap.xml`/`llms.txt`, and the `/api/value/*` derived-fact routes |
 | `server/scrapers` | Per-store scrapers; `index.ts` is the single source of truth for the CI matrix |
 | `server/scripts/ingestRun.ts` | The CI scrape-and-push entry the cron invokes |

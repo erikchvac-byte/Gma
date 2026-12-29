@@ -237,7 +237,7 @@ export function buildLlmsTxt(
 
   const countyLines = counties.map(
     ({ county, path: p }) =>
-      `- [Legal cannabis stores in ${county} County, WA](${BASE_URL}${p}): Every legal store (dispensary) in ${county} County with address, phone and hours, and the closest one to each town`,
+      `- [Legal cannabis stores in ${county} County, WA](${BASE_URL}${p}): Every legal store (dispensary) in ${county} County with address, phone and hours, the closest one to each town, and how many more miles and how much more gas the next closest is`,
   )
   const countySection =
     countyLines.length > 0 ? `\n## Closest legal store, by county\n\n${countyLines.join('\n')}\n` : ''
