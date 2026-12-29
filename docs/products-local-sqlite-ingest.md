@@ -87,6 +87,21 @@ with `Get-ScheduledTask | ? TaskName -match 'GmaS'`. **If Dutchie accrual ever s
 first thing to check is that `GmaS Dutchie Ingest` exists and is `Ready`** — a missing task (not a
 broken scraper) was the root cause of the 2026-07 outage.
 
+## What else is kept (ADR-148)
+
+For looking back later. All of it stands in `products.db`, no page reads it, and it is only ever added to.
+
+| Table | One row is | From | What it can't tell |
+|---|---|---|---|
+| `deal_reading` | A store's whole list of deals at one deals run | June 14, 2026 | What happened between runs (4 to 7 a day when all is well); whether an empty `deals_json` was a closed menu or a failed reading; whether a posted deal was really given |
+| `observation.potency_json` | THC, CBD and terpenes of a product at one price reading | The first price run with ADR-148 | Figures are as the store types them. Some stores give THC without THCA, so stores can't be compared with each other |
+| `store_reading` | How a store's menu was read in one price run | The same run | Pages missed when the menu doesn't say how many it has; anything before (counting `observation` rows per day gives the products, not the reason) |
+| `gas_price_week` | EIA's price of regular in Washington for one week | May 26, 2003 | The price at one pump or in one county |
+| `county_sales` | One figure for one county and fiscal year (July to June) | Fiscal 2015 | Single stores, towns, months or products. The state warns of possible errors |
+
+`scripts/keepHistoryRun.ts` adds deals, gas and state sales after each price run, just before the copy. The
+price run itself writes the other two. `state_file` holds the state's files as they were downloaded.
+
 ## Copies in Google Drive
 
 `derive-facts-local.ps1` starts `scripts/copy-prices-local.ps1` hidden. Once the price run has ended it

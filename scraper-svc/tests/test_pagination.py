@@ -321,7 +321,7 @@ async def test_walk_uses_the_bigger_menu_when_a_filter_is_unknown():
         _template_url(extra_filter={"brandId": "b-1"}), ["Flower", "Edible"], page_pause_ms=0
     )
     assert ["brandId" in pf for pf in page.asked] == [False, True, False]  # compared once
-    assert added == {"pages": 2, "products": 160}
+    assert added == {"pages": 2, "products": 160, "missed": 0}
 
 
 async def test_walk_keeps_an_unknown_filter_the_menu_needs():
@@ -372,3 +372,25 @@ async def test_wait_for_template_gives_up_with_what_it_has():
     carousel = _template_url(extra_filter={"productIds": ["a"]})
     interceptor._captured.append(_capture(carousel))
     assert await interceptor.wait_for_template("FilteredProducts", timeout_ms=0) == [carousel]
+
+
+class BrokenPage:
+    """Three pages per category; answers only the ones it is told to."""
+
+    def __init__(self, fails):
+        self._fails = fails
+
+    async def evaluate(self, expression, arg=None):
+        asked = json.loads(parse_qs(urlparse(arg).query)["variables"][0])
+        if (asked["productsFilter"]["types"][0], asked["page"]) in self._fails:
+            return {"status": 500, "data": None}
+        return {"status": 200, "data": _body([{"_id": f"{asked['page']}"}], total_pages=3)}
+
+
+async def test_walk_counts_what_it_could_not_read():
+    # ADR-148: a store read with holes in it must not pass for a whole one
+    page = BrokenPage({("Flower", 1), ("Edible", 0)})
+    added = await NetworkInterceptor(page).paginate_filtered_products(  # type: ignore[arg-type]
+        _template_url(), ["Flower", "Edible", "Concentrate"], page_pause_ms=0
+    )
+    assert added == {"pages": 5, "products": 5, "missed": 2}

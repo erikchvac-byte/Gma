@@ -3,7 +3,7 @@
 .SYNOPSIS
   Shows a window on this PC when a GmaS scheduled task failed or stopped running, and once a month
   the result of the test of newer versions (ADR-122). Also when Bing can no longer be told which pages
-  changed (ADR-146), and when the daily copy of the price history failed (ADR-147). No network calls,
+  changed (ADR-146), and when keeping or copying the price history failed (ADR-147). No network calls,
   no AI, commits nothing.
 
 .DESCRIPTION
@@ -213,19 +213,19 @@ function Get-Findings {
     $copyFile = Join-Path $homeDir 'GmaS-data/price-copy/state.json'
     $copy = if (Test-Path $copyFile) { try { Get-Content $copyFile -Raw -Encoding utf8 | ConvertFrom-Json } catch { $null } } else { $null }
     if ($copy -and -not ($tasks | Where-Object { $_.Name -eq 'GmaS Derive Facts' -and $_.Disabled })) {
-        $does = 'It copies the price history to your Google Drive. The site itself does not need it, and the earlier copies are still there.'
+        $does = 'After the prices it saves the deals, the gas price and the state''s sales for looking back, and copies all of it to your Google Drive. The site itself does not need it, and the earlier copies are still there.'
         $began = [datetime]$copy.startedAt
         $unfinished = -not $copy.endedAt -and ($now - $began).TotalHours -gt 4
         if ($copy.problem -or $unfinished) {
             $items += [pscustomobject]@{
                 Kind = 'failed'; Key = ('copy|{0:s}' -f $began)
-                Title = "The copy of the price history failed on $(Format-When $began)"
+                Title = "Saving the price history failed on $(Format-When $began)"
                 Text = @($does, $(if ($copy.problem) { "Its log says: $($copy.problem)" } else { 'It started but never finished.' }))
             }
         } elseif (($now - $began).TotalDays -gt 2.25) {
             $items += [pscustomobject]@{
                 Kind = 'stopped'; Key = ('copy|stopped|{0:yyyyMMdd}' -f $now)
-                Title = 'The daily copy of the price history has stopped running'
+                Title = 'Saving the price history has stopped running'
                 Text = @($does, "Last run: $(Format-When $began).")
             }
         }

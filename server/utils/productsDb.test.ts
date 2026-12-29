@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import { describe, it, expect } from 'vitest'
 import {
   openProductsDb,
@@ -344,5 +347,36 @@ describe('productsDb — windowed time-range reader (derivation-2.1 / FR13)', ()
       },
     })
     expect(readWindowedObservations(db, '2026-08-01T00:00:00.000Z')).toEqual([])
+  })
+})
+
+describe('strength per reading (ADR-148)', () => {
+  const thc = (high: number) => ({ unit: '%', low: high, high })
+  const append = (db: ReturnType<typeof openProductsDb>, day: string, over: Partial<ProductRecord>) =>
+    appendObservations(db, [rec({ productId: 'p', dispensaryId: 's', ...over, history: [obs(`${day}T18:00:00.000Z`, '1g', 10)] })], day)
+  const kept = (db: ReturnType<typeof openProductsDb>) =>
+    (db.prepare('SELECT potency_json AS p FROM observation ORDER BY id').all() as { p: string | null }[]).map((r) => r.p)
+
+  it('keeps every value, while the product keeps only the newest', () => {
+    const db = openProductsDb(':memory:')
+    append(db, '2027-01-01', { thc: thc(21), totalTerpenes: 1.5 })
+    append(db, '2027-01-02', { thc: thc(24) })
+    append(db, '2027-01-03', {})
+    expect(kept(db)).toEqual(['{"thc":{"unit":"%","low":21,"high":21},"terpenes":1.5}', '{"thc":{"unit":"%","low":24,"high":24}}', '{}'])
+    db.close()
+  })
+
+  it('adds the column to a file made before it, leaving its rows as they were', () => {
+    const file = path.join(mkdtempSync(path.join(tmpdir(), 'pdb-')), 'products.db')
+    const old = openProductsDb(file)
+    append(old, '2027-01-01', { thc: thc(21) })
+    old.exec('ALTER TABLE observation DROP COLUMN potency_json')
+    old.close()
+    const db = openProductsDb(file)
+    append(db, '2027-01-02', { thc: thc(24) })
+    expect(kept(db)).toEqual([null, '{"thc":{"unit":"%","low":24,"high":24}}'])
+    expect(countObservations(db)).toBe(2)
+    db.close()
+    rmSync(path.dirname(file), { recursive: true })
   })
 })

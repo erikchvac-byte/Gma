@@ -186,14 +186,14 @@ describe.skipIf(!hasShell)('task-alert.ps1', { timeout: 60_000 }, () => {
     state(at('03:00:00'), at('03:02:00'), 'Google Drive is not there')
     const failed = list([])
     expect(failed.title).toContain('1 problem')
-    expect(failed.text).toContain('The copy of the price history failed on January 2, 3:00 AM')
+    expect(failed.text).toContain('Saving the price history failed on January 2, 3:00 AM')
     expect(failed.text).toContain('Its log says: Google Drive is not there')
     expect(list([{ name: 'GmaS Derive Facts', lastRun: at('03:00:00'), result: 1, disabled: true }]).keys).toEqual([])
 
     state(at('02:00:00'), null, null)
     expect(list([]).text).toContain('It started but never finished.')
     state('2025-12-30T03:00:00', '2025-12-30T03:02:00', null)
-    expect(list([]).text).toContain('The daily copy of the price history has stopped running')
+    expect(list([]).text).toContain('Saving the price history has stopped running')
   })
 
   it('does not show a run again once OK was pressed, but shows the next one', () => {

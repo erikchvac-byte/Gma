@@ -102,6 +102,20 @@ describe('runProductScrape (commit-back scrape, CAP-4/CAP-6)', () => {
     expect(out.results.nope).toBe('error')
   })
 
+  it('says how each menu was read, a failed one without a number (ADR-148)', async () => {
+    const out = await runProductScrape({
+      stores: ['good', 'down'],
+      registry: {
+        good: async (onReading) => { onReading?.({ status: 'partial', products: 1, missed: 2 }); return [raw()] },
+        down: async () => { throw new Error('x') },
+      },
+      productsPath,
+      now: 'T1',
+    })
+    expect(out.readAt).toBe('T1')
+    expect(out.readings).toEqual({ good: { status: 'partial', products: 1, missed: 2 }, down: { status: 'failed', products: null, missed: null } })
+  })
+
   // ADR-077 AC7: the injectable persist sink feeds the local SQLite DB instead of JSON.
   it('feeds observations into products.db via the DB persist sink', async () => {
     const dbPath = path.join(dir, 'products.db')

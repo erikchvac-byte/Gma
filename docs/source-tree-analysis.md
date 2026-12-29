@@ -90,6 +90,7 @@ server/
 │   ├── commitBackSeed.ts   # writes the fresh deals back to data.json
 │   ├── scrapeProductsRun.ts / scrapeWeedmapsRun.ts  # daily prices -> products.db (the Weedmaps task is off, ADR-135)
 │   ├── deriveFactsRun.ts   # products.db -> data/derived/*.json
+│   ├── keepHistoryRun.ts   # deals, gas price, state sales -> products.db (ADR-148)
 │   ├── copyPricesRun.ts    # products.db -> a checked copy in Erik's Google Drive (ADR-147)
 │   ├── <others>            # link check, citation, Reddit and mention tools
 │   └── copyData.mjs        # build step: copy data/ into dist/

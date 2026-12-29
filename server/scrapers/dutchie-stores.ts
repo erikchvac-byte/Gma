@@ -1,6 +1,7 @@
 import type { DealScrapeOutcome, RawProduct } from '../types/index.js'
 import { scrapeDutchieSpecials } from './_dutchie.js'
 import { scrapeDutchieProducts } from './_dutchieProducts.js'
+import type { MenuReading } from '../utils/lookBack.js'
 
 // Config-driven Dutchie store registration (batch-resolved 2026-06-21). Every
 // entry here is a standard Dutchie embed whose store id IS its embed cName, so it
@@ -58,12 +59,16 @@ const ORIGINAL_DUTCHIE_PRODUCT_CNAMES: Record<string, string> = {
 // stores register id===cName directly; the three originals register readable-id → cName
 // via ORIGINAL_DUTCHIE_PRODUCT_CNAMES (id ≠ cName). The product scrape is decoupled from
 // the deals scrape and runs on a lower-frequency commit-back schedule.
-export const dutchieProductScrapers: Record<string, () => Promise<RawProduct[]>> = {
-  ...Object.fromEntries(DUTCHIE_STORE_IDS.map((id) => [id, () => scrapeDutchieProducts(id)])),
+export type ProductScraper = (onReading?: (reading: MenuReading) => void) => Promise<RawProduct[]>
+
+export const dutchieProductScrapers: Record<string, ProductScraper> = {
   ...Object.fromEntries(
-    Object.entries(ORIGINAL_DUTCHIE_PRODUCT_CNAMES).map(([id, cName]) => [
+    DUTCHIE_STORE_IDS.map((id): [string, ProductScraper] => [id, (onReading) => scrapeDutchieProducts(id, { onReading })]),
+  ),
+  ...Object.fromEntries(
+    Object.entries(ORIGINAL_DUTCHIE_PRODUCT_CNAMES).map(([id, cName]): [string, ProductScraper] => [
       id,
-      () => scrapeDutchieProducts(cName, { label: id }),
+      (onReading) => scrapeDutchieProducts(cName, { label: id, onReading }),
     ]),
   ),
 }

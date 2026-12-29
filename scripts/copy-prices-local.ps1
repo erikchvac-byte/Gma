@@ -1,13 +1,15 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-  Copies the price history (products.db) into a folder of Erik's Google Drive after each daily price
-  run (ADR-147). No AI, no network: Google Drive for desktop sends the folder to Drive by itself.
+  After each daily price run: adds the deals, the gas price and the state's sales to the price history
+  (products.db, ADR-148), then copies it into a folder of Erik's Google Drive (ADR-147). No AI. Google
+  Drive for desktop sends the folder to Drive by itself.
 
 .DESCRIPTION
   derive-facts-local.ps1 starts this hidden as one of its first steps, like task-alert.ps1. It waits for
-  that run to end and then runs server/scripts/copyPricesRun.ts, which makes the copy, checks it and
-  removes its own older copies. It is a process of its own, so it can neither stop nor fail the price run.
+  that run to end. Then server/scripts/keepHistoryRun.ts adds what there is to add, and whether that went
+  well or not, server/scripts/copyPricesRun.ts makes the copy, checks it and removes its own older
+  copies. It is a process of its own, so it can neither stop nor fail the price run.
   How it went stands in ~\GmaS-data\price-copy\state.json; task-alert.ps1 shows a failure from there.
 
 .NOTES
@@ -53,27 +55,34 @@ $mine = $false
 try { $mine = $mutex.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $mine = $true }
 if (-not $mine) { Write-Log 'another copy is being made -- skipping'; exit 0 }
 
-$failed = $false
+# Runs one of the server's scripts, logs what it says and keeps its reason when it failed.
+function Invoke-Script([string]$Script, [string[]]$More) {
+    # PS 5.1 turns what a program writes to its error stream into a stop, so that is relaxed here.
+    $ErrorActionPreference = 'Continue'
+    $lines = @(& npx tsx $Script --db $DbPath @More 2>&1 | ForEach-Object { "$_" })
+    $code = $LASTEXITCODE
+    foreach ($l in $lines) { Write-Log $l }
+    if ($code -eq 0) { return }
+    $why = @($lines | Where-Object { $_ -match '^ERROR: ' } | ForEach-Object { $_ -replace '^ERROR: ', '' })
+    if (-not $why) { $why = @("$Script stopped with code $code") }
+    $script:problems += $why
+}
+
+$problems = @()
 try {
     Save-State
     if ($WaitForPid -gt 0) { Wait-Process -Id $WaitForPid -Timeout 7200 -ErrorAction SilentlyContinue }
     Write-Log "=== price history copy start (db: $DbPath, to: $CopyFolder) ==="
     Push-Location $serverDir
     try {
-        $what = @('--work', (Join-Path $StateDir 'work'))
-        if ($Look) { $what += '--look' }
-        # PS 5.1 turns what a program writes to its error stream into a stop, so that is relaxed here.
-        $ErrorActionPreference = 'Continue'
-        $lines = @(& npx tsx scripts/copyPricesRun.ts --db $DbPath --to $CopyFolder @what 2>&1 | ForEach-Object { "$_" })
-        $code = $LASTEXITCODE
-        $ErrorActionPreference = 'Stop'
+        if ($Look) {
+            Invoke-Script 'scripts/copyPricesRun.ts' @('--to', $CopyFolder, '--look')
+        } else {
+            Invoke-Script 'scripts/keepHistoryRun.ts' @('--repo', $WorktreePath)
+            Invoke-Script 'scripts/copyPricesRun.ts' @('--to', $CopyFolder, '--work', (Join-Path $StateDir 'work'))
+        }
     } finally { Pop-Location }
-    foreach ($l in $lines) { Write-Log $l }
-    if ($code -ne 0) {
-        $failed = $true
-        $line = $lines | Where-Object { $_ -match '^ERROR: ' } | Select-Object -Last 1
-        $state.problem = if ($line) { $line -replace '^ERROR: ', '' } else { "the copy script stopped with code $code" }
-    }
+    if ($problems) { $state.problem = $problems -join ' / ' }
 }
 catch {
     $state.problem = $_.Exception.Message
@@ -86,4 +95,4 @@ finally {
     Write-Log '=== price history copy end ==='
     $mutex.ReleaseMutex()
 }
-if ($failed) { exit 1 }
+if ($problems) { exit 1 }

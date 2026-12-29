@@ -1,8 +1,9 @@
 import { pathToFileURL } from 'node:url'
-import { dutchieProductScrapers } from '../scrapers/dutchie-stores.js'
+import { dutchieProductScrapers, type ProductScraper } from '../scrapers/dutchie-stores.js'
 import { normalizeProduct } from '../utils/normalizeProduct.js'
 import { persistProductObservations, DEFAULT_PRODUCTS_PATH } from '../utils/productsStore.js'
-import { persistObservationsToDb, DEFAULT_PRODUCTS_DB_PATH } from '../utils/productsDb.js'
+import { openProductsDb, persistObservationsToDb, DEFAULT_PRODUCTS_DB_PATH } from '../utils/productsDb.js'
+import { recordStoreReadings, type MenuReading } from '../utils/lookBack.js'
 import type { ProductRecord, RawProduct } from '../types/index.js'
 
 // Commit-back product-price scrape (SPEC-dutchie-product-pricing CAP-4/CAP-6, ADR-053).
@@ -18,7 +19,7 @@ import type { ProductRecord, RawProduct } from '../types/index.js'
 
 export interface RunProductScrapeOptions {
   stores: string[]
-  registry?: Record<string, () => Promise<RawProduct[]>>
+  registry?: Record<string, ProductScraper>
   productsPath?: string
   now?: string
   // ADR-077 AC7: injectable write sink. Defaults to the legacy JSON commit-back path (keeps
@@ -32,6 +33,9 @@ export interface RunProductScrapeOutcome {
   // per store: number of products observed this run, or 'error'
   results: Record<string, number | 'error'>
   recordsWritten: number
+  // how each store's menu was read (ADR-148)
+  readings: Record<string, MenuReading>
+  readAt: string
 }
 
 export async function runProductScrape(
@@ -45,11 +49,12 @@ export async function runProductScrape(
 
   if (opts.stores.length === 0) {
     console.error('[productsRun] no stores to scrape')
-    return { ok: false, results: {}, recordsWritten: 0 }
+    return { ok: false, results: {}, recordsWritten: 0, readings: {}, readAt: now }
   }
 
   const records: ProductRecord[] = []
   const results: Record<string, number | 'error'> = {}
+  const readings: Record<string, MenuReading> = {}
   let ok = true
 
   for (const id of opts.stores) {
@@ -61,11 +66,12 @@ export async function runProductScrape(
       continue
     }
     try {
-      const raws = await scrape()
+      const raws = await scrape((reading) => { readings[id] = reading })
       for (const raw of raws) records.push(normalizeProduct(raw, id, now))
       results[id] = raws.length // 0 = empty menu this run (not an error — kept soft)
     } catch (err) {
       results[id] = 'error'
+      readings[id] = { status: 'failed', products: null, missed: null }
       ok = false
       console.error(`[productsRun] ${id}: scrape failed`, err)
     }
@@ -80,7 +86,7 @@ export async function runProductScrape(
     console.error('[productsRun] no store returned a single product')
   }
 
-  return { ok, results, recordsWritten: records.length }
+  return { ok, results, recordsWritten: records.length, readings, readAt: now }
 }
 
 // `--store <id>` selects one store; omitted = all registered product stores.
@@ -111,12 +117,19 @@ async function main(): Promise<void> {
   // ADR-077: the durable store is now the local SQLite DB (products.json left git). Append
   // straight into products.db — the home path is set via PRODUCTS_DB_PATH by the local runner.
   const dbPath = process.env.PRODUCTS_DB_PATH ?? DEFAULT_PRODUCTS_DB_PATH
-  const { ok, results, recordsWritten } = await runProductScrape({
+  const { ok, results, recordsWritten, readings, readAt } = await runProductScrape({
     stores,
     persist: (records, n) => persistObservationsToDb(records, n, dbPath),
   })
   for (const [id, r] of Object.entries(results)) console.log(`[productsRun] ${id}: ${r}`)
   console.log(`[productsRun] ${recordsWritten} observations appended → ${dbPath}`)
+  // After the prices, which stand by now whatever happens here
+  const db = openProductsDb(dbPath)
+  try {
+    recordStoreReadings(db, readings, readAt)
+  } finally {
+    db.close()
+  }
   process.exit(ok ? 0 : 1)
 }
 

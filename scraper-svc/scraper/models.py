@@ -38,6 +38,7 @@ class MenuWalk(BaseModel):
     narrowed_by: list[str] = []    # filters the chosen one carried
     pages: int = 0
     products: int = 0
+    missed: int = 0                # pages known to exist, or categories, that couldn't be read
 
 
 class ScrapeResponse(BaseModel):

@@ -147,7 +147,9 @@ async def _run_browser(request: ScrapeRequest, start: float) -> ScrapeResponse:
                             )
                             walk.pages = added["pages"]
                             walk.products = added["products"]
+                            walk.missed = added["missed"]
                         except Exception as exc:
+                            walk.missed = 1
                             print(f"[paginate] walk failed unexpectedly ({exc!r}) — returning captures collected so far")
                     else:
                         print("[paginate] no usable FilteredProducts template captured — walk skipped, page-0 capture only")

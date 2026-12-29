@@ -265,13 +265,13 @@ class NetworkInterceptor:
         without it, and the walk uses whichever shows the bigger menu. fallback_url is asked
         only when the template returns nothing. Both happen once, on the first category, so
         a store costs at most two extra requests (ADR-126). Returns how many pages and
-        products the walk added.
+        products the walk added, and how many pages it knows it missed (ADR-148).
         """
         # The walk's own fetches match the passive listener's pattern — detach it so
         # every page isn't captured twice (see detach()). Page-0 nav captures are
         # already in self._captured; from here the walk owns all appends.
         self.detach()
-        added = {"pages": 0, "products": 0}
+        added = {"pages": 0, "products": 0, "missed": 0}
 
         def keep(result: dict) -> None:
             self._captured.append(result)
@@ -300,12 +300,14 @@ class NetworkInterceptor:
                         page0, form = candidate, other
             if page0 is None:
                 print(f"[paginate] {category}: page 0 unreadable — category skipped")
+                added["missed"] += 1
                 continue  # fail-soft: category contributes nothing
             keep(page0)
 
             total_pages = read_total_pages(page0["data"])
             if total_pages is not None and total_pages > max_pages:
                 print(f"[paginate] {category}: totalPages {total_pages} capped at max_pages {max_pages}")
+                added["missed"] += total_pages - max_pages
             consecutive_failures = 0
             page = 1
             while True:
@@ -322,6 +324,7 @@ class NetworkInterceptor:
                     # single failure and probe the next page, stopping only after two
                     # consecutive failures.
                     consecutive_failures += 1
+                    added["missed"] += 1
                     if total_pages is None and consecutive_failures >= 2:
                         print(f"[paginate] {category}: stopping blind walk at page {page} after {consecutive_failures} consecutive failed pages")
                         break

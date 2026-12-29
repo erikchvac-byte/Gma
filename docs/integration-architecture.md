@@ -31,6 +31,7 @@ The picture above is the **deals** path. **Prices** take a second path that does
 Erik's PC, daily:    Dutchie menus ──▶ products.db (on this PC)
                      products.db ── deriveFactsRun.ts ──▶ server/data/derived/*.json
                      commit + push to master ──▶ Render redeploys with the new files
+                     data.json versions, EIA, state files ── keepHistoryRun.ts ──▶ products.db (ADR-148)
                      products.db ── copyPricesRun.ts ──▶ a checked copy in Erik's Google Drive (ADR-147)
 ```
 

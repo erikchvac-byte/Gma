@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest'
+import axios from 'axios'
+import { describe, it, expect, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
@@ -414,6 +415,23 @@ describe('scrapeDutchieProducts (retry-on-empty, CAP-1/CAP-3)', () => {
     const products = await scrapeDutchieProducts('store-x', { postFn })
     expect(products).toHaveLength(1)
     expect(n).toBe(2)
+  })
+
+  // ADR-148, through the real client: only the service's answer can tell these apart
+  it.each([
+    ['whole', { success: true, intercepted: [page(spaceKush)], menu_walk: { templates: 1, narrowed_by: [], pages: 5, products: 1, missed: 0 } }, 1, 0],
+    ['partial', { success: true, intercepted: [page(spaceKush)], menu_walk: { templates: 1, narrowed_by: [], pages: 4, products: 1, missed: 1 } }, 1, 1],
+    ['partial', { success: true, intercepted: [page(spaceKush)], menu_walk: { templates: 0, narrowed_by: [], pages: 0, products: 0, missed: 0 } }, 1, 0], // front page only
+    ['empty', { success: true, intercepted: EMPTY }, 0, null],
+    ['failed', { success: false, intercepted: [], error: 'boom' }, null, null],
+  ])('reports a menu as %s', async (status, data, products, missed) => {
+    vi.spyOn(axios, 'post').mockResolvedValue({ data })
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    const onReading = vi.fn()
+    await scrapeDutchieProducts('store-x', { onReading })
+    expect(onReading.mock.calls).toEqual([[{ status, products, missed }]])
+    vi.restoreAllMocks()
   })
 
   it('forwards its category scope into the paginate walk request', async () => {

@@ -1,4 +1,5 @@
-import { postScrape, type Intercepted, type ScrapeRequest } from '../utils/scraperClient.js'
+import { postScrapeDetailed, type Intercepted, type ScrapeRequest } from '../utils/scraperClient.js'
+import type { MenuReading } from '../utils/lookBack.js'
 import { dutchieEmbedUrl } from './_dutchie.js'
 import type { PotencyRange, RawProduct, RawProductOption } from '../types/index.js'
 
@@ -214,9 +215,11 @@ const DEFAULT_ATTEMPTS = 3
 
 export interface ScrapeProductsOptions {
   attempts?: number
-  postFn?: typeof postScrape
+  postFn?: (req: ScrapeRequest) => Promise<Intercepted[]>
   categories?: readonly string[]
   label?: string
+  // told once how the menu was read (ADR-148); [] alone can't tell an empty menu from no answer
+  onReading?: (reading: MenuReading) => void
 }
 
 // Scrape + extract one store's product menu, RETRYING while the menu comes back empty
@@ -235,18 +238,28 @@ export async function scrapeDutchieProducts(
   opts: ScrapeProductsOptions = {},
 ): Promise<RawProduct[]> {
   const attempts = Math.max(1, opts.attempts ?? DEFAULT_ATTEMPTS)
-  const post = opts.postFn ?? postScrape
+  const { postFn } = opts
+  const post: typeof postScrapeDetailed = postFn ? async (req) => ({ ok: true, intercepted: await postFn(req) }) : postScrapeDetailed
+  const report = opts.onReading ?? (() => {})
   const label = opts.label ?? storeId
   const categories = opts.categories ?? DEFAULT_PRODUCT_CATEGORIES
   let products: RawProduct[] = []
+  let answered = false
   for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
-      products = transformProducts(await post(dutchieProductsRequest(storeId, categories)), categories)
+      const res = await post(dutchieProductsRequest(storeId, categories))
+      answered ||= res.ok
+      products = transformProducts(res.intercepted, categories)
+      if (products.length > 0) {
+        const missed = res.walk?.missed ?? 0
+        report({ status: res.walk?.pages && missed === 0 ? 'whole' : 'partial', products: products.length, missed })
+        return products
+      }
     } catch (err) {
       console.error(`[products:${label}] attempt ${attempt}/${attempts}`, err)
       products = []
     }
-    if (products.length > 0) return products
   }
+  report(answered ? { status: 'empty', products: 0, missed: null } : { status: 'failed', products: null, missed: null })
   return products
 }

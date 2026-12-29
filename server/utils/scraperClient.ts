@@ -38,6 +38,14 @@ export interface Intercepted {
   data: unknown
 }
 
+export interface MenuWalk {
+  templates: number
+  narrowed_by: string[]
+  pages: number
+  products: number
+  missed?: number // pages known to be missing (ADR-148)
+}
+
 export interface ScrapeResponse {
   request_url: string
   tier_used: string
@@ -48,7 +56,7 @@ export interface ScrapeResponse {
   error: string | null
   timestamp: string
   // what the numbered-page walk added; only for a request with `paginate` (ADR-126)
-  menu_walk?: { templates: number; narrowed_by: string[]; pages: number; products: number } | null
+  menu_walk?: MenuWalk | null
 }
 
 // Detailed variant exposing whether the service call itself SUCCEEDED (ADR-083).
@@ -67,7 +75,7 @@ export function clientTimeoutMs(req: ScrapeRequest): number {
 
 export async function postScrapeDetailed(
   req: ScrapeRequest,
-): Promise<{ ok: boolean; intercepted: Intercepted[] }> {
+): Promise<{ ok: boolean; intercepted: Intercepted[]; walk?: MenuWalk }> {
   try {
     const url = process.env.SCRAPER_URL || DEFAULT_SERVICE_URL
     const res = await axios.post<ScrapeResponse>(url, req, { timeout: clientTimeoutMs(req) })
@@ -78,11 +86,11 @@ export async function postScrapeDetailed(
       const walk = body.menu_walk
       if (walk) {
         console.log(
-          `[menuWalk] ${req.url}: ${walk.pages === 0 ? 'MENU NOT READ, front page only' : `${walk.pages} pages, ${walk.products} products`}` +
+          `[menuWalk] ${req.url}: ${walk.pages === 0 ? 'MENU NOT READ, front page only' : `${walk.pages} pages, ${walk.products} products${walk.missed ? `, ${walk.missed} pages NOT READ` : ''}`}` +
             ` (menu requests seen: ${walk.templates}, narrowed by: ${walk.narrowed_by.join(', ') || 'nothing'})`,
         )
       }
-      return { ok: true, intercepted: body.intercepted }
+      return { ok: true, intercepted: body.intercepted, ...(walk && { walk }) }
     }
     console.error('[scraperClient] unsuccessful scrape', body?.error ?? body)
     return { ok: false, intercepted: [] }

@@ -1735,6 +1735,23 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 **What it can't see**: whether Google Drive really sent the file. The script checks the folder on Q. Full storage shows only in Google Drive itself.
 **Testing**: `copyPrices.test.ts` (a copy gives back the same history; rows another program just wrote; missing, empty, shrunken and damaged files; what is removed; the real script), `taskAlert.test.ts`.
 
+### ADR-148: Five things are kept beside the prices, for looking back later
+**Status**: Accepted (2026-12-28). Adds to ADR-077 and ADR-147; changes ADR-053 (strength was kept only as the newest value).
+**Date**: 2026-12-28
+**Context**: Erik wants a year of data to look back on. A day that isn't saved is gone. Offered: deals by day, THC by day, what was read, gas price by week, state sales by county; Erik: "All five."
+**Decision**:
+1. All five stand in `products.db`, so the daily copy holds them (ADR-147) and there is one file to keep safe. The copy script also refuses a file in which one of these tables got shorter. No page, route or calculation reads them.
+2. No store is visited more often. Deals come from the versions of `data.json` that GitHub already keeps, strength and the reading record from the price run itself.
+3. **Deals** (`deal_reading`): one row per store and deals run, with the whole list as posted, also deals that weren't valid that day. The time is the store's own `lastFetchedAt`, so a list only carried along from an earlier run is not a new reading. `[]` means the menu answered and had none; empty (`NULL`) means nothing came back. The same script reads all old versions once, so the record starts June 14, 2026.
+4. **THC, CBD, terpenes** (`observation.potency_json`): at every price row from now on. `{}` means the store gave no figure, `NULL` a row from before. The column is added to the live file, which changes no row; code from before this can still read and write it (tried both ways on a file of 1.7 million rows).
+5. **What was read** (`store_reading`): one row per store and price run: `whole`, `partial` (pages missing, or only the front page), `empty` or `failed`, with the number of products. A failed reading has no number, because that isn't zero. The scraper now counts the pages it couldn't read. `extraction-health` stays a calculation and isn't used for this: it guesses from the prices afterwards and can't tell a failed reading from an empty menu.
+6. **Gas** (`gas_price_week`): EIA's page of the weekly Washington price for regular, with EIA's own dates, back to May 2003. The page needs no key; the site's key stands only at Render. Asked only when a new week can be out.
+7. **State sales** (`county_sales`, and the state's files unchanged in `state_file`): the Liquor and Cannabis Board's "Sales and Excise Tax by County". Once a month the script looks whether the page links a new file and takes it in, without AI. A file laid out in a new way is kept and reported, not guessed at.
+8. `keepHistoryRun.ts` does the deals, gas and state sales in the step before the copy. A part that fails shows in the warning window (ADR-122); the others and the copy go on.
+**Rules read**: robots.txt of lcb.wa.gov and eia.gov allow these pages. The state's page says records received through the Public Records Act "may not be used for commercial purposes" and names RCW 42.56.070(8). That section keeps agencies from giving out lists of individuals for commercial purposes; these are totals per county, with no person or store in them. The page doesn't make that difference, so a lawyer or the Board should confirm it before the figures are used to earn money or shown on the site. It also warns of possible errors in its lists.
+**What they can't tell**: see `docs/products-local-sqlite-ingest.md`.
+**Testing**: `keepHistory.test.ts`, `copyPrices.test.ts`, `productsDb.test.ts`, `scrapeProductsRun.test.ts`, `_dutchieProducts.test.ts`, `test_pagination.py`; made-up pages, no network.
+
 ---
 
 ## References
@@ -1751,6 +1768,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 
 ## Change Log
 
+| 2026-12-28 | **ADR-148 — five things are kept beside the prices.** Deals, strength, how each store was read, the gas price and the state's sales by county, all in `products.db` and its daily copy. Nothing on the site changes. |
 | 2026-12-28 | **ADR-147 — the price history is copied to Google Drive after every price run.** Checked before it counts; an empty or shrunken file never replaces a good copy. |
 | 2026-12-28 | **ADR-146 — Bing is told once a day which pages changed (IndexNow).** A GitHub job; only changes a reader would see, at most once a day per address. |
 | 2026-12-28 | **ADR-145 — every store is compared with the closest one, in miles and gas; a car takes one tap.** Also in words on the county pages; the gas price shows its week and isn't used after 30 days. |

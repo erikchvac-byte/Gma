@@ -64,7 +64,8 @@ CREATE TABLE IF NOT EXISTS observation (
   dispensaryId  TEXT NOT NULL,
   observedAt    TEXT NOT NULL,
   special       INTEGER NOT NULL,
-  options_json  TEXT NOT NULL
+  options_json  TEXT NOT NULL,
+  potency_json  TEXT
 );
 CREATE TABLE IF NOT EXISTS meta (
   key           TEXT PRIMARY KEY,
@@ -78,6 +79,21 @@ CREATE INDEX IF NOT EXISTS ix_product_dispensary ON product(dispensaryId);
 
 export function ensureSchema(db: DatabaseSync): void {
   db.exec(SCHEMA)
+  // ADR-148: strength per reading. The live file is older than this column, so it is added there; that
+  // changes no row. Another program can be adding it at the same moment.
+  const has = () => db.prepare("SELECT 1 FROM pragma_table_info('observation') WHERE name = 'potency_json'").get() !== undefined
+  if (has()) return
+  try {
+    db.exec('ALTER TABLE observation ADD COLUMN potency_json TEXT')
+  } catch (err) {
+    if (!has()) throw err
+  }
+}
+
+// What the store said about strength at this reading (ADR-148). The product row keeps only the newest
+// (upsertProductStmt). '{}' = the store gave no figure; NULL = read before this was kept.
+function potencyJson(rec: ProductRecord): string {
+  return JSON.stringify({ thc: rec.thc ?? undefined, cbd: rec.cbd ?? undefined, terpenes: rec.totalTerpenes ?? undefined })
 }
 
 // Open (or create) the DB with the schema applied and FK enforcement on. WAL + a busy_timeout
@@ -217,7 +233,7 @@ export function appendObservations(
 ): { productsSeen: number; observationsAppended: number } {
   const upsert = upsertProductStmt(db)
   const insertObs = db.prepare(
-    'INSERT OR IGNORE INTO observation(product_key, dispensaryId, observedAt, special, options_json) VALUES(?, ?, ?, ?, ?)',
+    'INSERT OR IGNORE INTO observation(product_key, dispensaryId, observedAt, special, options_json, potency_json) VALUES(?, ?, ?, ?, ?, ?)',
   )
   const existsObs = db.prepare('SELECT 1 FROM observation WHERE product_key = ? AND observedAt = ?')
 
@@ -243,6 +259,7 @@ export function appendObservations(
         observation.observedAt,
         observation.special ? 1 : 0,
         JSON.stringify(observation.options ?? []),
+        potencyJson(rec),
       )
       if (res.changes > 0) observationsAppended++
     }

@@ -19,6 +19,7 @@ export const LIST_FILE = 'copies.json'
 export const README_FILE = 'READ ME - what these files are.txt'
 const COPY_NAME = /^prices-\d{4}-\d{2}-\d{2}-\d{6}\.db\.gz$/
 const KEEP_DAYS = 7
+const BESIDE = ['store_reading', 'deal_reading', 'gas_price_week', 'county_sales'] // only ever added to, like the prices
 
 export interface Counts {
   products: number
@@ -26,6 +27,7 @@ export interface Counts {
   days: number
   firstDay: string | null
   lastDay: string | null
+  beside?: Record<string, number> // rows in the other tables (ADR-148)
 }
 export interface Copy extends Counts {
   file: string
@@ -65,12 +67,16 @@ export function countHistory(db: DatabaseSync): Counts {
   const o = one(
     'SELECT COUNT(*) AS n, COUNT(DISTINCT substr(observedAt, 1, 10)) AS d, MIN(observedAt) AS a, MAX(observedAt) AS b FROM observation',
   )
+  const beside = Object.fromEntries(
+    BESIDE.filter((t) => db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(t)).map((t) => [t, Number(one(`SELECT COUNT(*) AS n FROM ${t}`).n)]),
+  )
   return {
     products: Number(one('SELECT COUNT(*) AS n FROM product').n),
     rows: Number(o.n),
     days: Number(o.d),
     firstDay: o.a ? String(o.a).slice(0, 10) : null,
     lastDay: o.b ? String(o.b).slice(0, 10) : null,
+    beside,
   }
 }
 
@@ -102,6 +108,9 @@ export function shrunk(now: Counts, before: Counts): string | null {
   if (now.days < before.days) return `${now.days} days, but an earlier copy has ${before.days}`
   if ((now.firstDay ?? '9') > (before.firstDay ?? '9')) return `starts ${now.firstDay}, but an earlier copy starts ${before.firstDay}`
   if ((now.lastDay ?? '') < (before.lastDay ?? '')) return `ends ${now.lastDay}, but an earlier copy ends ${before.lastDay}`
+  for (const [table, n] of Object.entries(before.beside ?? {})) {
+    if ((now.beside?.[table] ?? 0) < n) return `${now.beside?.[table] ?? 0} rows in ${table}, but an earlier copy has ${n}`
+  }
   return null
 }
 
@@ -212,7 +221,9 @@ export async function restoreCopy(from: string, as: string): Promise<Counts> {
 }
 
 const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1)} MB`
-const describe = (c: Counts) => `${c.products} products, ${c.rows} price rows, ${c.days} days, ${c.firstDay} to ${c.lastDay}`
+const describe = (c: Counts) =>
+  `${c.products} products, ${c.rows} price rows, ${c.days} days, ${c.firstDay} to ${c.lastDay}` +
+  Object.entries(c.beside ?? {}).map(([table, n]) => `, ${n} ${table}`).join('')
 
 // Reads only: what is in the price file, in the older backups beside it and in the Drive folder.
 function look(dbPath: string, to: string): void {
@@ -224,6 +235,12 @@ function look(dbPath: string, to: string): void {
       'SELECT substr(observedAt, 1, 7) AS m, COUNT(DISTINCT substr(observedAt, 1, 10)) AS d, COUNT(*) AS n, COUNT(DISTINCT dispensaryId) AS s FROM observation GROUP BY m ORDER BY m',
     ).all() as { m: string; d: number; n: number; s: number }[]
     for (const m of months) console.log(`  ${m.m}: ${m.d} days, ${m.n} rows, ${m.s} stores`)
+    // The newest line of each thing kept beside the prices
+    for (const t of BESIDE.filter((b) => b in (countHistory(db).beside ?? {}))) {
+      const by = { store_reading: 'readAt', deal_reading: 'readAt', gas_price_week: 'weekOf', county_sales: 'fiscalYear' }[t]
+      const r = db.prepare(`SELECT MIN(${by}) AS first FROM ${t}`).get() as { first: string }
+      console.log(`${t}, from ${r.first}: ${JSON.stringify(db.prepare(`SELECT * FROM ${t} ORDER BY ${by} DESC LIMIT 1`).get())}`)
+    }
   } finally {
     db.close()
   }
