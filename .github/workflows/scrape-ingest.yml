@@ -32,15 +32,15 @@ concurrency:
   group: scrape-ingest
   cancel-in-progress: false
 
-# Pinned on purpose (ADR-119, ADR-150). When `ubuntu-latest` moved to Ubuntu 26.04 in autumn 2026,
-# the Playwright version of that time (1.60.0) could not install Chromium there, so every Dutchie
-# store failed before scraping. Move this pin only together with the Playwright version in
-# scraper-svc/requirements.txt, and only after version-check.yml has passed with both.
+# Pinned on purpose (ADR-119). `ubuntu-latest` moved to Ubuntu 26.04 between 2026-10-19 and
+# 2026-11-19, and the Playwright version in scraper-svc/requirements.txt cannot install
+# Chromium there ("does not support chromium on ubuntu26.04-x64"), so every Dutchie store
+# failed before scraping. Move this pin only together with that Playwright version.
 jobs:
   # Single source of truth for the store matrix = the scrapers registry. Adding a
   # store stays a one-line diff in server/scrapers/index.ts.
   prepare:
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-24.04
     outputs:
       stores: ${{ steps.list.outputs.stores }}
     steps:
@@ -59,7 +59,7 @@ jobs:
 
   scrape:
     needs: prepare
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-24.04
     # A single store failing (empty scrape, a transient site/boot hiccup) must NOT
     # red the workflow — that's just noise. The alert-gate job below is the real
     # alert; it fires only on a total failure or persistent (multi-run) staleness.
@@ -142,7 +142,7 @@ jobs:
     # AC5: a transient git failure must never red the run — alert-gate stays the SOLE
     # alert (ADR-034 §6). A permanent push failure is surfaced as a ::warning:: below.
     continue-on-error: true
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -200,7 +200,7 @@ jobs:
   alert-gate:
     needs: scrape
     if: always()
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

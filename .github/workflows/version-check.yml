@@ -30,9 +30,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { id: scraper-now, os: ubuntu-26.04, versions: pinned } # same as scrape-ingest.yml
+          - { id: scraper-now, os: ubuntu-24.04, versions: pinned } # same as scrape-ingest.yml
           - { id: scraper-new-ubuntu, os: ubuntu-latest, versions: pinned }
-          - { id: scraper-new-packages, os: ubuntu-26.04, versions: newest }
+          - { id: scraper-new-packages, os: ubuntu-24.04, versions: newest }
           - { id: scraper-new-both, os: ubuntu-latest, versions: newest }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20

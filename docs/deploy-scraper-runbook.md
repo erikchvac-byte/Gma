@@ -42,7 +42,7 @@ services:
     runtime: docker
     plan: starter                     # always-on; free tier can't run Chromium reliably
     region: oregon                    # match the Happy service's region
-    dockerfilePath: ./Dockerfile      # FROM mcr.microsoft.com/playwright/python:v1.66.1-noble, EXPOSE 8000
+    dockerfilePath: ./Dockerfile      # FROM mcr.microsoft.com/playwright/python:v1.60.0-noble, EXPOSE 8000
     healthCheckPath: /health          # service exposes GET /health -> {"status":"ok"}
     autoDeploy: true
 ```

@@ -1,7 +1,6 @@
-# CRITICAL: move this version and the Ubuntu release in .github/workflows/scrape-ingest.yml together
-# (ADR-119, ADR-150). If a Docker image is ever used, its tag must match this version exactly.
-# Docker image: mcr.microsoft.com/playwright/python:v1.66.1-noble
-playwright==1.66.1
+# CRITICAL: playwright version must match the Docker image tag exactly.
+# Docker image: mcr.microsoft.com/playwright/python:v1.60.0-noble
+playwright==1.60.0
 playwright-stealth==2.0.3
 
 # API layer

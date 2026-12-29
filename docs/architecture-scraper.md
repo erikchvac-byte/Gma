@@ -13,7 +13,7 @@ A standalone Python stealth-scraping microservice. Its job is to read **Dutchie-
 | Language | Python | 3.13 | (CI uses 3.13; the environment on Erik's PC is built from 3.12; Docker base image is Playwright python) |
 | API | FastAPI + Uvicorn | 0.136 / 0.49 | ASGI; `uvicorn api.server:app` |
 | Validation | pydantic | 2.13 | `ScrapeRequest`/`ScrapeResponse` models |
-| Browser tier | Playwright + playwright-stealth | 1.66.1 / 2.0.3 | **version pinned together with the Ubuntu release in `scrape-ingest.yml`** (ADR-150) |
+| Browser tier | Playwright + playwright-stealth | 1.60.0 / 2.0.3 | **version pinned to the Docker image tag** |
 | TLS tier | curl-cffi | 0.15 | TLS-fingerprint spoof, no JS |
 | CF tier | cloudscraper | 1.2.71 | Cloudflare challenge solver, no JS |
 | Testing | pytest + pytest-asyncio + httpx | — | async endpoint tests |
@@ -72,6 +72,5 @@ pytest                                  # async endpoint/unit tests
 
 ## Notes & constraints
 
-- **The Playwright version and the Ubuntu release in `scrape-ingest.yml` move together** (ADR-119, ADR-150). If a Docker image is ever used, its tag must equal the Playwright version — see the comment in `requirements.txt`.
-- The environment on Erik's PC is updated by hand and still has Playwright 1.60.0. It runs on Windows, so the Ubuntu change does not touch it.
+- **Playwright version must equal the Docker base image tag** (`v1.60.0-noble`) — see the comment in `requirements.txt`.
 - The service is internal/debug-grade: `/scrape` must never be exposed to the public internet if it is ever deployed (ADR-033 — private service only).
