@@ -112,9 +112,14 @@ const tablesIn = (db: DatabaseSync, which: string) =>
 
 const both = (file: string, other: string): DatabaseSync => {
   const db = new DatabaseSync(file, { enableForeignKeyConstraints: false })
-  db.exec('PRAGMA busy_timeout = 60000')
-  db.prepare('ATTACH ? AS src').run(other)
-  return db
+  try {
+    db.exec('PRAGMA busy_timeout = 60000')
+    db.prepare('ATTACH ? AS src').run(other)
+    return db
+  } catch (err) {
+    db.close() // Windows can't remove a file that is still open
+    throw err
+  }
 }
 
 // Writes everything in the price file, as it is at one moment, to a new file: with every price row, or with
