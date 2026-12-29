@@ -110,6 +110,9 @@ function checkedCounts(file: string): Counts {
 const tablesIn = (db: DatabaseSync, which: string) =>
   db.prepare(`SELECT name, sql FROM ${which}.sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`).all() as { name: string; sql: string }[]
 
+const columnsOf = (db: DatabaseSync, which: string, table: string) =>
+  (db.prepare(`SELECT name FROM pragma_table_info(?, ?)`).all(table, which) as { name: string }[]).map((c) => c.name)
+
 const both = (file: string, other: string): DatabaseSync => {
   const db = new DatabaseSync(file, { enableForeignKeyConstraints: false })
   try {
@@ -281,6 +284,7 @@ export async function restoreCopy(from: string, as: string): Promise<Counts> {
   const full = since ? path.join(path.dirname(from), `prices-${since}.db.gz`) : from
   if (!existsSync(full)) throw new Error(`this copy goes with ${path.basename(full)}, which is not in the same folder`)
   await unpack(full, as)
+  openProductsDb(as).close() // makes the indexes, and any column that came after this full copy
   if (since) {
     const part = `${as}.part`
     await unpack(from, part)
@@ -289,15 +293,16 @@ export async function restoreCopy(from: string, as: string): Promise<Counts> {
       db.exec('BEGIN')
       for (const t of tablesIn(db, 'src')) {
         if (t.name !== 'observation') db.exec(`DROP TABLE IF EXISTS main.${t.name}; ${t.sql}`)
-        db.exec(`INSERT INTO main.${t.name} SELECT * FROM src.${t.name}`)
+        const columns = columnsOf(db, 'src', t.name).join(', ')
+        db.exec(`INSERT INTO main.${t.name} (${columns}) SELECT ${columns} FROM src.${t.name}`)
       }
       db.exec('COMMIT')
     } finally {
       db.close()
     }
     rmSync(part)
+    openProductsDb(as).close() // the replaced tables get their indexes too
   }
-  openProductsDb(as).close() // makes the indexes
   const counts = checkedCounts(as)
   const listed = readList(path.dirname(from)).find((c) => c.file === path.basename(from))
   const why = listed && (shrunk(counts, listed) ?? shrunk(listed, counts))
@@ -339,11 +344,12 @@ function look(dbPath: string, to: string): void {
       const r = db.prepare(`SELECT MIN(${by}) AS first FROM ${t}`).get() as { first: string }
       console.log(`${t}, from ${r.first}: ${JSON.stringify(db.prepare(`SELECT * FROM ${t} ORDER BY ${by} DESC LIMIT 1`).get())}`)
     }
-    const thc = db.prepare(
+    const thc = columnsOf(db, 'main', 'observation').includes('potency_json') && db.prepare(
       `SELECT COUNT(*) AS n, COUNT(potency_json) AS kept, SUM(potency_json <> '{}') AS given, MAX(CASE WHEN potency_json <> '{}' THEN product_key || ' ' || observedAt || ' ' || potency_json END) AS example
        FROM observation WHERE observedAt >= (SELECT substr(MAX(observedAt), 1, 10) FROM observation)`,
     ).get() as { n: number; kept: number; given: number | null; example: string | null }
-    console.log(`THC on the newest day: kept for ${thc.kept} of ${thc.n} price rows, ${thc.given ?? 0} with a figure, like ${thc.example}`)
+    if (!thc) console.log('THC by day: not yet, it starts with the next price run')
+    else console.log(`THC on the newest day: kept for ${thc.kept} of ${thc.n} price rows, ${thc.given ?? 0} with a figure, like ${thc.example}`)
     if ('county_sales' in (countHistory(db).beside ?? {})) lookAtStateSales(db)
   } finally {
     db.close()

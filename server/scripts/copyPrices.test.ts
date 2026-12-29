@@ -161,6 +161,24 @@ describe('one full copy a month, and small ones that go with it', () => {
     await expect(restoreCopy(path.join(to, since), path.join(dir, 'again.db'))).rejects.toThrow(`goes with ${full.file}, which is not in the same folder`)
   })
 
+  it('also when the price file got a new column after the full copy', async () => {
+    read('2027-01-01')
+    const old = new DatabaseSync(db)
+    old.exec('ALTER TABLE observation DROP COLUMN potency_json')
+    old.close()
+    await copy('2027-01-01T19:00:00Z')
+    read('2027-01-02')
+    const small = (await copy('2027-01-02T19:00:00Z')).copy!
+    expect(small.since).toBeDefined()
+    const back = path.join(dir, 'back.db')
+    await restoreCopy(path.join(to, small.file), back)
+    const [a, b] = [new DatabaseSync(back), new DatabaseSync(db)]
+    const sql = 'SELECT observedAt, potency_json FROM observation ORDER BY id'
+    expect(a.prepare(sql).all()).toEqual(b.prepare(sql).all())
+    a.close()
+    b.close()
+  })
+
   it('makes a full copy again in a new month, when the full one is gone, and when old rows changed', async () => {
     read('2027-01-01')
     read('2027-01-02')
