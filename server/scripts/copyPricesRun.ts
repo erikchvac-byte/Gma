@@ -6,6 +6,7 @@ import { Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { pathToFileURL } from 'node:url'
 import { createGunzip, createGzip } from 'node:zlib'
+import { readXlsx } from '../utils/xlsx.js'
 
 // ADR-147: copies products.db, the only place the price history exists, into a folder of Erik's
 // Google Drive. Runs on Q after the daily price run (scripts/copy-prices-local.ps1). No network, no AI:
@@ -225,6 +226,19 @@ const describe = (c: Counts) =>
   `${c.products} products, ${c.rows} price rows, ${c.days} days, ${c.firstDay} to ${c.lastDay}` +
   Object.entries(c.beside ?? {}).map(([table, n]) => `, ${n} ${table}`).join('')
 
+// How the state's own files are laid out, next to what was taken from them, to check the one against the other
+function lookAtStateSales(db: DatabaseSync): void {
+  for (const f of db.prepare('SELECT url, bytes FROM state_file ORDER BY url').all() as { url: string; bytes: Uint8Array }[]) {
+    console.log(`${f.url}: ${mb(f.bytes.length)}`)
+    for (const s of readXlsx(Buffer.from(f.bytes))) {
+      const rows = s.rows.filter((r) => r.some(Boolean)).map((r) => r.join(' | '))
+      console.log(`  [${s.name}] ${rows.length} rows: ${[...rows.slice(0, 5), '...', ...rows.slice(-2)].join(' // ').slice(0, 900)}`)
+    }
+  }
+  const totals = db.prepare('SELECT fiscalYear AS y, figure AS f, COUNT(*) AS n, SUM(amount) AS sum FROM county_sales GROUP BY y, f ORDER BY y, f')
+  for (const t of totals.all() as { y: number; f: string; n: number; sum: number }[]) console.log(`  ${t.y} ${t.f}: ${t.n} counties, ${Math.round(t.sum)}`)
+}
+
 // Reads only: what is in the price file, in the older backups beside it and in the Drive folder.
 function look(dbPath: string, to: string): void {
   for (const f of [dbPath, `${dbPath}-wal`]) console.log(`${f}: ${existsSync(f) ? mb(statSync(f).size) : 'not there'}`)
@@ -241,6 +255,7 @@ function look(dbPath: string, to: string): void {
       const r = db.prepare(`SELECT MIN(${by}) AS first FROM ${t}`).get() as { first: string }
       console.log(`${t}, from ${r.first}: ${JSON.stringify(db.prepare(`SELECT * FROM ${t} ORDER BY ${by} DESC LIMIT 1`).get())}`)
     }
+    if ('county_sales' in (countHistory(db).beside ?? {})) lookAtStateSales(db)
   } finally {
     db.close()
   }
