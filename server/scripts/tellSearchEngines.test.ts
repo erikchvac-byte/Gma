@@ -195,5 +195,7 @@ describe('tell-search-engines.yml', () => {
     expect(yml).toMatch(/runs-on: ubuntu-\d+\.\d+/)
     expect(yml).toContain('[skip ci] [skip render]')
     expect(yml).not.toContain('secrets.')
+    // package-lock.json looks changed on GitHub's machines, and a rebase refuses to start then
+    expect(yml).not.toMatch(/git (pull|rebase)/)
   })
 })

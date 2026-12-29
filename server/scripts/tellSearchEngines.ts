@@ -228,7 +228,8 @@ if (entry && import.meta.url === pathToFileURL(entry).href) {
     })
     writeFileSync(file, `${JSON.stringify(state, null, 2)}\n`)
     const run = state.runs[0]
-    console.log(`Answer: ${run.answer}. Addresses told: ${run.told.length}`)
+    // ::notice:: shows on the run's page, also for who isn't signed in to GitHub
+    console.log(`::notice::Answer: ${run.answer}. Addresses told: ${run.told.length}`)
     for (const path of run.told) console.log(`  ${path}`)
     if (state.problem !== null) console.log(`::error::${state.problem}`)
   }
