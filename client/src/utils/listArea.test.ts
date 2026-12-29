@@ -11,6 +11,7 @@ describe('listArea: where a store outside the list can be closer (ADR-145)', () 
     ['Freeland', 48.01, -122.53, 1.5],
     ['Clinton', 47.97, -122.36, 10.7],
     ['Darrington', 48.25, -121.6, 30],
+    ['Blaine', 48.99, -122.745, 2],
   ])('%s: the closest store is the closest', (_name, lat, lng, miles) => {
     expect(mayMissCloserStore(lat, lng, miles)).toBe(false)
   })

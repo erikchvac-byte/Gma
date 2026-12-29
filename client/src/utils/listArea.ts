@@ -22,7 +22,7 @@ export function mayMissCloserStore(lat: number, lng: number, closestMiles: numbe
     lat <= KING_COUNTY_LINE_LAT ||
     lat > 49.0025 || // Canada
     lng > -121 || // over the Cascades
-    lng < -122.73 || // San Juan Islands, Olympic Peninsula
+    (lat < 48.8 && lng < -122.73) || // San Juan Islands, Olympic Peninsula; not Blaine
     (lat < 47.93 && lng < -122.42) // Kitsap Peninsula
   )
 }
