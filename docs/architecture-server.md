@@ -36,6 +36,7 @@ GET  /about, /price-index, /store/:slug        -> aboutRoute, priceIndexRoute, s
 GET  /stores/:county                           -> countyRoute
 GET  /compare, /compare/:category[/:region]    -> compareRoute (also /compare/<region>)
 GET  /robots.txt, /sitemap.xml, /llms.txt      -> sitemapRoute
+GET  /<IndexNow key>.txt                       -> indexNowKeyRoute (utils/indexNow.ts, ADR-146)
 prod: express.static(client/dist) + shellRoute for / and RegExp /^(?!\/api).*/
 boot: refreshGasPrice() now, then every 6h
 ```
@@ -62,6 +63,7 @@ See [API Contracts](./api-contracts.md) for full request/response detail.
 
 - `scrapers/index.ts` — registry mapping `storeId -> () => Promise<DealScrapeOutcome>` (ADR-083) and `storeIds` (the **single source of truth** for the CI matrix).
 - Per-store scrapers: most stores are one id in `dutchie-stores.ts`; `the-joint-everett`, `jet-cannabis-everett` and `kush21-everett-evergreen` have their own files because their Dutchie name differs. All of these route through `scraperClient.postScrape` → the Python service. `happy-time-mt-vernon` and `starbuds-bellingham` read deals from the store's own site; `remedy-tulalip` uses Axios+Cheerio in-process.
+- `scripts/tellSearchEngines.ts` — CLI the daily `tell-search-engines.yml` runs: reads every page of the live site, compares what a reader sees with what was last told (`.github/indexnow.json`) and sends Bing the changed addresses (ADR-146).
 - `scripts/ingestRun.ts` — CLI the CI cron runs: scrape one store (`--store <id>`, 90s backstop timeout) → `normalizeDeals` → `POST /api/ingest`. A failed store ends its own job with an error but does not fail the run. `scripts/alertGate.ts` decides that afterwards: no fresh store at all, a store stale for more than 6 hours, or old prices ⇒ red (emailed) run.
 - `scripts/printStores.ts` — emits `storeIds` JSON to drive the Actions matrix.
 

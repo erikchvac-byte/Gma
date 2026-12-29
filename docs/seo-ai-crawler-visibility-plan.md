@@ -93,6 +93,7 @@ Since the stated goal includes site visits broadly, not just crawler optimizatio
 - **Google Business Profile** — not for gmas list itself (it's not a physical business), but worth confirming none of the 20 stores' GBP listings conflict with how gmas list represents them.
 - Local press/community mentions (Marysville/Snohomish County local news, Reddit r/washingtonstoners-style communities, local Facebook groups) — backlinks from locally-relevant sources help local search far more than generic backlinks.
 - Bing Webmaster Tools submission — same sitemap as Google, low effort, non-trivial share of search traffic.
+- ✅ IndexNow, shipped 2026-12-28 (ADR-146): Bing is told once a day which pages changed.
 
 These are outward-facing (publishing, submitting to third-party tools) — flag before acting, per the Ask/Act boundary.
 

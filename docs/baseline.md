@@ -147,6 +147,7 @@ Times are Pacific, as they run in winter.
 | Job | When | What it makes |
 |---|---|---|
 | `scrape-ingest.yml` | Every hour, and after each publish | Tries the 14 stores and the four that were taken off, sends the deals to the site, saves them in `data.json` |
+| `tell-search-engines.yml` | Once a day, from 12:47 PM Pacific | Looks at every page and tells Bing which ones changed, and writes down the answer in `.github/indexnow.json` (ADR-146) |
 | `version-check.yml` | Monthly, on the 1st | Tries newer versions and records the result. Changes nothing on the site. |
 
 **On Q** (only while Erik is signed in to Windows)

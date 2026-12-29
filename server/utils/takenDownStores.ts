@@ -18,6 +18,9 @@ const TAKEN_DOWN: ReadonlySet<string> = new Set([
   'remedy-tulalip', // its site shows automated visitors a check; needs the store's permission (ADR-119)
 ])
 
+// Their old pages are among the addresses the search engines are told about (ADR-146).
+export const takenDownStoreIds = (): string[] => [...TAKEN_DOWN]
+
 export function isTakenDown(storeId: string): boolean {
   return TAKEN_DOWN.has(storeId)
 }

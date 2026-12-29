@@ -1616,7 +1616,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 5. `/about` is changed too, though the question to Erik didn't name it: it would have been the only dark page left, and every text page links to it.
 6. "Store not found" had no look at all and now has this one.
 **Checked**: every text color on both backgrounds has at least 4.5 to 1 (WCAG 2.2 AA); the test counts it. Small text is 14 px or more, as DESIGN.md asks (it was 13.6 on the store pages). No word, link or piece of data on the pages changed.
-**Seen and left as it is**: the home page still asks phone browsers for a dark top bar (`theme-color` `#0E1417` in `client/index.html`, left from the dark look). The text pages now ask for the paper color.
+**Added the same day**, Erik: "Do the light bar": the home page asks phone browsers for the paper color too (`theme-color` in `client/index.html`). It was still the dark `#0E1417` of the old look. How a browser uses it is up to the browser.
 **Testing**: `pageStyle.test.ts` (same values as the app, contrast, every kind of text page is light and uses no color of its own); all client and server tests, the full root build and the built server.
 
 ---
@@ -1701,6 +1701,24 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 - User-submitted deal corrections / accuracy feedback mechanism
 - Dispensary self-submission portal (if scraping proves unreliable)
 
+### ADR-146: Bing is told once a day which pages changed
+**Status**: Accepted (2026-12-28).
+**Date**: 2026-12-28
+**Context**: Search engines find changes by coming back now and then. The county pages are new and most other pages changed on December 28. Offered as "tells Bing when your pages change"; Erik: "you can go ahead with 2".
+**Decision**:
+1. IndexNow, an open protocol: one message with the changed addresses. It needs no account. The key in `/<key>.txt` proves the message is from the site; it is public by design, not a secret (`server/utils/indexNow.ts`).
+2. Sent to `www.bing.com/indexnow`, so the answer is Bing's own. Engines that take part share what they get: Amazon, Internet Archive, Naver, Seznam, Yandex and Yep were on the list that day. Google isn't on it.
+3. A GitHub job does it (`tell-search-engines.yml`, `server/scripts/tellSearchEngines.ts`), not the web server: Render restarts on every publish and forgets everything, so it would tell all pages again. It is apart from the deals job, uses no secret and only reads the live site.
+4. Once a day, from 12:47 PM Pacific: after the 11 AM price calculation and while daytime deals are up. Four tries, because GitHub drops scheduled runs (ADR-127); after the first good one the others do nothing. An address is told at most once per calendar day.
+5. Changed means changed for a reader: a price, product, deal, store, detail or the page's own words. Dates, totals and the gas price don't count. Compared with the files of December 27 and 28: 30 of the 41 pages differed, 25 with this rule; the other five had only new totals. Dates alone would have made every store page differ every day.
+6. Pages that are gone or lead elsewhere are told once, the four stores of ADR-124 among them. If more than half the site is gone at once, nothing is sent.
+7. The first message holds every page. The rules allow that after a change to the whole site, and that day all pages got a new look (ADR-144), new links or new content.
+8. What was told, when, and Bing's answer stand in `.github/indexnow.json`. Its commit starts no publish (`[skip ci] [skip render]`). Only an accepted message counts as told, so a failed one is tried again.
+9. A refusal (400, 403, 422), or a week without success, turns the job red and shows in the warning window on Q (ADR-122), because GitHub's failure mails don't arrive.
+**What it can't do**: 200 and 202 mean "received". Whether and when a page is read or shown is up to each engine.
+**Rules read**: indexnow.org/documentation, /faq and /searchengines.json, bing.com/indexnow/getstarted and /meta.json (2026-12-28).
+**Testing**: `tellSearchEngines.test.ts` (made-up site, sends nothing), `taskAlert.test.ts`; all client and server tests, the full root build and the built server.
+
 ---
 
 ## References
@@ -1717,6 +1735,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 
 ## Change Log
 
+| 2026-12-28 | **ADR-146 — Bing is told once a day which pages changed (IndexNow).** A GitHub job; only changes a reader would see, at most once a day per address. |
 | 2026-12-28 | **ADR-145 — every store is compared with the closest one, in miles and gas; a car takes one tap.** Also in words on the county pages; the gas price shows its week and isn't used after 30 days. |
 | 2026-12-28 | **ADR-144 — the text pages are light, like the home page.** One shared file (`server/utils/pageStyle.ts`) with the app's colors and letters, checked against `tokens.css` by a test. |
 | 2026-12-28 | **ADR-143 — cards lead to the store's page; the page starts with open or not, address, directions, phone and hours.** "Open until" is worked out in the browser, website clicks on the page count as `store_click`. |

@@ -2,7 +2,8 @@
 <#
 .SYNOPSIS
   Shows a window on this PC when a GmaS scheduled task failed or stopped running, and once a month
-  the result of the test of newer versions (ADR-122). No network calls, no AI, commits nothing.
+  the result of the test of newer versions (ADR-122). Also when Bing can no longer be told which pages
+  changed (ADR-146). No network calls, no AI, commits nothing.
 
 .DESCRIPTION
   Every *-local.ps1 runner starts this script hidden as its first step. It waits for that run to end,
@@ -117,12 +118,13 @@ function Test-WeedmapsRefusal($task, $lines) {
     return ($errors.Count -gt 0 -and @($errors | Where-Object { $_ -notmatch 'HTTP 406' }).Count -eq 0)
 }
 
-# The monthly test writes its result into the repository on GitHub. Every nightly run fetches it, so
-# it is read from there and not from a working folder, which can be older.
-function Get-VersionCheck {
-    if ($fixture) { return $fixture.versionCheck }
+# The jobs on GitHub write their results into the repository: the monthly test of newer versions, and
+# what Bing was told (ADR-146). Every nightly run fetches it, so they are read from there and not from
+# a working folder, which can be older.
+function Get-GitHubResult([string]$file, [string]$fixtureName) {
+    if ($fixture) { return $fixture.$fixtureName }
     $repo = Split-Path -Parent $PSScriptRoot
-    $json = (& git -C $repo show 'origin/master:.github/version-check.json' 2>$null) -join "`n"
+    $json = (& git -C $repo show "origin/master:.github/$file" 2>$null) -join "`n"
     if ($LASTEXITCODE -ne 0 -or -not $json) { return $null }
     try { return ($json | ConvertFrom-Json) } catch { return $null }
 }
@@ -163,7 +165,7 @@ function Get-Findings {
         }
     }
 
-    $check = Get-VersionCheck
+    $check = Get-GitHubResult 'version-check.json' 'versionCheck'
     if ($check) {
         $ran = ([datetime]$check.ranAt).ToLocalTime()
         if (($now - $ran).TotalDays -gt 40) {
@@ -180,6 +182,26 @@ function Get-Findings {
                 Title = "Monthly test of newer versions, $($ran.ToString('MMMM d', [Globalization.CultureInfo]::InvariantCulture)): $(@($check.checks).Count - $bad.Count) of $(@($check.checks).Count) passed"
                 Text = @($check.checks | ForEach-Object { "$(if ($_.ok) { 'Works' } else { 'FAILS' }): $($_.label)$(if ($_.versions) { " ($($_.versions))" })" }) +
                     'This was only a test. Nothing on the live site was changed. A newer version that FAILS must not be switched on yet.'
+            }
+        }
+    }
+
+    $told = Get-GitHubResult 'indexnow.json' 'searchEngines'
+    if ($told -and @($told.runs).Count -gt 0) {
+        $does = 'It tells Bing every day which pages of the site changed. The site itself does not need it.'
+        $ran = ([datetime]@($told.runs)[0].at).ToLocalTime()
+        if ($told.problem) {
+            # Once per problem, and again only when it worked in between
+            $items += [pscustomobject]@{
+                Kind = 'failed'; Key = "bing|$($told.lastAccepted)|$($told.problem)"
+                Title = "Telling Bing about changed pages failed on $(Format-When $ran)"
+                Text = @($does, $told.problem)
+            }
+        } elseif (($now - $ran).TotalDays -gt 5) {
+            $items += [pscustomobject]@{
+                Kind = 'stopped'; Key = ('bing|stopped|{0:yyyyMMdd}' -f $now)
+                Title = 'Telling Bing about changed pages has stopped running'
+                Text = @($does, "Last run: $(Format-When $ran).")
             }
         }
     }

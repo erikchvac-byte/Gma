@@ -14,6 +14,7 @@ import {
 import { priceIndexRoute } from './routes/priceIndexRoute.js'
 import { robotsRoute, sitemapRoute, llmsTxtRoute } from './routes/sitemapRoute.js'
 import { countyRoute } from './routes/countyRoute.js'
+import { INDEXNOW_KEY_PATH, indexNowKeyRoute } from './utils/indexNow.js'
 import { makeShellRoute } from './routes/shellRoute.js'
 import { storeRoute } from './routes/storeRoute.js'
 import { healthzRoute } from './routes/healthzRoute.js'
@@ -128,6 +129,9 @@ app.get('/sitemap.xml', sitemapRoute)
 // route the SPA fallback served the React shell here, failing Lighthouse's
 // agentic-browsing llms-txt audit (ADR-081).
 app.get('/llms.txt', llmsTxtRoute)
+// Lets Bing check that a message about changed pages comes from this site (ADR-146). The messages
+// themselves are sent by a GitHub job, never by this server.
+app.get(INDEXNOW_KEY_PATH, indexNowKeyRoute)
 
 // In production this single service also serves the built React client, so
 // gmaslist.com hits one origin for both the app and its API.

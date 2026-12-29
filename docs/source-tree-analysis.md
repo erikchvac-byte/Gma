@@ -14,7 +14,8 @@ Happy/
 ├── _bmad-output/           # BMad planning artifacts (PRD, UX, epics, stories)
 ├── investigations/         # Written-up investigations
 ├── scripts/                # Nightly tasks on Erik's PC (*-local.ps1), their setup, the warning window
-├── .github/workflows/      # scrape-ingest.yml (hourly deals), version-check.yml (monthly version test)
+├── .github/workflows/      # scrape-ingest.yml (hourly deals), version-check.yml (monthly version test),
+│                           # tell-search-engines.yml (tells Bing daily what changed, ADR-146)
 ├── render.yaml             # Render Blueprint (the live service ignores it, ADR-032)
 ├── package.json            # root: dev/build/start orchestration via --prefix
 ├── ADR.md                  # Architecture Decision Record (authoritative)

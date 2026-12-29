@@ -26,6 +26,11 @@ function contrast(a: string, b: string): number {
 }
 
 describe('pageStyle', () => {
+  it('asks phone browsers for the same light bar on the home page', () => {
+    expect(indexHtml).toContain(`<meta name="theme-color" content="${LIGHT_TOKENS['--bg']}" />`)
+    expect(indexHtml.match(/name="theme-color"/g)).toHaveLength(1)
+  })
+
   it('has the same values as the app', () => {
     for (const [name, value] of Object.entries(LIGHT_TOKENS)) {
       const inApp = new RegExp(`^\\s*${name}:\\s*([^;]+);`, 'm').exec(tokensCss)?.[1]

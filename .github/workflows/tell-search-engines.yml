@@ -1,0 +1,60 @@
+name: tell-search-engines
+
+# ADR-146: once a day, tell Bing (IndexNow) which pages of gmaslist.com changed. Bing passes it on to
+# the other search engines that take part. No account, no secret, no AI. It only reads the live site,
+# and the only thing it writes is .github/indexnow.json: what was told, when, and Bing's answer. It
+# shares nothing with scrape-ingest.yml, so a failure here can't touch the deals or the site.
+
+on:
+  schedule:
+    # From 12:47 PM Pacific (1:47 PM in summer), after the daily price calculation and while the stores'
+    # daytime deals are up. GitHub drops many scheduled runs (ADR-127), so there are four tries; after
+    # the first one that works, the others of that day do nothing.
+    - cron: '47 20-23 * * *'
+  push:
+    branches: [master]
+    paths: ['.github/workflows/tell-search-engines.yml'] # one run when this file itself changes
+  workflow_dispatch: {}
+
+permissions:
+  contents: write # .github/indexnow.json
+
+concurrency:
+  group: tell-search-engines
+  cancel-in-progress: false
+
+jobs:
+  tell:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install
+        working-directory: server
+      - name: Look at the site and tell Bing what changed
+        run: npx tsx scripts/tellSearchEngines.ts ../.github/indexnow.json $AGAIN
+        working-directory: server
+        env:
+          AGAIN: ${{ github.event_name != 'schedule' && '--again' || '' }}
+      # [skip render]: this file is not part of the site, and a redeploy puts the site back on the last
+      # saved deals until the next hourly run. --autostash: npm install can rewrite the lock file.
+      - name: Write down what was told
+        run: |
+          git add .github/indexnow.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'gma-bot'
+          git config user.email 'gma-bot@users.noreply.github.com'
+          git commit -m 'chore(indexnow): what search engines were told [skip ci] [skip render]'
+          for attempt in 1 2 3; do
+            git pull --rebase --autostash origin master && git push origin HEAD:master && exit 0
+            echo "push attempt $attempt failed; retrying"
+            sleep 5
+          done
+          exit 1
+      - name: Fail when something has to be repaired
+        run: |
+          test -f .github/indexnow.json
+          jq -e '.problem == null' .github/indexnow.json

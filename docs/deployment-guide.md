@@ -59,6 +59,8 @@ services:
 
 `version-check.yml` tries newer versions once a month and changes nothing on the site.
 
+`tell-search-engines.yml` tells Bing once a day which pages changed (ADR-146). What it sent and Bing's answer are in `.github/indexnow.json`. To send by hand, start it under Actions; an address goes at most once a day.
+
 ## Verify a deploy
 
 ```bash

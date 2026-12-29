@@ -122,6 +122,7 @@ Beyond the two endpoints above, the server serves the SEO / AI-crawler surfaces 
 - `GET /stores/:county` — every legal store in one county and the closest one to each town: `island-county`, `skagit-county`, `snohomish-county`, `whatcom-county` (ADR-139).
 - `GET /store/:slug` — one page per store: open or not, address, directions, phone and hours from the checked store list, then its deals, with `LocalBusiness` JSON-LD (ADR-099/100/143).
 - `GET /robots.txt`, `GET /sitemap.xml`, `GET /llms.txt` — crawler policy + sitemap + llms manifest (ADR-080/081).
+- `GET /<key>.txt` — the public IndexNow key, by which Bing checks that a message is from this site (ADR-146).
 - The SPA shell route injects `window.__GMA_DATA__` (deal feed) and `window.__GMA_DROPS__` (the picks for the product boxes, ADR-131) so the client hydrates without a boot fetch (ADR-082/092).
 
 **For monitors:**

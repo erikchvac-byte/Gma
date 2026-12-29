@@ -38,9 +38,9 @@ function log(file: string, lines: string[]) {
 const now = '2026-01-02T07:00:00'
 const at = (time: string) => `2026-01-02T${time}`
 
-function fixture(tasks: Task[], versionCheck: unknown = null): string {
+function fixture(tasks: Task[], versionCheck: unknown = null, searchEngines: unknown = null): string {
   const file = path.join(dir, 'fixture.json')
-  writeFileSync(file, JSON.stringify({ home: dir, now, tasks, versionCheck }))
+  writeFileSync(file, JSON.stringify({ home: dir, now, tasks, versionCheck, searchEngines }))
   return file
 }
 
@@ -49,8 +49,8 @@ function run(args: string[]) {
     encoding: 'utf-8',
   })
 }
-function list(tasks: Task[], versionCheck: unknown = null): Listing {
-  const res = run(['-List', '-FixturePath', fixture(tasks, versionCheck)])
+function list(tasks: Task[], versionCheck: unknown = null, searchEngines: unknown = null): Listing {
+  const res = run(['-List', '-FixturePath', fixture(tasks, versionCheck, searchEngines)])
   expect(res.stderr).toBe('')
   return JSON.parse(res.stdout)
 }
@@ -157,6 +157,20 @@ describe.skipIf(!hasShell)('task-alert.ps1', { timeout: 60_000 }, () => {
     expect(live.text).toContain('FAILS: As it runs now')
 
     expect(list([], versions('2025-11-01T20:00:00Z', [])).text).toContain('monthly test of newer versions has stopped running')
+  })
+
+  it('says when Bing can no longer be told about changed pages, once per problem (ADR-146)', () => {
+    const told = (at: string, problem: string | null) => ({ lookedOn: null, lastAccepted: '2025-12-20T20:47:00Z', problem, runs: [{ at, answer: '403', told: [] }], pages: { '/': { version: 'x', toldOn: '2025-12-20' } } })
+    expect(list([], null, told('2026-01-01T20:47:00Z', null)).keys).toEqual([])
+
+    const failed = list([], null, told('2026-01-01T20:47:00Z', "Bing could not confirm the site's key file (403)."))
+    expect(failed.title).toContain('1 problem')
+    expect(failed.text).toContain('Telling Bing about changed pages failed on January 1')
+    expect(failed.text).toContain('(403)')
+    // the same problem a day later is the same line, so OK keeps it away
+    expect(list([], null, told('2026-01-02T12:00:00Z', "Bing could not confirm the site's key file (403).")).keys).toEqual(failed.keys)
+
+    expect(list([], null, told('2025-12-25T20:47:00Z', null)).text).toContain('Telling Bing about changed pages has stopped running')
   })
 
   it('does not show a run again once OK was pressed, but shows the next one', () => {
