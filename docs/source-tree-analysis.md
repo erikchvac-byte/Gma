@@ -106,7 +106,7 @@ server/
 
 ```
 scraper-svc/
-├── requirements.txt        # playwright 1.60.0 (pinned to image), fastapi, curl-cffi, cloudscraper
+├── requirements.txt        # playwright 1.66.1 (pinned with Ubuntu, ADR-150), fastapi, curl-cffi, cloudscraper
 ├── api/
 │   └── server.py           # ★ FastAPI app: GET /health, POST /discover, POST /scrape (3 tiers)
 └── scraper/

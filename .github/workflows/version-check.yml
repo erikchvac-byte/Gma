@@ -3,8 +3,9 @@ name: version-check
 # ADR-122: once a month, try the site and the deal scraper on newer versions than the ones they run
 # on, so a change like Ubuntu 26.04 (which stopped all deals from October to December 2026, ADR-119)
 # shows up as a failed test and not as an outage. It changes nothing on the live site: the only thing
-# it writes is .github/version-check.json. scripts/task-alert.ps1 shows that result on Q's screen
-# after the next nightly run, because GitHub's own failure emails have not reached Erik since July.
+# it writes is .github/version-check.json. scripts/task-alert.ps1 shows a failure on Q's screen after
+# the next daily run, but only of something the site runs on today (ADR-149), because GitHub's own
+# failure emails have not reached Erik since July.
 
 on:
   schedule:
@@ -29,9 +30,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { id: scraper-now, os: ubuntu-24.04, versions: pinned } # same as scrape-ingest.yml
+          - { id: scraper-now, os: ubuntu-26.04, versions: pinned } # same as scrape-ingest.yml
           - { id: scraper-new-ubuntu, os: ubuntu-latest, versions: pinned }
-          - { id: scraper-new-packages, os: ubuntu-24.04, versions: newest }
+          - { id: scraper-new-packages, os: ubuntu-26.04, versions: newest }
           - { id: scraper-new-both, os: ubuntu-latest, versions: newest }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20

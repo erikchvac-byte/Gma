@@ -1220,7 +1220,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 **Date**: 2026-12-26
 **Context**: Two data feeds stopped and the site kept presenting their last data as current. (1) **Deals:** no successful `scrape-ingest.yml` run since 2026-10-23, and the last seed commit is 2026-10-28. GitHub moved `ubuntu-latest` to Ubuntu 26.04 between 2026-10-19 and 2026-11-19; `playwright==1.60.0` cannot install Chromium there, so 17 of 18 store jobs failed at "Install scraper deps". (2) **Prices:** the nightly derive has run every day, but the newest price observation is from 2026-10-13. Pages dated prices by the envelope's `generatedAt`, which is when the calculation ran, so `/price-index` said "Prices observed as of December 26, 2026". Separately, the 24-hour deal expiry lived only in the client, so `/store/*` pages and the home page's crawler HTML still listed October deals as active. The alert gate checked `generatedAt` as well, so it never saw the price stop.
 **Decision**:
-1. Pin every job in `scrape-ingest.yml` to `ubuntu-24.04`. Move the pin only together with the Playwright version in `scraper-svc/requirements.txt`. Guarded by `scrapeWorkflow.test.ts`.
+1. *(Release and version changed by ADR-150.)* Pin every job in `scrape-ingest.yml` to `ubuntu-24.04`. Move the pin only together with the Playwright version in `scraper-svc/requirements.txt`. Guarded by `scrapeWorkflow.test.ts`.
 2. The disparities, disparity-rollups, cheapest-delivered and regional-price-floor envelopes carry an optional `observedThrough`: the newest valid price observation they were computed from (`globalMaxObservedAt`). `dataAsOf(envelope)` returns it, falling back to `generatedAt` for older artifacts. Every page date, JSON-LD `dateModified`, sitemap `lastmod` and the Reddit monitor's `factAsOf` use `dataAsOf`.
 3. When prices are more than 14 days old (`PRICES_STALE_AFTER_MS`), price pages say "last observed … freshness currently unverified" and drop "right now" wording. `/compare` and its category pages now print the date too.
 4. `server/utils/dealExpiry.ts` is the server twin of the client's `DEAL_EXPIRY_MS`, guard-tested to stay equal. Store pages with expired deals say when they were last checked and list none; the home page's crawler HTML leaves those stores out.
@@ -1761,8 +1761,20 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 1. The monthly test opens the window only when a check marked `live` fails, that is, something the site runs on today. The window then names only those checks. A newer version that fails stays in `.github/version-check.json`; read that file before switching to a newer version.
 2. Closing the window with the X counts as seen, like OK. When Windows shuts down, nothing is marked as seen.
 3. Everything else in the window is unchanged: failed and stopped tasks, telling Bing, the price history, and a monthly test that has not run for 40 days.
-**Consequences**: The comment at the top of `version-check.yml` still says that the window shows the result. It is left, because a change to that file starts a test run.
+**Consequences**: The comment at the top of `version-check.yml` still said that the window shows the result; corrected with ADR-150, because a change to that file starts a test run.
 **Testing**: `taskAlert.test.ts`; on Q it also closes the (transparent) window both ways.
+
+### ADR-150: The deals job moves to Ubuntu 26.04 and Playwright 1.66.1, together
+**Status**: Accepted (2026-12-29). Amends ADR-119, decision 1.
+**Date**: 2026-12-29
+**Context**: Since ADR-119 the deals job was held on `ubuntu-24.04`, because Playwright 1.60.0 cannot install its browser on Ubuntu 26.04. GitHub supports at most two finished Ubuntu releases at a time, so the older one goes away some day and the job would stop. The version test of 2026-12-26 passed with Playwright 1.66.1 on Ubuntu 26.04 and failed with 1.60.0 there. Asked whether to switch both, Erik said: "Do # 4 now".
+**Decision**:
+1. Every job in `scrape-ingest.yml` runs on `ubuntu-26.04`, and `scraper-svc/requirements.txt` has `playwright==1.66.1`. No other package changes.
+2. The two still move only together. `scrapeWorkflow.test.ts` checks that, and that the monthly test's "as it runs now" uses the same release as the live job.
+3. The scraper's environment on Q keeps Playwright 1.60.0. It runs on Windows, where nothing failed, and it is updated by hand (ADR-120).
+4. `tell-search-engines.yml` and the other jobs of `version-check.yml` stay on `ubuntu-24.04`. They do not use Playwright.
+**Going back**: set both back to `ubuntu-24.04` and `playwright==1.60.0`, in both workflows and `requirements.txt`, and lower the version in the test.
+**Testing**: the server tests; the monthly version test runs by itself when `version-check.yml` changes. It opens a test page and no store, so the first live deals run after publishing is the check on the real menus.
 
 ---
 
@@ -1780,6 +1792,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 
 ## Change Log
 
+| 2026-12-29 | **ADR-150 — the deals job runs on Ubuntu 26.04 with Playwright 1.66.1.** Both moved together; the monthly test's "as it runs now" follows. |
 | 2026-12-28 | **ADR-149 — the warning window shows only real problems.** The monthly version test is silent unless something the site uses today fails, and the X counts as seen like OK. |
 | 2026-12-28 | **ADR-148 — five things are kept beside the prices.** Deals, strength, how each store was read, the gas price and the state's sales by county, all in `products.db` and its daily copy. Nothing on the site changes. |
 | 2026-12-28 | **ADR-147 — the price history is copied to Google Drive after every price run.** Checked before it counts; an empty or shrunken file never replaces a good copy. |
