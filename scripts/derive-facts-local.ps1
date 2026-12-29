@@ -45,6 +45,14 @@ try {
         '-NoProfile -ExecutionPolicy Bypass -File "{0}" -WaitForPid {1}' -f (Join-Path $PSScriptRoot 'task-alert.ps1'), $PID)
 } catch { }
 
+# Another hidden helper copies the price history to Erik's Google Drive once this run has ended, however it
+# ends (ADR-147). A process of its own: it can neither stop nor fail this run.
+try {
+    Start-Process powershell.exe -WindowStyle Hidden -ArgumentList (
+        '-NoProfile -ExecutionPolicy Bypass -File "{0}" -WorktreePath "{1}" -DbPath "{2}" -WaitForPid {3}' -f (
+            Join-Path $PSScriptRoot 'copy-prices-local.ps1'), $WorktreePath.TrimEnd('\', '/'), $DbPath, $PID)
+} catch { }
+
 $WorktreePath = $WorktreePath.TrimEnd('\', '/')
 $serverDir    = Join-Path $WorktreePath 'server'
 # Commit EVERY derived artifact deriveFactsRun.ts writes, listed EXPLICITLY (never a glob) so a

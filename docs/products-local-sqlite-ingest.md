@@ -11,8 +11,9 @@ fresh accrual/derivation pauses.
 ## Canonical paths
 
 - **DB (the durable store):** `PRODUCTS_DB_PATH`, default `~/GmaS-data/products.db`. Kept OUTSIDE
-  any git worktree so a `git reset --hard` in an ingest worktree can never touch it. Backups (raw
-  JSON + first DB) are under `~/GmaS-data/backups/`.
+  any git worktree so a `git reset --hard` in an ingest worktree can never touch it. Copies go to
+  Erik's Google Drive every day (see "Copies in Google Drive"). The raw JSON and the first DB of July
+  2026 are under `~/GmaS-data/backups/`.
 - **Ingest worktrees** (dedicated, hard-reset to `origin/master` each run — never your main checkout):
   - `~/Dev/Happy-dutchie-ingest` — Dutchie feeder
   - `~/Dev/Happy-weedmaps-ingest` — Weedmaps feeder (existing, from ADR-064)
@@ -86,6 +87,29 @@ with `Get-ScheduledTask | ? TaskName -match 'GmaS'`. **If Dutchie accrual ever s
 first thing to check is that `GmaS Dutchie Ingest` exists and is `Ready`** — a missing task (not a
 broken scraper) was the root cause of the 2026-07 outage.
 
+## Copies in Google Drive
+
+`derive-facts-local.ps1` starts `scripts/copy-prices-local.ps1` hidden. Once the price run has ended it
+copies `products.db` to `G:\My Drive\Gmas List price history` (ADR-147): checked, packed, with the last
+7 days and the newest copy of every month kept. An empty, damaged or shrunken file is never copied, and
+then nothing is removed either. `copies.json` in that folder says what each copy holds. Log and state are
+in `~/GmaS-data/price-copy/`.
+
+If the price file is ever made smaller on purpose, the script refuses until `copies.json` is moved out of
+the folder; it then starts a new list and leaves the old copies alone.
+
+### Getting the prices back
+
+Unpack a copy to a new file. This checks it, says what is in it, and never writes over a file:
+
+```powershell
+cd "$HOME\Dev\Happy\server"
+npx tsx scripts/copyPricesRun.ts --restore "G:\My Drive\Gmas List price history\<copy>.db.gz" --as "$HOME\GmaS-data\restored.db"
+```
+
+Then, while no GmaS task is running, move `products.db` (with `products.db-wal` and `products.db-shm`, if
+there) aside and give `restored.db` its name. The next runs go on from there.
+
 ## When a run fails
 
 Each runner starts `scripts/task-alert.ps1` hidden. After the run has ended it reads the last result
@@ -114,5 +138,4 @@ live site turns to an error after three days, and the outside monitor on it send
 - **Phase-2 checkpoint:** before "one machine owns all raw data," resolve the
   `caravan-cannabis-burlington` suspected silent-extraction failure (empty menu vs. broken parser) —
   moving fully local without fixing it would bake a silent hole into the raw asset.
-- Backup of `products.db` is Erik's responsibility (git's free offsite backup was given up to kill
-  the file-size wall). Phase-2 target for backup TBD (private-repo git-LFS / object storage / drive-sync).
+- ~~Backup of `products.db`~~ Done since 2026-12-28: a daily copy in Erik's Google Drive (ADR-147).

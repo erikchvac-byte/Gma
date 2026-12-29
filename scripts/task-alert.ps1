@@ -3,7 +3,8 @@
 .SYNOPSIS
   Shows a window on this PC when a GmaS scheduled task failed or stopped running, and once a month
   the result of the test of newer versions (ADR-122). Also when Bing can no longer be told which pages
-  changed (ADR-146). No network calls, no AI, commits nothing.
+  changed (ADR-146), and when the daily copy of the price history failed (ADR-147). No network calls,
+  no AI, commits nothing.
 
 .DESCRIPTION
   Every *-local.ps1 runner starts this script hidden as its first step. It waits for that run to end,
@@ -134,7 +135,8 @@ function Get-Findings {
     $now = Get-Now
     $items = @()
     $quiet = @()
-    foreach ($task in @(Get-GmasTasks)) {
+    $tasks = @(Get-GmasTasks)
+    foreach ($task in $tasks) {
         if ($task.Disabled -or $task.Result -eq 267011) { continue }   # switched off, or never ran yet
         $does = if ($about[$task.Name]) { $about[$task.Name].Does } else { '' }
 
@@ -202,6 +204,29 @@ function Get-Findings {
                 Kind = 'stopped'; Key = ('bing|stopped|{0:yyyyMMdd}' -f $now)
                 Title = 'Telling Bing about changed pages has stopped running'
                 Text = @($does, "Last run: $(Format-When $ran).")
+            }
+        }
+    }
+
+    # The daily copy of the price history to Google Drive (ADR-147). It runs after the price calculation,
+    # so with that task switched off it isn't expected either.
+    $copyFile = Join-Path $homeDir 'GmaS-data/price-copy/state.json'
+    $copy = if (Test-Path $copyFile) { try { Get-Content $copyFile -Raw -Encoding utf8 | ConvertFrom-Json } catch { $null } } else { $null }
+    if ($copy -and -not ($tasks | Where-Object { $_.Name -eq 'GmaS Derive Facts' -and $_.Disabled })) {
+        $does = 'It copies the price history to your Google Drive. The site itself does not need it, and the earlier copies are still there.'
+        $began = [datetime]$copy.startedAt
+        $unfinished = -not $copy.endedAt -and ($now - $began).TotalHours -gt 4
+        if ($copy.problem -or $unfinished) {
+            $items += [pscustomobject]@{
+                Kind = 'failed'; Key = ('copy|{0:s}' -f $began)
+                Title = "The copy of the price history failed on $(Format-When $began)"
+                Text = @($does, $(if ($copy.problem) { "Its log says: $($copy.problem)" } else { 'It started but never finished.' }))
+            }
+        } elseif (($now - $began).TotalDays -gt 2.25) {
+            $items += [pscustomobject]@{
+                Kind = 'stopped'; Key = ('copy|stopped|{0:yyyyMMdd}' -f $now)
+                Title = 'The daily copy of the price history has stopped running'
+                Text = @($does, "Last run: $(Format-When $began).")
             }
         }
     }

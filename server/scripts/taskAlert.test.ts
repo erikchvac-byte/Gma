@@ -63,7 +63,7 @@ const versions = (ranAt: string, checks: { label: string; ok: boolean; live?: bo
 
 it('every nightly runner starts the helper before it does anything that can stop it', () => {
   const runners = readdirSync(SCRIPTS).filter((f) => f.endsWith('-local.ps1'))
-  expect(runners.length).toBe(6)
+  expect(runners.length).toBe(7)
   for (const file of runners) {
     const text = readFileSync(path.join(SCRIPTS, file), 'utf-8')
     const start = text.indexOf("'task-alert.ps1'), $PID")
@@ -171,6 +171,29 @@ describe.skipIf(!hasShell)('task-alert.ps1', { timeout: 60_000 }, () => {
     expect(list([], null, told('2026-01-02T12:00:00Z', "Bing could not confirm the site's key file (403).")).keys).toEqual(failed.keys)
 
     expect(list([], null, told('2025-12-25T20:47:00Z', null)).text).toContain('Telling Bing about changed pages has stopped running')
+  })
+
+  it('says when the copy of the price history failed, never finished or stopped (ADR-147)', () => {
+    const state = (startedAt: string, endedAt: string | null, problem: string | null) => {
+      mkdirSync(path.join(dir, 'GmaS-data/price-copy'), { recursive: true })
+      writeFileSync(path.join(dir, 'GmaS-data/price-copy/state.json'), JSON.stringify({ startedAt, endedAt, problem }))
+    }
+    state(at('03:00:00'), at('03:02:00'), null)
+    expect(list([]).keys).toEqual([])
+    state(at('03:00:00'), null, null) // four hours is not over yet
+    expect(list([]).keys).toEqual([])
+
+    state(at('03:00:00'), at('03:02:00'), 'Google Drive is not there')
+    const failed = list([])
+    expect(failed.title).toContain('1 problem')
+    expect(failed.text).toContain('The copy of the price history failed on January 2, 3:00 AM')
+    expect(failed.text).toContain('Its log says: Google Drive is not there')
+    expect(list([{ name: 'GmaS Derive Facts', lastRun: at('03:00:00'), result: 1, disabled: true }]).keys).toEqual([])
+
+    state(at('02:00:00'), null, null)
+    expect(list([]).text).toContain('It started but never finished.')
+    state('2025-12-30T03:00:00', '2025-12-30T03:02:00', null)
+    expect(list([]).text).toContain('The daily copy of the price history has stopped running')
   })
 
   it('does not show a run again once OK was pressed, but shows the next one', () => {

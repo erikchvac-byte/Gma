@@ -28,9 +28,10 @@
 The picture above is the **deals** path. **Prices** take a second path that does not touch the live server (ADR-077):
 
 ```
-Erik's PC, daily:    Dutchie menus ──▶ products.db (only on this PC)
+Erik's PC, daily:    Dutchie menus ──▶ products.db (on this PC)
                      products.db ── deriveFactsRun.ts ──▶ server/data/derived/*.json
                      commit + push to master ──▶ Render redeploys with the new files
+                     products.db ── copyPricesRun.ts ──▶ a checked copy in Erik's Google Drive (ADR-147)
 ```
 
 The Python scraper runs inside the Actions job (deals) and inside the daily Dutchie task on Erik's PC (prices). It is not a long-lived service, and Render never calls it.

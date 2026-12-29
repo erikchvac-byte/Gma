@@ -15,7 +15,7 @@ The site has two separate sets of data.
 |---|---|---|
 | What it is | Each store's current specials | Every product and price on each store's menu |
 | Collected by | A job on GitHub, every hour | A task on Q, every day at 10:00 AM |
-| Kept in | `server/data/data.json` | `products.db` on Q only; the results go to `server/data/derived/` |
+| Kept in | `server/data/data.json` | `products.db` on Q, with a daily copy in Erik's Google Drive (ADR-147); the results go to `server/data/derived/` |
 | Pages that use it | Home, store pages | Price index, all compare pages, product boxes on the home page, price drops on store pages |
 | Works when Q is off | Yes | The pages stay up with the last prices |
 
@@ -156,7 +156,7 @@ Times are Pacific, as they run in winter.
 |---|---|---|
 | GmaS Dutchie Ingest | 10:00 AM (2:00 AM until December 27) | Prices from 17 menus, into `products.db` |
 | GmaS Weedmaps Ingest | Never: switched off December 28 (ADR-135) | Nothing before that either: Weedmaps refuses all 11 stores (HTTP 406) |
-| GmaS Derive Facts | 11:00 AM (3:00 AM until December 27) | Calculates the price files and publishes them |
+| GmaS Derive Facts | 11:00 AM (3:00 AM until December 27) | Calculates the price files and publishes them. Then the price history is copied to Google Drive (ADR-147) |
 | GmaS Store Link Check | 3:30 AM | Checks the links of the stores on the site. December 26, still with 18: none broken. |
 | Reddit monitor | 5:00 AM | Lists posts that mention the topic; changes nothing on the site |
 | GmaS AI Citation Monitor | Never: switched off December 28 (ADR-132) | Asked AI services whether they name the site. The citation-share report and the search for mentions without a link ran in the same task, so their weekly runs stopped too. |
@@ -167,7 +167,7 @@ Each task opens a warning window on Q when one failed (ADR-122).
 
 **On Render:** the server fetches the Washington gas price every six hours. The county pages state the price and its week (ADR-145). Every push to `master` rebuilds the site.
 
-`products.db` exists only on Q. Backing it up is Erik's job.
+`products.db` stands on Q. After each price calculation a script copies it to the folder `Gmas List price history` in Erik's Google Drive (ADR-147): the last 7 days and one copy per month.
 
 ## 6. Code nothing uses
 

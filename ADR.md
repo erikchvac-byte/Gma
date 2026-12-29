@@ -1719,6 +1719,22 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 **Rules read**: indexnow.org/documentation, /faq and /searchengines.json, bing.com/indexnow/getstarted and /meta.json (2026-12-28).
 **Testing**: `tellSearchEngines.test.ts` (made-up site, sends nothing), `taskAlert.test.ts`; all client and server tests, the full root build and the built server.
 
+### ADR-147: The price history is copied to Erik's Google Drive after every price run
+**Status**: Accepted (2026-12-28). Closes the open backup point of ADR-077.
+**Date**: 2026-12-28
+**Context**: `products.db` holds every price ever collected and existed only on Q. On July 12 it was found empty (0 rows) after a reset. Offered as a daily copy; Erik: "OK make a copy of the data on the Google drive."
+**Decision**:
+1. A script on Q makes the copy (`scripts/copy-prices-local.ps1`, `server/scripts/copyPricesRun.ts`). No AI and no network: Google Drive for desktop sends the folder to Drive by itself. The folder is `Gmas List price history` in My Drive, apart from `Happy-sync`, whose files come and go, and it is not shared.
+2. `derive-facts-local.ps1` starts it hidden and it waits for the price run to end. It is a process of its own, so it can neither stop nor fail that run, and the copy also happens after a price run that failed.
+3. The copy is made by SQLite (`VACUUM INTO`), not by copying the file: with WAL the newest rows can stand in a second file, and another program may be writing.
+4. Before it counts, the copy is checked: SQLite's own integrity check, at least one product and price, and compared with every earlier copy not fewer rows, products or days, no later start and no earlier end. The history only grows, so anything else is a fault. Then nothing is copied and nothing is removed.
+5. The file is written to the folder under a passing name, read back from there, unpacked and compared, and only then named. A name holds the date and time, so no copy is ever written over.
+6. Kept: the newest copy of each of the last 7 days that have one, and the newest of every month. Older ones go, but only those in the script's own list `copies.json` with its own kind of name. Google Drive keeps them 30 more days in its trash.
+7. Packed as `.gz`. Other ways pack a third smaller, but any computer can open a `.gz` without this project.
+8. A failed copy shows in the warning window on Q (ADR-122), with the reason. So does a copy that never finished, or none for more than two days.
+**What it can't see**: whether Google Drive really sent the file. The script checks the folder on Q. Full storage shows only in Google Drive itself.
+**Testing**: `copyPrices.test.ts` (a copy gives back the same history; rows another program just wrote; missing, empty, shrunken and damaged files; what is removed; the real script), `taskAlert.test.ts`.
+
 ---
 
 ## References
@@ -1735,6 +1751,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 
 ## Change Log
 
+| 2026-12-28 | **ADR-147 — the price history is copied to Google Drive after every price run.** Checked before it counts; an empty or shrunken file never replaces a good copy. |
 | 2026-12-28 | **ADR-146 — Bing is told once a day which pages changed (IndexNow).** A GitHub job; only changes a reader would see, at most once a day per address. |
 | 2026-12-28 | **ADR-145 — every store is compared with the closest one, in miles and gas; a car takes one tap.** Also in words on the county pages; the gas price shows its week and isn't used after 30 days. |
 | 2026-12-28 | **ADR-144 — the text pages are light, like the home page.** One shared file (`server/utils/pageStyle.ts`) with the app's colors and letters, checked against `tokens.css` by a test. |
