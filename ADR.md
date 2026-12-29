@@ -1726,14 +1726,15 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 **Decision**:
 1. A script on Q makes the copy (`scripts/copy-prices-local.ps1`, `server/scripts/copyPricesRun.ts`). No AI and no network: Google Drive for desktop sends the folder to Drive by itself. The folder is `Gmas List price history` in My Drive, apart from `Happy-sync`, whose files come and go, and it is not shared.
 2. `derive-facts-local.ps1` starts it hidden and it waits for the price run to end. It is a process of its own, so it can neither stop nor fail that run, and the copy also happens after a price run that failed.
-3. The copy is made by SQLite (`VACUUM INTO`), not by copying the file: with WAL the newest rows can stand in a second file, and another program may be writing.
+3. The copy is made by SQLite, table by table at one moment, not by copying the file: with WAL the newest rows can stand in a second file, and another program may be writing. The indexes are left out and made again when a copy is put back; they take a third of the room.
 4. Before it counts, the copy is checked: SQLite's own integrity check, at least one product and price, and compared with every earlier copy not fewer rows, products or days, no later start and no earlier end. The history only grows, so anything else is a fault. Then nothing is copied and nothing is removed.
 5. The file is written to the folder under a passing name, read back from there, unpacked and compared, and only then named. A name holds the date and time, so no copy is ever written over.
-6. Kept: the newest copy of each of the last 7 days that have one, and the newest of every month. Older ones go, but only those in the script's own list `copies.json` with its own kind of name. Google Drive keeps them 30 more days in its trash.
-7. Packed as `.gz`. Other ways pack a third smaller, but any computer can open a `.gz` without this project.
-8. A failed copy shows in the warning window on Q (ADR-122), with the reason. So does a copy that never finished, or none for more than two days.
+6. The first copy of a month holds everything. The other days hold everything but the price rows that this full copy already has, and carry its name (`…-since-…`); the two are put together again on restoring. If old rows changed or the full copy is gone, a full one is made. Reason: Google Drive keeps what is removed 30 more days in its trash and counts it as used space. A daily copy of the whole history (the way of the first evening) would have filled the 15 GB, which Gmail shares, within months. On 1.9 million rows a full copy was 76 MB and a day 4 MB.
+7. Kept: the newest copy of each of the last 7 days that have one, the newest 2 full ones, and any full one that a kept copy needs. Older ones go, but only those in the script's own list `copies.json` with its own kind of name.
+8. Packed as `.gz`. Other ways pack a third smaller, but any computer can open a `.gz` without this project.
+9. A failed copy shows in the warning window on Q (ADR-122), with the reason. So does a copy that never finished, or none for more than two days.
 **What it can't see**: whether Google Drive really sent the file. The script checks the folder on Q. Full storage shows only in Google Drive itself.
-**Testing**: `copyPrices.test.ts` (a copy gives back the same history; rows another program just wrote; missing, empty, shrunken and damaged files; what is removed; the real script), `taskAlert.test.ts`.
+**Testing**: `copyPrices.test.ts` (a copy gives back the same history; rows another program just wrote; missing, empty, shrunken and damaged files; a full and a small copy put together, row for row; what is removed; the real script), `taskAlert.test.ts`.
 
 ### ADR-148: Five things are kept beside the prices, for looking back later
 **Status**: Accepted (2026-12-28). Adds to ADR-077 and ADR-147; changes ADR-053 (strength was kept only as the newest value).

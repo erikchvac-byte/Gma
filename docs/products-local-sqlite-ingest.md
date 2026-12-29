@@ -105,8 +105,9 @@ price run itself writes the other two. `state_file` holds the state's files as t
 ## Copies in Google Drive
 
 `derive-facts-local.ps1` starts `scripts/copy-prices-local.ps1` hidden. Once the price run has ended it
-copies `products.db` to `G:\My Drive\Gmas List price history` (ADR-147): checked, packed, with the last
-7 days and the newest copy of every month kept. An empty, damaged or shrunken file is never copied, and
+copies `products.db` to `G:\My Drive\Gmas List price history` (ADR-147), checked and packed. The first copy of
+a month holds everything. A copy with `since` in its name holds what came after the full copy it names, and
+needs that one beside it. The last 7 days and the newest 2 full copies are kept. An empty, damaged or shrunken file is never copied, and
 then nothing is removed either. `copies.json` in that folder says what each copy holds. Log and state are
 in `~/GmaS-data/price-copy/`.
 
@@ -115,7 +116,8 @@ the folder; it then starts a new list and leaves the old copies alone.
 
 ### Getting the prices back
 
-Unpack a copy to a new file. This checks it, says what is in it, and never writes over a file:
+Take the newest copy. If its name has `since`, the full copy it names has to be in the same folder; the script
+puts the two together by itself. It makes a new file, checks it, says what is in it, and never writes over a file:
 
 ```powershell
 cd "$HOME\Dev\Happy\server"

@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { ProductRecord } from '../types/index.js'
@@ -130,12 +131,76 @@ it('stops when the list of copies cannot be read, instead of starting over', asy
   expect(files()).toHaveLength(1)
 })
 
-it('keeps the last 7 days and the newest of every month, and touches only its own copies', async () => {
-  const at = (madeAt: string) => ({ file: madeAt, madeAt }) as Copy
-  const days = ['2026-12-30 11:00:00', '2026-12-31 11:00:00', ...Array.from({ length: 12 }, (_, i) => `2027-01-${String(i + 1).padStart(2, '0')} 11:00:00`), '2027-01-12 15:00:00']
-  expect([...copiesToKeep(days.map(at))].sort()).toEqual([
-    '2026-12-31 11:00:00', ...['06', '07', '08', '09', '10', '11'].map((d) => `2027-01-${d} 11:00:00`), '2027-01-12 15:00:00',
-  ])
+describe('one full copy a month, and small ones that go with it', () => {
+  const since = 'prices-2027-01-02-110000-since-2027-01-01-110000.db.gz'
+
+  it('gives back exactly the same history from a small copy and its full one', async () => {
+    read('2027-01-01')
+    const full = (await copy('2027-01-01T19:00:00Z')).copy!
+    read('2027-01-02', ['a', 'b', 'c'])
+    const open = openProductsDb(db)
+    ensureLookBack(open)
+    recordStoreReadings(open, { a: { status: 'whole', products: 3, missed: 0 } }, '2027-01-02T18:00:00.000Z')
+    open.exec("UPDATE product SET name = 'New name' WHERE productId = 'a'")
+    open.close()
+    const small = (await copy('2027-01-02T19:00:00Z')).copy!
+    expect(small).toMatchObject({ file: since, since: full.file, rows: 5, products: 3 })
+
+    const back = path.join(dir, 'back.db')
+    expect(await restoreCopy(path.join(to, since), back)).toMatchObject({ rows: 5, products: 3, beside: { store_reading: 1 } })
+    expect(readProductsFromDbPath(back)).toEqual(readProductsFromDbPath(db))
+    const [a, b] = [new DatabaseSync(back), new DatabaseSync(db)]
+    for (const sql of ['SELECT * FROM observation ORDER BY id', "SELECT name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY name"]) {
+      expect(a.prepare(sql).all()).toEqual(b.prepare(sql).all())
+    }
+    a.close()
+    b.close()
+    expect(readdirSync(dir).filter((f) => f.endsWith('.part'))).toEqual([])
+
+    rmSync(path.join(to, full.file))
+    await expect(restoreCopy(path.join(to, since), path.join(dir, 'again.db'))).rejects.toThrow(`goes with ${full.file}, which is not in the same folder`)
+  })
+
+  it('makes a full copy again in a new month, when the full one is gone, and when old rows changed', async () => {
+    read('2027-01-01')
+    read('2027-01-02')
+    await copy('2027-01-02T19:00:00Z')
+    read('2027-02-01')
+    expect((await copy('2027-02-01T19:00:00Z')).copy!.since).toBeUndefined()
+    read('2027-02-02')
+    const small = (await copy('2027-02-02T19:00:00Z')).copy!
+    expect(small.since).toBe('prices-2027-02-01-110000.db.gz')
+    rmSync(path.join(to, small.since!))
+    read('2027-02-03')
+    expect((await copy('2027-02-03T19:00:00Z')).copy).toMatchObject({ file: 'prices-2027-02-03-110000.db.gz', rows: 10 })
+
+    const open = openProductsDb(db)
+    open.exec('DELETE FROM observation WHERE id = 1')
+    open.close()
+    read('2027-02-04')
+    const full = (await copy('2027-02-04T19:00:00Z')).copy!
+    expect(full.since).toBeUndefined()
+    expect(await restoreCopy(path.join(to, full.file), path.join(dir, 'back.db'))).toMatchObject({ rows: 11 })
+  })
+
+  it('does not build on the first copies, which did not say what their last row was', async () => {
+    read('2027-01-01')
+    await copy('2027-01-01T19:00:00Z')
+    const list = readList(to)
+    delete list[0].lastRow
+    writeFileSync(path.join(to, 'copies.json'), JSON.stringify({ copies: list }))
+    read('2027-01-02')
+    expect((await copy('2027-01-02T19:00:00Z')).copy).toMatchObject({ rows: 4, file: 'prices-2027-01-02-110000.db.gz' })
+  })
+})
+
+it('keeps the last 7 days, the newest 2 full copies and the full ones the others need, and touches only its own copies', async () => {
+  const at = (file: string, madeAt: string, since?: string) => ({ file, madeAt, since }) as Copy
+  expect([...copiesToKeep([
+    at('nov', '2026-11-01 11'), at('dec', '2026-12-01 11'), at('jan', '2027-01-01 11'), at('jan again', '2027-01-03 11'),
+    ...Array.from({ length: 12 }, (_, i) => at(`d${i + 1}`, `2027-01-${String(i + 1).padStart(2, '0')} 12`, i + 1 === 8 ? 'dec' : 'jan again')),
+    at('d12 later', '2027-01-12 15', 'jan again'),
+  ])].sort()).toEqual(['d10', 'd11', 'd12 later', 'd6', 'd7', 'd8', 'd9', 'dec', 'jan', 'jan again'])
 
   mkdirSync(to)
   writeFileSync(path.join(to, 'something of Erik.db.gz'), 'x')
@@ -144,8 +209,11 @@ it('keeps the last 7 days and the newest of every month, and touches only its ow
     read(`2027-01-0${d}`)
     await copy(`2027-01-0${d}T19:00:00Z`)
   }
-  expect(files()).toEqual(['prices-2020-01-01-000000.db.gz', ...[3, 4, 5, 6, 7, 8, 9].map((d) => `prices-2027-01-0${d}-110000.db.gz`), 'something of Erik.db.gz'])
-  expect(readList(to).map((c) => c.rows)).toEqual([6, 8, 10, 12, 14, 16, 18])
+  expect(files()).toEqual([
+    'prices-2020-01-01-000000.db.gz', 'prices-2027-01-01-110000.db.gz',
+    ...[3, 4, 5, 6, 7, 8, 9].map((d) => `prices-2027-01-0${d}-110000-since-2027-01-01-110000.db.gz`), 'something of Erik.db.gz',
+  ])
+  expect(readList(to).map((c) => c.rows)).toEqual([2, 6, 8, 10, 12, 14, 16, 18])
 })
 
 // The real script, apart from the project's scripts folder so that it finds no task-alert.ps1 to start. Its
@@ -191,7 +259,7 @@ describe.skipIf(!hasShell)('copy-prices-local.ps1', { timeout: 60_000 }, () => {
     read('2027-01-02')
     expect(run().status).toBe(1)
     expect(state().problem).toBe('gas price not saved: timeout')
-    expect(readList(to).map((c) => c.rows)).toEqual([4]) // the newer one of the same day stays
+    expect(readList(to).map((c) => c.rows)).toEqual([2, 4]) // the full copy, and the small one that goes with it
 
     rmSync(db)
     expect(run().status).toBe(1)

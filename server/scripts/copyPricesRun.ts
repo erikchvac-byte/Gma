@@ -6,11 +6,16 @@ import { Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { pathToFileURL } from 'node:url'
 import { createGunzip, createGzip } from 'node:zlib'
+import { openProductsDb } from '../utils/productsDb.js'
 import { readXlsx } from '../utils/xlsx.js'
 
 // ADR-147: copies products.db, the only place the price history exists, into a folder of Erik's
 // Google Drive. Runs on Q after the daily price run (scripts/copy-prices-local.ps1). No network, no AI:
 // Google Drive for desktop sends the folder to Drive by itself.
+//
+// Once a month it copies everything. On the other days it copies everything but the price rows that the
+// month's full copy already has: what is replaced stays in Drive's trash for 30 days and counts as used
+// space there, so a daily copy of the whole history would fill the account within months.
 //
 //   npx tsx scripts/copyPricesRun.ts --db <products.db> --to <folder> --work <local folder>
 //   npx tsx scripts/copyPricesRun.ts --look --db <products.db> --to <folder>          (changes nothing)
@@ -18,8 +23,9 @@ import { readXlsx } from '../utils/xlsx.js'
 
 export const LIST_FILE = 'copies.json'
 export const README_FILE = 'READ ME - what these files are.txt'
-const COPY_NAME = /^prices-\d{4}-\d{2}-\d{2}-\d{6}\.db\.gz$/
+const COPY_NAME = /^prices-\d{4}-\d{2}-\d{2}-\d{6}(?:-since-(\d{4}-\d{2}-\d{2}-\d{6}))?\.db\.gz$/
 const KEEP_DAYS = 7
+const KEEP_FULL = 2
 const BESIDE = ['store_reading', 'deal_reading', 'gas_price_week', 'county_sales'] // only ever added to, like the prices
 
 export interface Counts {
@@ -36,14 +42,17 @@ export interface Copy extends Counts {
   bytes: number
   unpackedBytes: number
   sha256: string // of the .gz
+  lastRow?: number // id of its newest price row; the first copy ever made doesn't have it
+  since?: string // the full copy this one goes with. A full copy has none
 }
 
 const README = `These files are copies of the price history of gmaslist.com.
 
 A script on Erik's PC makes one after each daily price run. It checks every copy
-before it counts. It keeps the last ${KEEP_DAYS} days and the newest copy of every month,
-and removes only older copies that it made itself. Each copy holds the whole
-history up to its day, so the newest one is normally the one to use.
+before it counts. The first copy of a month holds the whole history. A copy with
+"since" in its name holds what came after the full copy named there, so the two
+belong together. The last ${KEEP_DAYS} days and the newest ${KEEP_FULL} full copies are kept, and only
+older copies that the script made itself are removed.
 
 ${LIST_FILE} says what is in each copy. Leave it here: the script compares every new
 copy with it, so that an empty or damaged file can't push out the good ones.
@@ -63,16 +72,16 @@ const pacific = (now: Date) => {
   return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}:${p.second}` }
 }
 
-export function countHistory(db: DatabaseSync): Counts {
+export function countHistory(db: DatabaseSync, from = 'main'): Counts {
   const one = (sql: string) => db.prepare(sql).get() as Record<string, number | string | null>
   const o = one(
-    'SELECT COUNT(*) AS n, COUNT(DISTINCT substr(observedAt, 1, 10)) AS d, MIN(observedAt) AS a, MAX(observedAt) AS b FROM observation',
+    `SELECT COUNT(*) AS n, COUNT(DISTINCT substr(observedAt, 1, 10)) AS d, MIN(observedAt) AS a, MAX(observedAt) AS b FROM ${from}.observation`,
   )
   const beside = Object.fromEntries(
-    BESIDE.filter((t) => db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(t)).map((t) => [t, Number(one(`SELECT COUNT(*) AS n FROM ${t}`).n)]),
+    BESIDE.filter((t) => db.prepare(`SELECT 1 FROM ${from}.sqlite_master WHERE type = 'table' AND name = ?`).get(t)).map((t) => [t, Number(one(`SELECT COUNT(*) AS n FROM ${from}.${t}`).n)]),
   )
   return {
-    products: Number(one('SELECT COUNT(*) AS n FROM product').n),
+    products: Number(one(`SELECT COUNT(*) AS n FROM ${from}.product`).n),
     rows: Number(o.n),
     days: Number(o.d),
     firstDay: o.a ? String(o.a).slice(0, 10) : null,
@@ -81,14 +90,60 @@ export function countHistory(db: DatabaseSync): Counts {
   }
 }
 
+function intact(db: DatabaseSync, which = 'main'): void {
+  const res = db.prepare(`PRAGMA ${which}.integrity_check`).all() as { integrity_check: string }[]
+  if (res.length !== 1 || res[0].integrity_check !== 'ok') {
+    throw new Error(`the file is damaged: ${res.slice(0, 3).map((r) => r.integrity_check).join('; ')}`)
+  }
+}
+
 function checkedCounts(file: string): Counts {
   const db = new DatabaseSync(file, { readOnly: true })
   try {
-    const res = db.prepare('PRAGMA integrity_check').all() as { integrity_check: string }[]
-    if (res.length !== 1 || res[0].integrity_check !== 'ok') {
-      throw new Error(`the file is damaged: ${res.slice(0, 3).map((r) => r.integrity_check).join('; ')}`)
-    }
+    intact(db)
     return countHistory(db)
+  } finally {
+    db.close()
+  }
+}
+
+const tablesIn = (db: DatabaseSync, which: string) =>
+  db.prepare(`SELECT name, sql FROM ${which}.sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`).all() as { name: string; sql: string }[]
+
+const both = (file: string, other: string): DatabaseSync => {
+  const db = new DatabaseSync(file, { enableForeignKeyConstraints: false })
+  db.exec('PRAGMA busy_timeout = 60000')
+  db.prepare('ATTACH ? AS src').run(other)
+  return db
+}
+
+// Writes everything in the price file, as it is at one moment, to a new file: with every price row, or with
+// those after the full copy `base`. Without the indexes, which take a third of the room and are made again
+// from the rows. SQLite does the reading, so rows that still wait in the second file (-wal) are in it.
+function writeCopy(from: string, to: string, earlier: Copy[], base: Copy | null): { counts: Counts; lastRow: number } | 'other rows' {
+  const db = both(to, from)
+  try {
+    db.exec('PRAGMA main.journal_mode = OFF; PRAGMA main.synchronous = OFF; BEGIN')
+    intact(db, 'src')
+    const counts = countHistory(db, 'src')
+    if (!counts.rows || !counts.products) throw new Error('the price file is empty. No copy was made; the earlier copies are untouched')
+    for (const before of earlier) {
+      const why = shrunk(counts, before)
+      if (why) throw new Error(`the price file lost data: ${why} (${before.file}). No copy was made; the earlier copies are untouched`)
+    }
+    for (const t of tablesIn(db, 'src')) {
+      db.exec(t.sql)
+      db.exec(`INSERT INTO main.${t.name} SELECT * FROM src.${t.name}${t.name === 'observation' ? ` WHERE id > ${base?.lastRow ?? 0}` : ''}`)
+    }
+    db.exec('COMMIT')
+    intact(db)
+    const written = countHistory(db)
+    if (written.rows + (base?.rows ?? 0) !== counts.rows) {
+      if (base) return 'other rows' // rows were taken out or put in below the full copy's last one
+      throw new Error(`the copy has ${written.rows} price rows, the price file ${counts.rows}`)
+    }
+    const { id } = db.prepare('SELECT MAX(id) AS id FROM src.observation').get() as { id: number }
+    return { counts, lastRow: id }
   } finally {
     db.close()
   }
@@ -115,17 +170,18 @@ export function shrunk(now: Counts, before: Counts): string | null {
   return null
 }
 
-// The newest copy of each of the last 7 days that have one, and the newest of every month.
+// The newest copy of each of the last 7 days that have one, the newest 2 full copies, and every full copy
+// that a kept one needs.
 export function copiesToKeep(copies: Copy[]): Set<string> {
   const newestFirst = [...copies].sort((a, b) => b.madeAt.localeCompare(a.madeAt))
   const byDay = new Map<string, string>()
-  const byMonth = new Map<string, string>()
   for (const c of newestFirst) {
     const day = c.madeAt.slice(0, 10)
     if (!byDay.has(day) && byDay.size < KEEP_DAYS) byDay.set(day, c.file)
-    if (!byMonth.has(day.slice(0, 7))) byMonth.set(day.slice(0, 7), c.file)
   }
-  return new Set([...byDay.values(), ...byMonth.values()])
+  const days = new Set(byDay.values())
+  const needed = copies.flatMap((c) => (days.has(c.file) && c.since ? [c.since] : []))
+  return new Set([...days, ...needed, ...newestFirst.filter((c) => !c.since).slice(0, KEEP_FULL).map((c) => c.file)])
 }
 
 function hashing(): { through: Transform; hash: () => string; bytes: () => number } {
@@ -156,34 +212,31 @@ export async function copyPrices(o: { db: string; to: string; work: string; now?
   mkdirSync(o.work, { recursive: true })
   const copies = readList(o.to)
   const { date, time } = pacific(o.now ?? new Date())
-  const name = `prices-${date}-${time.replace(/:/g, '')}.db.gz`
   const plain = path.join(o.work, 'copy.db')
   const packed = path.join(o.work, 'copy.db.gz')
-  const arriving = path.join(o.to, `${name}.part`)
+  const arriving = path.join(o.to, `prices-${date}.part`)
   const clean = () => [plain, `${plain}-journal`, packed].forEach((f) => rmSync(f, { force: true }))
   clean()
   try {
-    // SQLite writes a complete, compact copy of one moment, also while another program has the file open.
-    // Copying the file itself could miss the newest rows, which wait in a second file (-wal).
-    const db = new DatabaseSync(o.db, { readOnly: true })
-    try {
-      db.exec('PRAGMA busy_timeout = 60000')
-      db.prepare('VACUUM INTO ?').run(plain)
-    } finally {
-      db.close()
-    }
-    const counts = checkedCounts(plain)
-    if (!counts.rows || !counts.products) throw new Error('the price file is empty. No copy was made; the earlier copies are untouched')
-    for (const before of copies) {
-      const why = shrunk(counts, before)
-      if (why) throw new Error(`the price file lost data: ${why} (${before.file}). No copy was made; the earlier copies are untouched`)
-    }
-
     const last = [...copies].sort((a, b) => b.madeAt.localeCompare(a.madeAt))[0]
+    const there = (file?: string) => file !== undefined && existsSync(path.join(o.to, file))
+    let base = copies.find((c) => !c.since && c.lastRow !== undefined && c.madeAt.slice(0, 7) === date.slice(0, 7) && there(c.file)) ?? null
+    let made = writeCopy(o.db, plain, copies, base)
+    if (made === 'other rows') {
+      base = null
+      clean()
+      made = writeCopy(o.db, plain, copies, null)
+      if (made === 'other rows') throw new Error('the price file changed while it was copied')
+    }
+    const { counts, lastRow } = made
+    if (last && last.lastRow === lastRow && shrunk(last, counts) === null && there(last.file) && (!last.since || there(last.since))) {
+      return { copy: null, removed: [], copies }
+    }
+    const name = `prices-${date}-${time.replace(/:/g, '')}${base ? `-since-${base.file.slice(7, 24)}` : ''}.db.gz`
+
     const plainHash = hashing()
     const packedHash = hashing()
     await pipeline(createReadStream(plain), plainHash.through, createGzip(), packedHash.through, createWriteStream(packed))
-    if (last && last.sha256 === packedHash.hash() && existsSync(path.join(o.to, last.file))) return { copy: null, removed: [], copies }
 
     // Into the folder under a passing name, read back from there and unpacked, and only then its real name.
     await pipeline(createReadStream(packed), createWriteStream(arriving))
@@ -195,7 +248,7 @@ export async function copyPrices(o: { db: string; to: string; work: string; now?
     if (back.hash() !== packedHash.hash() || unpacked.hash() !== plainHash.hash()) throw new Error('the copy in the Drive folder differs from the original')
     renameSync(arriving, path.join(o.to, name))
 
-    const copy: Copy = { file: name, madeAt: `${date} ${time}`, ...counts, bytes: packedHash.bytes(), unpackedBytes: plainHash.bytes(), sha256: packedHash.hash() }
+    const copy: Copy = { file: name, madeAt: `${date} ${time}`, ...counts, bytes: packedHash.bytes(), unpackedBytes: plainHash.bytes(), sha256: packedHash.hash(), lastRow, ...(base && { since: base.file }) }
     const all = [...copies, copy]
     const keep = copiesToKeep(all)
     const removed: string[] = []
@@ -214,11 +267,37 @@ export async function copyPrices(o: { db: string; to: string; work: string; now?
   }
 }
 
-// Unpacks a copy next to, never over, anything that exists. Returns what is in it.
+// Puts the history together in a new file, never over one that exists: from a full copy, or from a copy
+// "since" and the full copy it names, which has to be in the same folder. Returns what is in it.
 export async function restoreCopy(from: string, as: string): Promise<Counts> {
   if (existsSync(as)) throw new Error(`${as} already exists. Nothing is written over`)
-  await pipeline(createReadStream(from), createGunzip(), createWriteStream(as, { flags: 'wx' }))
-  return checkedCounts(as)
+  const unpack = (file: string, to: string) => pipeline(createReadStream(file), createGunzip(), createWriteStream(to, { flags: 'wx' }))
+  const since = COPY_NAME.exec(path.basename(from))?.[1]
+  const full = since ? path.join(path.dirname(from), `prices-${since}.db.gz`) : from
+  if (!existsSync(full)) throw new Error(`this copy goes with ${path.basename(full)}, which is not in the same folder`)
+  await unpack(full, as)
+  if (since) {
+    const part = `${as}.part`
+    await unpack(from, part)
+    const db = both(as, part)
+    try {
+      db.exec('BEGIN')
+      for (const t of tablesIn(db, 'src')) {
+        if (t.name !== 'observation') db.exec(`DROP TABLE IF EXISTS main.${t.name}; ${t.sql}`)
+        db.exec(`INSERT INTO main.${t.name} SELECT * FROM src.${t.name}`)
+      }
+      db.exec('COMMIT')
+    } finally {
+      db.close()
+    }
+    rmSync(part)
+  }
+  openProductsDb(as).close() // makes the indexes
+  const counts = checkedCounts(as)
+  const listed = readList(path.dirname(from)).find((c) => c.file === path.basename(from))
+  const why = listed && (shrunk(counts, listed) ?? shrunk(listed, counts))
+  if (why) throw new Error(`what came out of the copy is not what ${LIST_FILE} says: ${why}`)
+  return counts
 }
 
 const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1)} MB`
@@ -255,6 +334,11 @@ function look(dbPath: string, to: string): void {
       const r = db.prepare(`SELECT MIN(${by}) AS first FROM ${t}`).get() as { first: string }
       console.log(`${t}, from ${r.first}: ${JSON.stringify(db.prepare(`SELECT * FROM ${t} ORDER BY ${by} DESC LIMIT 1`).get())}`)
     }
+    const thc = db.prepare(
+      `SELECT COUNT(*) AS n, COUNT(potency_json) AS kept, SUM(potency_json <> '{}') AS given, MAX(CASE WHEN potency_json <> '{}' THEN product_key || ' ' || observedAt || ' ' || potency_json END) AS example
+       FROM observation WHERE observedAt >= (SELECT substr(MAX(observedAt), 1, 10) FROM observation)`,
+    ).get() as { n: number; kept: number; given: number | null; example: string | null }
+    console.log(`THC on the newest day: kept for ${thc.kept} of ${thc.n} price rows, ${thc.given ?? 0} with a figure, like ${thc.example}`)
     if ('county_sales' in (countHistory(db).beside ?? {})) lookAtStateSales(db)
   } finally {
     db.close()

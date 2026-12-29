@@ -167,7 +167,7 @@ Each task opens a warning window on Q when one failed (ADR-122). The monthly ver
 
 **On Render:** the server fetches the Washington gas price every six hours. The county pages state the price and its week (ADR-145). Every push to `master` rebuilds the site.
 
-`products.db` stands on Q. After each price calculation a script copies it to the folder `Gmas List price history` in Erik's Google Drive (ADR-147): the last 7 days and one copy per month. Beside the prices it holds deals, THC, how each store was read, the gas price by week and the state's sales by county, for looking back (ADR-148). No page reads those.
+`products.db` stands on Q. After each price calculation a script copies it to the folder `Gmas List price history` in Erik's Google Drive (ADR-147): one full copy a month and a small one on the other days, of which the last 7 days and the newest 2 full ones are kept. Beside the prices it holds deals, THC, how each store was read, the gas price by week and the state's sales by county, for looking back (ADR-148). No page reads those.
 
 ## 6. Code nothing uses
 
