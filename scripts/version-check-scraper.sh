@@ -23,9 +23,12 @@ if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "versions=$versions" >> "$GITHUB_OUTPU
 python -m playwright install --with-deps chromium
 python -m pytest -q
 
-# The text only exists if a real browser ran the script on the page.
+# The text only exists if a real browser ran the script on the page. The script is a file of its own,
+# like a store menu's: on 2026-12-29 a newer browser opened the page itself but none of its files, and
+# a script written into the page did not show that (ADR-150).
 mkdir "$work/www"
-echo '<p id="p"></p><script>document.getElementById("p").textContent = "browser " + (40 + 2)</script>' > "$work/www/index.html"
+echo '<p id="p"></p><script src="page.js"></script>' > "$work/www/index.html"
+echo 'document.getElementById("p").textContent = "browser " + (40 + 2)' > "$work/www/page.js"
 python -m http.server 8099 --bind 127.0.0.1 --directory "$work/www" > "$work/www.log" 2>&1 &
 www=$!
 python -m uvicorn api.server:app --host 127.0.0.1 --port 8000 > "$work/uvicorn.log" 2>&1 &

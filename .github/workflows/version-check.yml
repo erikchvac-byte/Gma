@@ -6,6 +6,7 @@ name: version-check
 # it writes is .github/version-check.json. scripts/task-alert.ps1 shows a failure on Q's screen after
 # the next daily run, but only of something the site runs on today (ADR-149), because GitHub's own
 # failure emails have not reached Erik since July.
+# The scraper checks open a test page with a script file of its own; no store is contacted (ADR-150).
 
 on:
   schedule:

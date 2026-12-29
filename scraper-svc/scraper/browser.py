@@ -13,6 +13,9 @@ _STEALTH_UA = (
     "Chrome/131.0.0.0 Safari/537.36"
 )
 
+# These go out with every request of a page, scripts and styles included. So no Sec-Fetch-* here: the
+# browser sets those itself for each request, and Chrome 161 stops a request that carries forced ones
+# (net::ERR_INVALID_ARGUMENT), which left every Dutchie menu empty (ADR-150).
 _STEALTH_HEADERS = {
     "Accept-Language": "en-US,en;q=0.9",
     "Accept-Encoding": "gzip, deflate, br",
@@ -20,10 +23,6 @@ _STEALTH_HEADERS = {
         "text/html,application/xhtml+xml,application/xml;"
         "q=0.9,image/avif,image/webp,*/*;q=0.8"
     ),
-    "Sec-Fetch-Dest": "document",
-    "Sec-Fetch-Mode": "navigate",
-    "Sec-Fetch-Site": "none",
-    "Sec-Fetch-User": "?1",
 }
 
 
