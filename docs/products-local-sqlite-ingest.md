@@ -129,7 +129,7 @@ there) aside and give `restored.db` its name. The next runs go on from there.
 
 Each runner starts `scripts/task-alert.ps1` hidden. After the run has ended it reads the last result
 of every "GmaS" scheduled task from Windows and opens a window if one failed or stopped running
-(ADR-122). The window stays until OK is pressed. To see what it would say, without a window:
+(ADR-122). The window stays until it is closed, with OK or with the X (ADR-149). To see what it would say, without a window:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/task-alert.ps1 -List

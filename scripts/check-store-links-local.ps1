@@ -159,7 +159,7 @@ try {
     Set-Content -Path $alertFile -Value $alertText -Encoding utf8
 
     Write-Log "details written: $alertFile"
-    # The task-alert window shows this line and stays until Erik presses OK (ADR-122).
+    # The task-alert window shows this line and stays until Erik closes it (ADR-122).
     $why = $output | Where-Object { $_ -match 'ALERT:|fatal|Error' } | Select-Object -Last 1
     Write-Log "ERROR: $title -- $why"
     exit 1

@@ -145,16 +145,20 @@ describe.skipIf(!hasShell)('task-alert.ps1', { timeout: 60_000 }, () => {
     expect(found.text).toContain('Last run: December 30, 3:00 AM')
   })
 
-  it('shows the monthly test: passed, failed, and stopped', () => {
-    const passed = list([], versions('2026-01-01T20:00:00Z', [{ label: 'The website', ok: true, live: true, versions: 'Node 22' }]))
-    expect(passed.title).toBe('gmaslist.com: result of the monthly test')
-    expect(passed.text).toContain('1 of 1 passed')
-    expect(passed.text).toContain('Works: The website (Node 22)')
-    expect(passed.text).not.toContain('tell Claude')
+  it('stays silent about the monthly test unless something the site uses today fails (ADR-149)', () => {
+    const now22 = { label: 'The website', ok: true, live: true, versions: 'Node 22' }
+    expect(list([], versions('2026-01-01T20:00:00Z', [now22])).keys).toEqual([])
+    // the result of December 26, 2026: only a mix the site doesn't use failed
+    const newer = { label: 'Newest', ok: false, live: false, versions: 'Node 26' }
+    expect(list([], versions('2026-01-01T20:00:00Z', [now22, newer])).keys).toEqual([])
+    expect(list([dutchieFailed], versions('2026-01-01T20:00:00Z', [now22, newer])).text).not.toContain('Newest')
 
-    const live = list([], versions('2026-01-01T20:00:00Z', [{ label: 'As it runs now', ok: false, live: true }, { label: 'Newest', ok: true }]))
-    expect(live.title).toContain('1 problem')
-    expect(live.text).toContain('FAILS: As it runs now')
+    const live = list([], versions('2026-01-01T20:00:00Z', [{ ...now22, ok: false }, newer]))
+    expect(live.title).toBe('gmaslist.com: 1 problem on this PC')
+    expect(live.text).toContain('found a problem with what the site uses today')
+    expect(live.text).toContain('FAILS: The website (Node 22)')
+    expect(live.text).not.toContain('Newest')
+    expect(live.text).toContain('tell Claude')
 
     expect(list([], versions('2025-11-01T20:00:00Z', [])).text).toContain('monthly test of newer versions has stopped running')
   })
@@ -196,7 +200,7 @@ describe.skipIf(!hasShell)('task-alert.ps1', { timeout: 60_000 }, () => {
     expect(list([]).text).toContain('Saving the price history has stopped running')
   })
 
-  it('does not show a run again once OK was pressed, but shows the next one', () => {
+  it('does not show a run again once the window was closed, but shows the next one', () => {
     const [key] = list([dutchieFailed]).keys
     mkdirSync(path.join(dir, 'state'), { recursive: true })
     writeFileSync(path.join(dir, 'state/seen.txt'), `${key}\r\n`)
@@ -205,11 +209,11 @@ describe.skipIf(!hasShell)('task-alert.ps1', { timeout: 60_000 }, () => {
   })
 
   // The window itself, started hidden the way the runners start it. It is fully transparent and
-  // presses its own OK, so nothing shows on the screen.
-  it.runIf(isWindows)('opens a visible window with the text, and OK marks it as seen', () => {
+  // closes itself, so nothing shows on the screen.
+  it.runIf(isWindows).each([['OK', ''], ['the X', ' -TestCloseByX']])('opens a visible window with the text, and %s marks it as seen', (_how, extra) => {
     const file = fixture([dutchieFailed])
     const state = path.join(dir, 'state')
-    const args = `-NoProfile -ExecutionPolicy Bypass -File "${ALERT}" -StateDir "${state}" -FixturePath "${file}" -TestCloseMs 1500`
+    const args = `-NoProfile -ExecutionPolicy Bypass -File "${ALERT}" -StateDir "${state}" -FixturePath "${file}" -TestCloseMs 1500${extra}`
     const res = spawnSync(shell, ['-NoProfile', '-Command', `Start-Process powershell.exe -WindowStyle Hidden -Wait -ArgumentList '${args}'`], { encoding: 'utf-8' })
     expect(res.stderr).toBe('')
     expect(existsSync(path.join(state, 'shown.json'))).toBe(true)

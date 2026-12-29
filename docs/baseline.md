@@ -163,7 +163,7 @@ Times are Pacific, as they run in winter.
 
 The two price tasks keep their time all year. For the other tasks the setup scripts name times one hour later: they keep summer time, so they run an hour earlier in winter.
 
-Each task opens a warning window on Q when one failed (ADR-122).
+Each task opens a warning window on Q when one failed (ADR-122). The monthly version test shows there only when something the site uses today fails (ADR-149).
 
 **On Render:** the server fetches the Washington gas price every six hours. The county pages state the price and its week (ADR-145). Every push to `master` rebuilds the site.
 

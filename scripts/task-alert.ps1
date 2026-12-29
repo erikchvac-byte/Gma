@@ -1,20 +1,20 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-  Shows a window on this PC when a GmaS scheduled task failed or stopped running, and once a month
-  the result of the test of newer versions (ADR-122). Also when Bing can no longer be told which pages
-  changed (ADR-146), and when keeping or copying the price history failed (ADR-147). No network calls,
-  no AI, commits nothing.
+  Shows a window on this PC when a GmaS scheduled task failed or stopped running (ADR-122). Also when
+  the monthly test finds that something the site runs on today no longer works (ADR-149), when Bing can
+  no longer be told which pages changed (ADR-146), and when keeping or copying the price history failed
+  (ADR-147). No network calls, no AI, commits nothing.
 
 .DESCRIPTION
   Every *-local.ps1 runner starts this script hidden as its first step. It waits for that run to end,
   then asks Windows Task Scheduler for the last result of ALL tasks named "GmaS*". So it also sees
   runs that died before they could log anything, and one task can report another that never started.
 
-  The window stays until OK is pressed, so a failure while nobody looks is still there later. OK marks
-  those runs as seen; the next failed run is shown again. While open it checks again every 5 minutes
+  The window stays until it is closed, so a failure while nobody looks is still there later. Closing it,
+  with OK or with the X, marks those runs as seen; the next failed run is shown again. While open it checks again every 5 minutes
   and closes by itself once nothing is wrong. Only one window is open at a time. If the PC restarts
-  before OK is pressed, the next run shows it again.
+  before it is closed, the next run shows it again.
 
   KNOWN CASE: Weedmaps refuses every request (HTTP 406, ADR-121), so its task fails every night it runs.
   Since 2026-12-28 that task is switched off (ADR-135), and disabled tasks are skipped.
@@ -36,7 +36,9 @@ param(
     [string]$FixturePath,
     # For tests: show the window fully transparent, press OK after this many milliseconds, and write
     # what was on it to shown.json in StateDir.
-    [int]$TestCloseMs = 0
+    [int]$TestCloseMs = 0,
+    # For tests, with TestCloseMs: close the window the way its X does instead of pressing OK.
+    [switch]$TestCloseByX
 )
 
 # A warning script must not die on a side problem (a missing log, a task without a trigger).
@@ -130,7 +132,7 @@ function Get-GitHubResult([string]$file, [string]$fixtureName) {
     try { return ($json | ConvertFrom-Json) } catch { return $null }
 }
 
-# Everything there is to say now: Problems and News each carry a Key, by which OK marks them seen.
+# Everything there is to say now. Each item carries a Key, by which closing the window marks it seen.
 function Get-Findings {
     $now = Get-Now
     $items = @()
@@ -177,13 +179,15 @@ function Get-Findings {
                 Text = @("Last run: $(Format-When $ran).")
             }
         } else {
-            $bad = @($check.checks | Where-Object { -not $_.ok })
-            $items += [pscustomobject]@{
-                Kind = $(if ($bad | Where-Object { $_.live }) { 'failed' } else { 'news' })
-                Key = "versions|$($check.ranAt)"
-                Title = "Monthly test of newer versions, $($ran.ToString('MMMM d', [Globalization.CultureInfo]::InvariantCulture)): $(@($check.checks).Count - $bad.Count) of $(@($check.checks).Count) passed"
-                Text = @($check.checks | ForEach-Object { "$(if ($_.ok) { 'Works' } else { 'FAILS' }): $($_.label)$(if ($_.versions) { " ($($_.versions))" })" }) +
-                    'This was only a test. Nothing on the live site was changed. A newer version that FAILS must not be switched on yet.'
+            # Only what the site runs on today. A newer version that fails is no problem yet; it stands in
+            # .github/version-check.json for whoever wants to switch to it (ADR-149).
+            $bad = @($check.checks | Where-Object { $_.live -and -not $_.ok })
+            if ($bad) {
+                $items += [pscustomobject]@{
+                    Kind = 'failed'; Key = "versions|$($check.ranAt)"
+                    Title = "The monthly test on $(Format-When $ran) found a problem with what the site uses today"
+                    Text = @($bad | ForEach-Object { "FAILS: $($_.label)$(if ($_.versions) { " ($($_.versions))" })" })
+                }
             }
         }
     }
@@ -238,17 +242,14 @@ function Get-Findings {
 function Get-WindowText($found) {
     $out = @()
     foreach ($i in $found.Items) { $out += $i.Title; $out += @($i.Text | Where-Object { $_ }); $out += '' }
-    if ($found.Items | Where-Object { $_.Kind -ne 'news' }) {
-        $out += 'To have it fixed, tell Claude what this window says.'
-        $out += ''
-    }
+    $out += 'To have it fixed, tell Claude what this window says.'
+    $out += ''
     $out += $found.Quiet
     return (($out -join "`r`n").TrimEnd())
 }
 
 function Get-WindowTitle($found) {
-    $n = @($found.Items | Where-Object { $_.Kind -ne 'news' }).Count
-    if ($n -eq 0) { return 'gmaslist.com: result of the monthly test' }
+    $n = @($found.Items).Count
     return "gmaslist.com: $n problem$(if ($n -ne 1) { 's' }) on this PC"
 }
 
@@ -271,6 +272,7 @@ function Show-Window {
     Add-Type -Namespace Gmas -Name Native -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr hWnd, int nCmdShow);
 [DllImport("user32.dll")] public static extern bool IsWindowVisible(System.IntPtr hWnd);
+[DllImport("user32.dll")] public static extern System.IntPtr SendMessage(System.IntPtr hWnd, int msg, System.IntPtr wParam, System.IntPtr lParam);
 '@
 
     $script:form = New-Object System.Windows.Forms.Form
@@ -297,7 +299,14 @@ function Show-Window {
     $script:ok.Size = New-Object System.Drawing.Size(100, 32)
     $script:ok.Location = New-Object System.Drawing.Point(528, 356)
     $script:ok.Anchor = 'Bottom,Right'
-    $script:ok.Add_Click({ Save-Seen @($script:found.Items | ForEach-Object { $_.Key }); $script:form.Close() })
+    $script:ok.Add_Click({ $script:form.Close() })
+    # OK and the X both end here. When Windows shuts down the reason is another one, so nothing is marked
+    # as seen and the next run shows it again.
+    $script:form.Add_FormClosing({
+        if ("$($_.CloseReason)" -eq 'UserClosing' -and $script:found.Items) {
+            Save-Seen @($script:found.Items | ForEach-Object { $_.Key })
+        }
+    })
     $script:form.Controls.AddRange(@($script:box, $script:ok))
 
     Update-Window
@@ -312,7 +321,9 @@ function Show-Window {
             if (-not (Test-Path $StateDir)) { New-Item -ItemType Directory -Path $StateDir -Force | Out-Null }
             [pscustomobject]@{ visible = [Gmas.Native]::IsWindowVisible($script:form.Handle); title = $script:form.Text; text = $script:box.Text } |
                 ConvertTo-Json | Set-Content -Path (Join-Path $StateDir 'shown.json') -Encoding utf8
-            $script:ok.PerformClick()
+            # 0x0112, 0xF060: the message Windows sends when the X is clicked
+            if ($TestCloseByX) { [void][Gmas.Native]::SendMessage($script:form.Handle, 0x0112, [IntPtr]0xF060, [IntPtr]::Zero) }
+            else { $script:ok.PerformClick() }
             return
         }
         $script:found = Get-Findings

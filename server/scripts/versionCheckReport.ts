@@ -3,7 +3,7 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 // ADR-122: turns the results of the monthly version-check workflow into .github/version-check.json,
-// which scripts/task-alert.ps1 shows on Q's screen. Run with plain `node`, which strips the types,
+// which scripts/task-alert.ps1 reads on Q; it shows a failed `live` check only (ADR-149). Run with plain `node`, which strips the types,
 // so it must not import project files or use syntax that needs compiling.
 
 // The one list of checks: the workflow's matrix uses the same ids (guard-tested). `live` marks what

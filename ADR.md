@@ -1264,9 +1264,9 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 **Context**: Deals stopped in late October and prices on 2026-10-13, and nobody noticed until December 26. The deal job's red runs were meant to alert by GitHub's failure email (ADR-034), but no such email is in Erik's mailbox after July 11; why is not known. The failed task on Q showed only as a result code in Task Scheduler. The outside monitor watches `/healthz`, which says that the server is up and nothing about the data. Erik wants all three checks as scripts, with no AI run behind them.
 **Decision**:
 1. **Status pages.** `GET /status/deals` and `GET /status/prices` answer 200 while the data is current and 503 when it is old. The web server judges its own data, so the answer needs neither GitHub nor Q. Deals are old when more than half of the watched stores have not been checked for 12 hours, or when no watched store has a single deal between noon and 8 PM Pacific. Prices are old when they were last seen in stores more than 72 hours ago (`dataAsOf`, ADR-119). Remedy Tulalip and the three stores with empty Dutchie menus (ADR-121) are not counted. Two pages, because a monitor that is already down sends no second alert. For the same reason one dead store is only listed in the answer and does not fail it. `/healthz` is unchanged.
-2. **Warning window.** Every `*-local.ps1` runner starts `scripts/task-alert.ps1` hidden as its first step. It waits for the run to end and then reads the last result of all "GmaS*" tasks, so it also sees runs that died without logging and tasks that no longer start. The window stays until OK is pressed. No scheduled task had to be added or changed. Weedmaps refusing every request gets no warning of its own while its log shows nothing but HTTP 406.
+2. **Warning window.** Every `*-local.ps1` runner starts `scripts/task-alert.ps1` hidden as its first step. It waits for the run to end and then reads the last result of all "GmaS*" tasks, so it also sees runs that died without logging and tasks that no longer start. The window stays until it is closed (OK or the X, ADR-149). No scheduled task had to be added or changed. Weedmaps refusing every request gets no warning of its own while its log shows nothing but HTTP 406.
 3. **Truthful results.** The link check, the citation monitor and an unfinished push in the derive runner ended with result 0 after a failure; they now end with 1. The link check's own 1-second tray balloon is removed. Unexpected stops write their reason to the log. The link check read the guard's stderr under `ErrorActionPreference = 'Stop'`, which in PowerShell 5.1 would have ended the run before it could report a dead link.
-4. **Monthly version test.** `.github/workflows/version-check.yml` tries the deal scraper on GitHub's newest Ubuntu and with the newest packages, and the website with the newest packages and Node. It writes the result to `.github/version-check.json`, and the window on Q shows it. It changes no version. The commit carries `[skip render]` so that the site is not redeployed.
+4. **Monthly version test.** `.github/workflows/version-check.yml` tries the deal scraper on GitHub's newest Ubuntu and with the newest packages, and the website with the newest packages and Node. It writes the result to `.github/version-check.json`; the window on Q shows it only when something the site uses today fails (ADR-149). It changes no version. The commit carries `[skip render]` so that the site is not redeployed.
 **Rationale**: Each route is one that is known to arrive or that Erik cannot overlook: UptimeRobot's emails reach him every week, and the window is on the PC he uses. They cover each other: if Q is off, no window opens, but prices turn old and the monitor sends an email.
 **Consequences**: The status pages do nothing until a monitor watches them; that is a step in Erik's UptimeRobot account. The scheduled tasks start from a worktree that updates itself during a run, so they use this code from the second night after publishing; the Reddit monitor runs from the main checkout and uses it at once. The monthly test does not cover Python or Windows on Q, and tries only versions that the package.json ranges allow. Its first real run is the one after publishing.
 **Testing**: `dataFreshness`, `statusRoute`, `taskAlert` and `versionCheckReport` tests. `taskAlert` runs the real script, under Windows PowerShell 5.1 on Q, where it also opens the (transparent) window and presses OK.
@@ -1752,6 +1752,17 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 **What they can't tell**: see `docs/products-local-sqlite-ingest.md`.
 **Testing**: `keepHistory.test.ts`, `copyPrices.test.ts`, `productsDb.test.ts`, `scrapeProductsRun.test.ts`, `_dutchieProducts.test.ts`, `test_pagination.py`; made-up pages, no network.
 
+### ADR-149: The warning window shows only real problems
+**Status**: Accepted (2026-12-28). Amends ADR-122.
+**Date**: 2026-12-28
+**Context**: The result of the monthly version test of December 26 kept opening the window on Q, though nothing the site uses had failed. Every task on Q that starts `task-alert.ps1` looked again, and only OK marked a result as seen; closing the window with the X did not. Asked, Erik chose: "Only real problems".
+**Decision**:
+1. The monthly test opens the window only when a check marked `live` fails, that is, something the site runs on today. The window then names only those checks. A newer version that fails stays in `.github/version-check.json`; read that file before switching to a newer version.
+2. Closing the window with the X counts as seen, like OK. When Windows shuts down, nothing is marked as seen.
+3. Everything else in the window is unchanged: failed and stopped tasks, telling Bing, the price history, and a monthly test that has not run for 40 days.
+**Consequences**: The comment at the top of `version-check.yml` still says that the window shows the result. It is left, because a change to that file starts a test run.
+**Testing**: `taskAlert.test.ts`; on Q it also closes the (transparent) window both ways.
+
 ---
 
 ## References
@@ -1768,6 +1779,7 @@ Build-time verification (when implemented): fixture snapshot-test per store *sha
 
 ## Change Log
 
+| 2026-12-28 | **ADR-149 — the warning window shows only real problems.** The monthly version test is silent unless something the site uses today fails, and the X counts as seen like OK. |
 | 2026-12-28 | **ADR-148 — five things are kept beside the prices.** Deals, strength, how each store was read, the gas price and the state's sales by county, all in `products.db` and its daily copy. Nothing on the site changes. |
 | 2026-12-28 | **ADR-147 — the price history is copied to Google Drive after every price run.** Checked before it counts; an empty or shrunken file never replaces a good copy. |
 | 2026-12-28 | **ADR-146 — Bing is told once a day which pages changed (IndexNow).** A GitHub job; only changes a reader would see, at most once a day per address. |
