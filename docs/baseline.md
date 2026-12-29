@@ -191,7 +191,7 @@ Each task opens a warning window on Q when one failed (ADR-122). The monthly ver
 | `brandKey.ts` | Only two of the five used it |
 | `isDealScopeLinkActive`, `buildDisparities`, `getProduct`, `categoriesFrom` | Only tests called them |
 
-The six old files lie in `server/data/derived/` until the first calculation after publishing has run (ADR-134 says why).
+The six old files were deleted from `server/data/derived/` on December 29, after the first calculation on the new code (ADR-134 says why it had to wait). Older versions are in git.
 
 **Left in, probably unused.** Each needs a decision, or is used by hand:
 
